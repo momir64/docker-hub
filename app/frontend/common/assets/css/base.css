@@ -1,0 +1,21 @@
+body {
+  margin: 0;
+  font-family: var(--uks-font);
+  color: var(--uks-ink);
+  background: var(--uks-background);
+}
+
+.app-shell {
+  display: flex;
+  height: 100dvh;
+}
+
+.app-content {
+  flex: 1;
+  overflow: auto;
+  padding: 1.5rem 2rem;
+}
+
+.placeholder {
+  color: var(--uks-muted);
+}

@@ -1,0 +1,8 @@
+{% extends "common/layout/base.html" %}
+{% block title %}{% block dialog_title %}Dialog{% endblock %}{% endblock %}
+{% block content %}
+<section class="dialog-page">
+  <h1>{% block dialog_heading %}{% endblock %}</h1>
+  {% block dialog_body %}{% endblock %}
+</section>
+{% endblock %}
