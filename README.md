@@ -33,6 +33,7 @@ ruff check .
 - `nginx/` - reverse proxy configuration
 - `registry/` - registry configuration
 - `scripts/` - standalone tools
+- `docs/` - specification, structure and frontend plan, diagrams
 
 ## Contributing
 
