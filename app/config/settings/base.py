@@ -25,6 +25,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "config.staticfiles.FrontendStaticFilesConfig",
+    "crispy_forms",
+    "crispy_bootstrap5",
     "apps.core",
     "apps.accounts",
     "apps.organizations",
@@ -58,12 +60,20 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.core.context_processors.registry_public_host",
             ],
         },
     },
 ]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_USER_MODEL = "accounts.User"
+
+CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
+CRISPY_TEMPLATE_PACK = "bootstrap5"
+
+REGISTRY_PUBLIC_HOST = os.environ.get("REGISTRY_PUBLIC_HOST", "localhost:8080")
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
