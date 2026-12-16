@@ -1,0 +1,7 @@
+{% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% block dialog_title %}Delete team{% endblock %}
+{% block dialog_heading %}Delete team{% endblock %}
+{% block dialog_body %}
+<p class="placeholder dialog-organizations-team-delete">Hello world: the delete team dialog (<code>organizations:team_delete</code>), template <code>organizations/detail/teams/team_detail/team_delete/team_delete.html</code>.</p>
+{% include "common/components/confirm_delete/confirm_delete.html" %}
+{% endblock %}

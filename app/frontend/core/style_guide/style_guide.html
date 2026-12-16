@@ -1,0 +1,21 @@
+{% extends "common/layout/base.html" %}
+{% load static %}
+{% block title %}Style guide{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'core/style_guide/style_guide.css' %}">{% endblock %}
+{% block content %}
+<section class="page page-core-style-guide">
+  <h1>Style guide</h1>
+  <p class="placeholder">Hello world: the style guide page (<code>core:style_guide</code>), template <code>core/style_guide/style_guide.html</code>.</p>
+  {% include "common/components/page_title/page_title.html" %}
+  {% include "common/components/card/card.html" %}
+  {% include "common/components/form/form.html" %}
+  {% include "common/components/pagination/pagination.html" %}
+  {% include "common/components/empty_state/empty_state.html" %}
+  {% include "common/components/badge/badge.html" %}
+  {% include "common/components/repo_card/repo_card.html" %}
+  {% include "common/components/confirm_delete/confirm_delete.html" %}
+  {% include "common/components/copy_command/copy_command.html" %}
+  {% include "common/components/table_toolbar/table_toolbar.html" %}
+  {% include "common/components/badge_switches/badge_switches.html" %}
+</section>
+{% endblock %}

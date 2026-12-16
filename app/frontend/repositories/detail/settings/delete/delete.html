@@ -1,0 +1,7 @@
+{% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% block dialog_title %}Delete repository{% endblock %}
+{% block dialog_heading %}Delete repository{% endblock %}
+{% block dialog_body %}
+<p class="placeholder dialog-repositories-delete">Hello world: the delete repository dialog (<code>repositories:delete</code>, <code>repositories:official_delete</code>), template <code>repositories/detail/settings/delete/delete.html</code>.</p>
+{% include "common/components/confirm_delete/confirm_delete.html" %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "common/layout/base.html" %}
+{% load static %}
+{% block title %}Explore{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'explore/search/search.css' %}">{% endblock %}
+{% block content %}
+<section class="page page-explore-search">
+  <h1>Explore</h1>
+  <p class="placeholder">Hello world: the explore page (<code>explore:search</code>), template <code>explore/search/search.html</code>.</p>
+</section>
+{% endblock %}

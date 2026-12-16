@@ -1,0 +1,14 @@
+.git
+.env
+logs
+secrets
+registry_keys
+**/__pycache__
+*.sqlite3
+.venv
+venv
+staticfiles
+media
+.coverage
+htmlcov
+.ruff_cache

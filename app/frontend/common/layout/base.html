@@ -1,0 +1,28 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} - DockerHub</title>
+  <link rel="stylesheet" href="{% static 'common/assets/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/buttons.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/tables.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/messages.css' %}">
+  <link rel="stylesheet" href="{% static 'common/components/sidebar/sidebar.css' %}">
+  {% block page_css %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    {% include "common/components/sidebar/sidebar.html" %}
+    <main class="app-content">
+      {% include "common/components/messages/messages.html" %}
+      {% block page_title %}{% endblock %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script type="module" src="{% static 'common/assets/js/app.js' %}"></script>
+  <script type="module" src="{% static 'common/components/sidebar/sidebar.js' %}"></script>
+  {% block page_js %}{% endblock %}
+</body>
+</html>

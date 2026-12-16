@@ -1,0 +1,11 @@
+{% extends "common/layout/base.html" %}
+{% block title %}Organization{% endblock %}
+{% block content %}
+<section class="page page-organizations-detail">
+  <h1>Organization</h1>
+  {% block organization_tab %}
+    <p class="placeholder">Hello world: the organization page (<code>organizations:detail</code>), template <code>organizations/detail/detail.html</code>.</p>
+    <p class="placeholder">This page is also the shell of its subpages, they fill the block <code>organization_tab</code>.</p>
+  {% endblock %}
+</section>
+{% endblock %}
