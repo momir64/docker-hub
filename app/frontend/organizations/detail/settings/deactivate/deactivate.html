@@ -1,0 +1,7 @@
+{% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% block dialog_title %}Deactivate organization{% endblock %}
+{% block dialog_heading %}Deactivate organization{% endblock %}
+{% block dialog_body %}
+<p class="placeholder dialog-organizations-deactivate">Hello world: the deactivate organization dialog (<code>organizations:deactivate</code>), template <code>organizations/detail/settings/deactivate/deactivate.html</code>.</p>
+{% include "common/components/confirm_delete/confirm_delete.html" %}
+{% endblock %}

@@ -1,0 +1,19 @@
+:root {
+  color-scheme: dark;
+  --uks-primary: #1D63ED;
+  --uks-primary-hover: #3D7BF0;
+  --uks-primary-soft: #12294F;
+  --uks-accent: #279EFF;
+  --uks-ink: #FFFFFF;
+  --uks-muted: #AAAAAA;
+  --uks-background: #202020;
+  --uks-surface: #161616;
+  --uks-sidebar: #141414;
+  --uks-border: #303030;
+  --uks-success: #51A930;
+  --uks-warning: #E0A43A;
+  --uks-danger: #F2596F;
+  --uks-radius: 8px;
+  --uks-radius-card: 16px;
+  --uks-font: Roboto, "Segoe UI", system-ui, sans-serif;
+}

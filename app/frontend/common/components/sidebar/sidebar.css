@@ -1,0 +1,20 @@
+.c-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 16rem;
+  padding: 1.5rem 1rem;
+  background: var(--uks-sidebar);
+}
+
+.c-sidebar a {
+  color: var(--uks-ink);
+  text-decoration: none;
+}
+
+.c-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}

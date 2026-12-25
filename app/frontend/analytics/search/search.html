@@ -1,0 +1,11 @@
+{% extends "common/layout/base.html" %}
+{% load static %}
+{% block title %}Analytics{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'analytics/search/search.css' %}">{% endblock %}
+{% block page_js %}<script type="module" src="{% static 'analytics/search/search.js' %}"></script>{% endblock %}
+{% block content %}
+<section class="page page-analytics-search">
+  <h1>Analytics</h1>
+  <p class="placeholder">Hello world: the analytics page (<code>analytics:search</code>), template <code>analytics/search/search.html</code>.</p>
+</section>
+{% endblock %}

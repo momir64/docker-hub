@@ -1,0 +1,7 @@
+{% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% block dialog_title %}Delete tag{% endblock %}
+{% block dialog_heading %}Delete tag{% endblock %}
+{% block dialog_body %}
+<p class="placeholder dialog-repositories-tag-delete">Hello world: the delete tag dialog (<code>repositories:tag_delete</code>, <code>repositories:official_tag_delete</code>), template <code>repositories/detail/tags/tag_delete/tag_delete.html</code>.</p>
+{% include "common/components/confirm_delete/confirm_delete.html" %}
+{% endblock %}

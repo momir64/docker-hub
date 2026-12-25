@@ -1,0 +1,9 @@
+name: dockerhub
+
+services:
+  app:
+    build: ./app
+    ports:
+      - "8000:8000"
+    environment:
+      UKS_TEST_DB: "ON"

@@ -1,0 +1,10 @@
+{% extends "common/layout/base.html" %}
+{% load static %}
+{% block title %}Home{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'core/home/home.css' %}">{% endblock %}
+{% block content %}
+<section class="page page-core-home">
+  <h1>Home</h1>
+  <p class="placeholder">Hello world: the home page (<code>core:home</code>), template <code>core/home/home.html</code>.</p>
+</section>
+{% endblock %}
