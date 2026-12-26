@@ -11,9 +11,6 @@ SIGNED_IN = {"user", "admin", "super_admin"}
 ACCESS = (
     ("repositories:official_list", {}, ADMINS),
     ("repositories:official_create", {}, ADMINS),
-    ("repositories:official_settings", {"name": "app"}, ADMINS),
-    ("repositories:official_delete", {"name": "app"}, ADMINS),
-    ("repositories:official_tag_delete", {"name": "app", "tag": "v1"}, ADMINS),
     ("accounts:user_search", {}, ADMINS),
     ("accounts:user_badges", {"username": "alice"}, ADMINS),
     ("organizations:admin_list", {}, ADMINS),

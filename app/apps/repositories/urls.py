@@ -1,7 +1,5 @@
 from django.urls import path
 
-from apps.accounts.permissions import admin_required
-
 from .views import official, repositories, stars, tags
 
 app_name = "repositories"
@@ -28,14 +26,14 @@ urlpatterns = [
     path("_/<str:name>/tags/", tags.RepositoryTagsView.as_view(), name="official_tags"),
     path(
         "_/<str:name>/tags/<str:tag>/delete/",
-        admin_required(tags.TagDeleteView.as_view()),
+        tags.TagDeleteView.as_view(),
         name="official_tag_delete",
     ),
     path(
         "_/<str:name>/settings/",
-        admin_required(repositories.RepositorySettingsView.as_view()),
+        repositories.RepositorySettingsView.as_view(),
         name="official_settings",
     ),
-    path("_/<str:name>/delete/", admin_required(repositories.RepositoryDeleteView.as_view()), name="official_delete"),
+    path("_/<str:name>/delete/", repositories.RepositoryDeleteView.as_view(), name="official_delete"),
     path("_/<str:name>/star/", stars.RepositoryStarView.as_view(), name="official_star"),
 ]
