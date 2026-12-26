@@ -18,3 +18,21 @@
   gap: 0.5rem;
   margin-top: 1.5rem;
 }
+
+.c-sidebar-account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--uks-border);
+}
+
+.c-sidebar-logout {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--uks-ink);
+  background: none;
+  cursor: pointer;
+}

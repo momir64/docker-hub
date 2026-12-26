@@ -1,11 +1,13 @@
+from apps.accounts.permissions import RegularUserPageMixin, RegularUserRequiredMixin
 from apps.core.placeholders import PlaceholderView
 
 
-class RepositoryHomeView(PlaceholderView):
+class RepositoryHomeView(RegularUserPageMixin, PlaceholderView):
     template_name = "repositories/mine/mine.html"
+    admin_page = "repositories:official_list"
 
 
-class RepositoryCreateView(PlaceholderView):
+class RepositoryCreateView(RegularUserRequiredMixin, PlaceholderView):
     template_name = "repositories/mine/create/create.html"
 
 

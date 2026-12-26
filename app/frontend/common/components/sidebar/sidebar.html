@@ -2,8 +2,30 @@
   <a class="c-sidebar-brand" href="{% url 'core:home' %}">DockerHub</a>
   <nav class="c-sidebar-nav">
     <a href="{% url 'explore:search' %}">Explore</a>
+    {% if not user.is_authenticated %}
     <a href="{% url 'accounts:login' %}">Login</a>
     <a href="{% url 'accounts:register' %}">Register</a>
+    {% elif user.is_admin %}
+    <a href="{% url 'repositories:official_list' %}">Official repositories</a>
+    <a href="{% url 'accounts:user_search' %}">Users</a>
+    <a href="{% url 'organizations:admin_list' %}">Organizations</a>
+    <a href="{% url 'analytics:search' %}">Analytics</a>
+    {% if user.role == user.Role.SUPER_ADMIN %}
+    <a href="{% url 'accounts:admin_list' %}">Administrators</a>
+    {% endif %}
+    {% else %}
+    <a href="{% url 'repositories:mine' %}">Repositories</a>
+    <a href="{% url 'organizations:list' %}">Organizations</a>
+    {% endif %}
   </nav>
-  <p class="placeholder">Hello world: sidebar (<code>common/components/sidebar/sidebar.html</code>).</p>
+  {% if user.is_authenticated %}
+  <div class="c-sidebar-account">
+    <a href="{% url 'accounts:profile' %}">{{ user.username }} ({{ user.get_role_display }})</a>
+    <a href="{% url 'accounts:password_change' %}">Change password</a>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button class="c-sidebar-logout" type="submit">Log out</button>
+    </form>
+  </div>
+  {% endif %}
 </aside>

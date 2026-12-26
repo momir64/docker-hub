@@ -1,11 +1,13 @@
+from apps.accounts.permissions import RegularUserPageMixin, RegularUserRequiredMixin
 from apps.core.placeholders import PlaceholderView
 
 
-class OrganizationListView(PlaceholderView):
+class OrganizationListView(RegularUserPageMixin, PlaceholderView):
     template_name = "organizations/list/list.html"
+    admin_page = "organizations:admin_list"
 
 
-class OrganizationCreateView(PlaceholderView):
+class OrganizationCreateView(RegularUserRequiredMixin, PlaceholderView):
     template_name = "organizations/list/create/create.html"
 
 

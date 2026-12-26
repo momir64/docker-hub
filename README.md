@@ -18,6 +18,33 @@ python manage.py runserver
 
 On Linux and macOS, use `source .venv/bin/activate`. Alternatively, run `docker compose up --build` from the project root. The application is available at http://localhost:8000.
 
+## Super admin
+
+After the migrations, create the only super admin from the `app` directory:
+
+```
+python manage.py setup_super_admin
+```
+
+The command generates a password and writes it to a file. It never prints or logs the password, and running it again changes nothing. The username, email and file are set with `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD_FILE`.
+
+- Local run: `app/secrets/superadmin_password.txt`
+- Docker: `/app/secrets/superadmin_password.txt` in the container, `./secrets/superadmin_password.txt` on the host when that folder is mounted
+
+If the file is not visible on the host, read it from the container:
+
+```
+docker compose exec app cat /app/secrets/superadmin_password.txt
+```
+
+or
+
+```
+python manage.py setup_super_admin
+```
+
+The super admin must choose a new password at the first login, before using anything else.
+
 ## Tests
 
 From the `app` directory:

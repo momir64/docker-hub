@@ -14,7 +14,7 @@
 </head>
 <body>
   <div class="app-shell">
-    {% include "common/components/sidebar/sidebar.html" %}
+    {% block sidebar %}{% include "common/components/sidebar/sidebar.html" %}{% endblock %}
     <main class="app-content">
       {% include "common/components/messages/messages.html" %}
       {% block page_title %}{% endblock %}

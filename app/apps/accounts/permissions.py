@@ -3,6 +3,7 @@ from functools import wraps
 
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect
 
 from apps.accounts.models import Role
 
@@ -50,3 +51,12 @@ class SuperAdminRequiredMixin(RoleRequiredMixin):
 
 class RegularUserRequiredMixin(RoleRequiredMixin):
     roles = (Role.USER,)
+
+
+class RegularUserPageMixin(RegularUserRequiredMixin):
+    admin_page = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and request.user.is_admin:
+            return redirect(self.admin_page)
+        return super().dispatch(request, *args, **kwargs)

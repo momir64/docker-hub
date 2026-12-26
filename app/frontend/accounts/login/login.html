@@ -1,8 +1,17 @@
 {% extends "common/layout/base.html" %}
+{% load crispy_forms_filters %}
 {% block title %}Login{% endblock %}
+{% block sidebar %}<a class="position-absolute top-0 start-0 p-4" href="{% url 'core:home' %}">DockerHub</a>{% endblock %}
 {% block content %}
-<section class="page page-accounts-login">
-  <h1>Login</h1>
-  <p class="placeholder">Hello world: the login page (<code>accounts:login</code>), template <code>accounts/login/login.html</code>.</p>
+<section class="page page-accounts-login row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-5">
+    <h1>Login</h1>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {{ form|crispy }}
+      <button class="btn btn-primary" type="submit">Login</button>
+    </form>
+  </div>
 </section>
 {% endblock %}
