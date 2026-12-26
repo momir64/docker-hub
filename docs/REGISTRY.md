@@ -75,6 +75,14 @@ Real events are in `app/apps/registry/tests/fixtures/`, for REG-04.
 - One multi-arch push sends one event per platform manifest without `tag` (`event_push_index_child.json`) and one for the index with `tag` (`event_push_index.json`).
 - One `DELETE` by digest sends an event with `digest` and no `tag`, and one more for each removed tag with `tag` and no `digest`. Neither has a `mediaType`, so the handler must not require these fields.
 
+## What the registry API answers
+
+`HttpRegistryClient` was run against the spike registry as well, not only against mocked HTTP.
+
+- `GET /v2/<name>/tags/list` of 2.8.3 ignores `n` and `last`, sends all tags at once and does not sort them. The client asks for another page only when a `Link: rel="next"` header announces one.
+- When every tag of a repository was deleted the answer is 200 with `"tags": null`. A repository that was never pushed answers `404 NAME_UNKNOWN`. Both mean an empty list.
+- A token without the needed action answers 401, not 403.
+
 ## Pitfalls
 
 | Symptom | Cause and fix |
