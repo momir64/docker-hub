@@ -1,0 +1,51 @@
+# Stand-alone registry spike (REG-01). Not part of the product stack, see docs/REGISTRY.md.
+#   docker compose -f scripts/registry_spike/docker-compose.yml up -d
+name: registry-spike
+
+x-token-settings: &token-settings
+  REGISTRY_TOKEN_REALM: ${REGISTRY_TOKEN_REALM:-http://localhost:8080/registry/token/}
+  REGISTRY_TOKEN_SERVICE: dockerhub-registry
+  REGISTRY_TOKEN_ISSUER: dockerhub-issuer
+  REGISTRY_EVENTS_TOKEN: spike-events-token
+
+services:
+  app:
+    image: python:3.12-slim
+    command: sh -c "pip install -q --root-user-action=ignore PyJWT==2.10.1 cryptography==44.0.0 && exec python -u /spike/registry_spike.py"
+    environment: *token-settings
+    volumes:
+      - ./registry_spike.py:/spike/registry_spike.py:ro
+      - ./captured:/captured
+      - keys:/keys
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/')"]
+      interval: 2s
+      retries: 60
+
+  registry:
+    image: registry:2.8.3
+    entrypoint: ["/bin/sh", "/spike/registry-entrypoint.sh"]
+    environment: *token-settings
+    volumes:
+      - ./registry-config.yml:/spike/registry-config.yml:ro
+      - ./registry-entrypoint.sh:/spike/registry-entrypoint.sh:ro
+      - keys:/keys:ro
+      - data:/var/lib/registry
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5001/debug/health"]
+      interval: 2s
+      retries: 30
+    depends_on:
+      app:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+
+volumes:
+  keys:
+  data:
