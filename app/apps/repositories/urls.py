@@ -24,8 +24,16 @@ urlpatterns = [
 
     path("_/<str:name>/", repositories.RepositoryDetailView.as_view(), name="official_detail"),
     path("_/<str:name>/tags/", tags.RepositoryTagsView.as_view(), name="official_tags"),
-    path("_/<str:name>/tags/<str:tag>/delete/", tags.TagDeleteView.as_view(), name="official_tag_delete"),
-    path("_/<str:name>/settings/", repositories.RepositorySettingsView.as_view(), name="official_settings"),
+    path(
+        "_/<str:name>/tags/<str:tag>/delete/",
+        tags.TagDeleteView.as_view(),
+        name="official_tag_delete",
+    ),
+    path(
+        "_/<str:name>/settings/",
+        repositories.RepositorySettingsView.as_view(),
+        name="official_settings",
+    ),
     path("_/<str:name>/delete/", repositories.RepositoryDeleteView.as_view(), name="official_delete"),
     path("_/<str:name>/star/", stars.RepositoryStarView.as_view(), name="official_star"),
 ]
