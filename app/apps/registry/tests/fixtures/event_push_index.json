@@ -1,0 +1,32 @@
+{
+  "events": [
+    {
+      "id": "3979d3f2-c80d-43da-b3b6-84ec84e1f422",
+      "timestamp": "2026-12-26T10:28:45.658732597Z",
+      "action": "push",
+      "target": {
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "size": 1607,
+        "digest": "sha256:ed336dee71908975c9d1f71e2eecb1c126a4d9dfd780d9d6e20a5f26384a3732",
+        "length": 1607,
+        "repository": "alice/app",
+        "url": "http://localhost:8080/v2/alice/app/manifests/sha256:ed336dee71908975c9d1f71e2eecb1c126a4d9dfd780d9d6e20a5f26384a3732",
+        "tag": "multi"
+      },
+      "request": {
+        "id": "a835ef33-63db-477c-b455-03cf8a6ba64d",
+        "addr": "127.0.0.1",
+        "host": "localhost:8080",
+        "method": "PUT",
+        "useragent": "buildkit/v0.35"
+      },
+      "actor": {
+        "name": "alice"
+      },
+      "source": {
+        "addr": "8348b14702a0:5000",
+        "instanceID": "eebb343f-0b59-4228-aa96-b93ec982aecc"
+      }
+    }
+  ]
+}
