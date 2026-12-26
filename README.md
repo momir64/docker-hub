@@ -37,12 +37,6 @@ If the file is not visible on the host, read it from the container:
 docker compose exec app cat /app/secrets/superadmin_password.txt
 ```
 
-or
-
-```
-python manage.py setup_super_admin
-```
-
 The super admin must choose a new password at the first login, before using anything else.
 
 ## Tests
