@@ -1,0 +1,87 @@
+# Registry: spike results and decisions
+
+Results of the registry spike (REG-01). The spike is a small stand-alone stack in `scripts/registry_spike/`: `registry:2.8.3` behind nginx, with a throw-away token endpoint and event listener. It is not part of the product stack.
+
+```
+docker compose -f scripts/registry_spike/docker-compose.yml up -d --wait
+sh scripts/registry_spike/check_cli.sh
+docker compose -f scripts/registry_spike/docker-compose.yml down -v
+```
+
+`check_cli.sh` drives the real Docker CLI (on Windows run it from Git Bash or WSL) and prints PASS or FAIL per check. It keeps its logins in a temporary folder. Port 8080 must be free. Received events are written to `scripts/registry_spike/captured/` (git-ignored).
+
+## Decisions
+
+| Point | Decision |
+|---|---|
+| Registry image | `registry:2.8.3`, pinned. v3 breaks libtrust key ids |
+| Realm | `http://localhost:8080/registry/token/`. It works on every engine tested below, the `host.docker.internal` fallback was not needed |
+| Config values | `registry/config.yml` is a template with `${NAME}` placeholders, a small entrypoint fills it from the environment with `sed` and starts the registry. `generate_registry_keys` only writes keys. Values must not contain `\|`, `&` or `\` |
+| Healthcheck | `wget -q -O /dev/null http://127.0.0.1:5001/debug/health`, with `http.debug.addr: :5001`. The port is not published. `/v2/` is not usable, it answers 401 |
+| Start order | The registry waits for `app: service_healthy`, because it reads the certificate only at start |
+| Events | `ignore.actions: [pull]` and `ignore.mediatypes: [application/octet-stream]`. Checked: a pull then sends nothing, a delete still arrives |
+
+## Nginx settings
+
+Each row was checked by pushing an image with a 5 MB layer without that setting.
+
+| Setting | Needed | Without it |
+|---|---|---|
+| `client_max_body_size 0` | yes | `413 Request Entity Too Large` |
+| `proxy_set_header Host $http_host` | yes | The upload URL points to `http://registry:5000`, the push fails with `lookup registry: no such host` |
+| `resolver 127.0.0.11` and a variable in `proxy_pass` | yes | Nginx does not start while an upstream is missing (spec 6.4, not repeated here) |
+| `proxy_request_buffering off`, `proxy_buffering off`, `proxy_http_version 1.1`, long timeouts, `X-Forwarded-*` | no, kept | The 5 MB push works without them. Kept so that large layers are streamed and not cut off by a timeout |
+
+## Docker CLI compatibility
+
+Row numbers are those of spec 6.5. Checked on 2026-12-26.
+
+| Row | Docker Desktop on macOS, containerd store on (29.6.2, arm64) | Linux engine, containerd store on (29.10.2, arm64) | Linux engine, containerd store off (29.10.2, arm64) | Windows, store on and off |
+|---|---|---|---|---|
+| 1 login, right and wrong password | pass | pass | pass | not checked yet |
+| 2 logout | pass | pass | pass | not checked yet |
+| 3 push: own, same tag twice, second tag, unknown repository, without WRITE, without login | pass | pass | pass | not checked yet |
+| 4 pull: anonymous, private, by digest, without READ | pass | pass | pass | not checked yet |
+| 5 official repository `<name>` | pass | pass | pass | not checked yet |
+| 6 `buildx` multi-arch push | pass | pass | pass, with a `docker-container` builder | not checked yet |
+| 7 `buildx imagetools inspect` | pass | pass | pass | not checked yet |
+
+The Linux engines are real `dockerd` processes in `docker:29-dind` containers that share the network of nginx. A Linux machine with a native installation is not checked yet.
+
+What the CLI prints:
+
+| Case | Output |
+|---|---|
+| Wrong password, token endpoint answers `401 {"details": "..."}` | `Error response from daemon: Get "http://localhost:8080/v2/": unauthorized: <text of details>` |
+| Denied push, containerd store on | `push access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed` |
+| Denied push, containerd store off | `denied: requested access to the resource is denied` |
+| Denied pull | `pull access denied for <image>, repository does not exist or may require 'docker login'` |
+
+## What the token endpoint receives
+
+For REG-03.
+
+- `docker login` is always `GET` with Basic credentials and no `scope`, on every engine.
+- With the containerd store on, a push or pull of a logged-in user is a `POST` with `grant_type=password` and `username`, `password`, `service`, `scope` in the form body. Several scopes are separated by spaces in one field.
+- With the store off everything is `GET`, with repeated `scope` parameters.
+- Anonymous requests are `GET` without credentials in both modes.
+- One request may name the same repository twice (`pull` and `pull,push`), and other repositories for blob mounts. The order of the actions varies (`push,pull`).
+- The answer carries the token as both `token` and `access_token`.
+
+## What the events look like
+
+Real events are in `app/apps/registry/tests/fixtures/`, for REG-04.
+
+- One multi-arch push sends one event per platform manifest without `tag` (`event_push_index_child.json`) and one for the index with `tag` (`event_push_index.json`).
+- One `DELETE` by digest sends an event with `digest` and no `tag`, and one more for each removed tag with `tag` and no `digest`. Neither has a `mediaType`, so the handler must not require these fields.
+
+## Pitfalls
+
+| Symptom | Cause and fix |
+|---|---|
+| `token signed by untrusted key` in the registry log, every request answers 401 | The key changed while the registry was running. Restart the registry. Keys must survive a restart of `app` |
+| A push without WRITE reports success | The tag already has the same digest and the user may pull. The CLI finds it and uploads nothing, so nothing was written. Test denied pushes with a tag that does not exist |
+| `Multi-platform build is not supported for the docker driver` | The containerd store is off. `docker buildx create --name multi --driver docker-container --driver-opt network=host`, then build with `--builder multi` |
+| Login still works after deleting `config.json` | With an empty config the CLI stores passwords in the macOS Keychain or another OS store. Use `docker logout localhost:8080` |
+| The events secret is visible in `docker compose logs registry` | Registry 2.8.3 logs the endpoint headers at `info` when it starts. Do not share that log, or use `log.level: warn` |
+| `Ignoring unrecognized environment variable REGISTRY_...` at start | The registry reads every `REGISTRY_*` variable as configuration. Harmless |
