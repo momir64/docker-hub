@@ -74,6 +74,8 @@ CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 REGISTRY_PUBLIC_HOST = os.environ.get("REGISTRY_PUBLIC_HOST", "localhost:8080")
+REGISTRY_URL = os.environ.get("REGISTRY_URL", "http://registry:5000")
+REGISTRY_USE_MOCK = False
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
