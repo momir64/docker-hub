@@ -1,9 +1,11 @@
 from dataclasses import FrozenInstanceError
+from unittest import mock
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 
 from apps.registry.client import RegistryClient, TagInfo, get_registry_client, reset_registry_client
 from apps.registry.exceptions import RegistryError, RegistryNotFound, RegistryUnavailable
+from apps.registry.http_client import HttpRegistryClient
 from apps.registry.mock_client import MockRegistryClient
 
 MEDIA_TYPES = (
@@ -161,3 +163,13 @@ class GetRegistryClientTests(SimpleTestCase):
         self.assertIs(get_registry_client(), client)
         reset_registry_client()
         self.assertIsNot(get_registry_client(), client)
+
+    @override_settings(REGISTRY_USE_MOCK=False, REGISTRY_URL="http://registry.test:5000/")
+    def test_production_wiring_uses_http_and_the_internal_token(self):
+        client = get_registry_client()
+        self.assertIsInstance(client, HttpRegistryClient)
+        self.assertEqual(client.base_url, "http://registry.test:5000")
+        self.assertIs(get_registry_client(), client)
+        with mock.patch("apps.registry.tokens.internal_token", create=True, return_value="signed") as internal_token:
+            self.assertEqual(client.token_provider(["repository:alice/app:pull"]), "signed")
+        internal_token.assert_called_once_with(["repository:alice/app:pull"])
