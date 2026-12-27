@@ -1,9 +1,9 @@
-from unittest import mock
 import importlib
 import os
+from unittest import mock
 
-from django.test import SimpleTestCase, override_settings
 from django.core.cache import cache
+from django.test import SimpleTestCase, override_settings
 
 from apps.core.cache import bump_version, get_or_set_versioned
 

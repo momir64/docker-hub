@@ -1,7 +1,7 @@
 from unittest import mock
 
-from django.db.utils import OperationalError
 from django.db import connection
+from django.db.utils import OperationalError
 from django.test import TestCase
 from django.urls import reverse
 
