@@ -1,8 +1,14 @@
 {% extends "common/layout/base.html" %}
 {% block title %}{% block dialog_title %}Dialog{% endblock %}{% endblock %}
 {% block content %}
-<section class="dialog-page">
-  <h1>{% block dialog_heading %}{% endblock %}</h1>
-  {% block dialog_body %}{% endblock %}
+<section class="dialog-page row justify-content-center">
+  <div class="col-12 col-md-10 col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h1 class="h4 mb-3">{% block dialog_heading %}{% endblock %}</h1>
+        {% block dialog_body %}{% endblock %}
+      </div>
+    </div>
+  </div>
 </section>
 {% endblock %}

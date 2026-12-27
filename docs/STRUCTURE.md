@@ -79,6 +79,8 @@ docker-hub/
       core/
         home/
         style_guide/
+          sample_actions/
+          sample_dialog/
       accounts/
         admin_list/
           admin_create/
@@ -188,7 +190,7 @@ Shared base: placeholders, health, name-space rules, badges helper, cache helper
 |---|---|---|
 | `apps.py, urls.py` | app config and the routes of spec 3.6, final from the skeleton | SKL-01 |
 | `views/home.py` | views `HomeView` | UI-01 |
-| `views/style_guide.py` | views `StyleGuideView` | UI-01 |
+| `views/style_guide.py` | views `StyleGuideView`, `SampleDialogView` | UI-01 |
 | `namespaces.py` | name rules and is_name_taken (spec 4.2) | SKL-01 |
 | `badges.py` | Badge enum and badges_for (spec 3.5) | SKL-01 |
 | `cache.py` | get_or_set_versioned and bump_version (spec 8.3) | SKL-01 |

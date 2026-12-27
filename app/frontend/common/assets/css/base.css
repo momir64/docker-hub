@@ -4,6 +4,7 @@
 }
 
 .app-content {
+  position: relative; /* keeps visually hidden elements inside, otherwise the whole page scrolls too */
   flex: 1;
   overflow: auto;
   padding: 1.5rem 2rem;
@@ -119,4 +120,11 @@
   --bs-pagination-hover-bg: var(--uks-primary-soft);
   --bs-pagination-active-bg: var(--uks-primary);
   --bs-pagination-active-border-color: var(--uks-primary);
+}
+
+.modal {
+  --bs-modal-bg: var(--uks-surface);
+  --bs-modal-border-color: var(--uks-border);
+  --bs-modal-border-radius: var(--uks-radius-card);
+  --bs-modal-header-border-color: var(--uks-border);
 }

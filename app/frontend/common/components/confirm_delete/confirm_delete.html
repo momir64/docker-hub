@@ -1,6 +1,6 @@
 {% comment %}
 text: optional warning, "This cannot be undone." by default
-confirm_name: optional name the user has to type, sent as confirm_name. The view must compare it again.
+confirm_name: optional name the user has to type, sent as confirm_name. The view checks it again with confirm_name_error of apps.core.dialogs.
 error: optional error under the field
 submit_label: optional text of the button, Delete by default
 cancel_url: optional address of the Cancel link
@@ -20,5 +20,5 @@ cancel_url: optional address of the Cancel link
   <div class="alert alert-danger" role="alert">{{ error }}</div>
   {% endif %}
   <button class="btn btn-outline-danger" type="submit">{{ submit_label|default:"Delete" }}</button>
-  {% if cancel_url %}<a class="btn btn-link" href="{{ cancel_url }}">Cancel</a>{% endif %}
+  {% if cancel_url %}<a class="btn btn-link" href="{{ cancel_url }}" data-dialog-cancel>Cancel</a>{% endif %}
 </form>

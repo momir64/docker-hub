@@ -164,7 +164,7 @@ get_or_set_versioned(namespace, key, ttl, builder); bump_version(namespace)
 
 | App | Routes | URL names (`app:name`) | Access |
 |---|---|---|---|
-| core | `/`, `/health/`, `/ui/` | `home`, `health`, `style_guide` | all, probes, DEBUG only |
+| core | `/`, `/health/`, `/ui/`, `/ui/dialog/` | `home`, `health`, `style_guide`, `style_guide_dialog` | all, probes, DEBUG only |
 | accounts | `/accounts/register/`, `login/`, `logout/` (POST), `password/`, `profile/`, `profile/edit/` | `register`, `login`, `logout`, `password_change`, `profile`, `profile_edit` | anonymous / signed in |
 | accounts | `/accounts/admins/`, `/accounts/admins/new/` | `admin_list`, `admin_create` | super admin |
 | accounts | `/accounts/users/`, `/accounts/users/<username>/badges/` (POST) | `user_search`, `user_badges` | admins |

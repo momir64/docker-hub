@@ -128,7 +128,7 @@ class FilterForm(forms.Form):
 class FormTests(SimpleTestCase):
     def test_fields_errors_and_default_button(self):
         html = component("form", form=NameForm({}))
-        self.assertIn('method="post"', html)
+        self.assertIn('method="post" novalidate', html)
         self.assertIn("This field is required.", html)
         self.assertIn(">Save</button>", html)
         self.assertNotIn("Cancel", html)

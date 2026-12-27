@@ -1,0 +1,7 @@
+{% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% block dialog_title %}Sample dialog{% endblock %}
+{% block dialog_heading %}Sample dialog{% endblock %}
+{% block dialog_body %}
+{% url 'core:style_guide' as cancel_url %}
+{% include "common/components/confirm_delete/confirm_delete.html" with text="This is an example, nothing is deleted." %}
+{% endblock %}

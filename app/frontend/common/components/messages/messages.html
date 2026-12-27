@@ -1,3 +1,6 @@
+{% comment %}
+messages: Django messages, base.html already shows them on every page
+{% endcomment %}
 {% load ui %}
 {% for message in messages %}
 {% if message.level_tag == "error" %}

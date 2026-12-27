@@ -21,6 +21,8 @@ app/frontend/
   core/
     home/
     style_guide/
+      sample_actions/
+      sample_dialog/
   accounts/
     admin_list/
       admin_create/
@@ -117,7 +119,8 @@ A dialog is a confirmation step: the user is asked before something irreversible
 - With JavaScript `common/assets/js/dialogs.js` intercepts links marked `data-dialog`, fetches the same URL with the header `X-Requested-With: XMLHttpRequest` and shows the answer in a Bootstrap modal. The view mixin `DialogMixin` (`app/apps/core/dialogs.py`) sets the context variable `dialog_layout` to `common/layout/dialog_fragment.html` for that request, and every dialog template starts with `{% extends dialog_layout|default:"common/layout/dialog_page.html" %}`.
 - The form inside the dialog posts normally, the server answers with a redirect (success) or with the dialog again (an error, for example a wrong typed name).
 - The typed-name field and the warning text come from the component `confirm_delete`, a dialog adds only what is specific to it.
-- A fragment loaded into a modal cannot bring its own `<script>`, so the script of `confirm_delete` and of any dialog is loaded by `dialogs.js` (as ES modules, on demand).
+- A fragment loaded into a modal cannot bring its own `<script>`, so `dialogs.js` imports the module scripts that the fragment links and calls their exported `setUp(container)`. A script of a dialog therefore puts its work in `setUp` and calls `setUp(document)` itself for the page path.
+- A typed name is checked on the server with `confirm_name_error(request, name)` of `app/apps/core/dialogs.py`. A Cancel link marked `data-dialog-cancel` closes the modal.
 - Anything that is not a confirmation is a page, including forms such as create team or edit team.
 
 ## 6. `common/`
@@ -175,7 +178,8 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 | Page | Folder | URL name and path | Extra files | Access | Task |
 |---|---|---|---|---|---|
 | Home | `core/home/` | `core:home` `/` | `home.css` | all, signed-in users are redirected by role | UI-01 (S1) |
-| Style guide | `core/style_guide/` | `core:style_guide` `/ui/` | `style_guide.css` | DEBUG only | UI-01 (S1) |
+| Style guide | `core/style_guide/` | `core:style_guide` `/ui/` | `style_guide.css`, parts `sample_actions/` | DEBUG only | UI-01 (S1) |
+| Sample dialog | `core/style_guide/sample_dialog/` | `core:style_guide_dialog` `/ui/dialog/` | - | DEBUG only | UI-01 (S1) |
 
 ### accounts
 
