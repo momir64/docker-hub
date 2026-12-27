@@ -13,6 +13,14 @@ BADGE_CONDITIONS = {
     Badge.SPONSORED_OSS: Q(owner_user__sponsored_oss=True) | Q(owner_org__sponsored_oss=True),
 }
 
+# The first one is the default. The last field makes the order complete, so pages never repeat a tag.
+TAG_ORDERS = {
+    "newest": ("-pushed_at", "-pk"),
+    "oldest": ("pushed_at", "pk"),
+    "name": ("name",),
+    "size": ("-size_bytes", "name"),
+}
+
 
 class RepositoryQuerySet(models.QuerySet):
     def public(self):
@@ -41,3 +49,16 @@ class RepositoryQuerySet(models.QuerySet):
 
     def with_star_count(self):
         return self.annotate(star_count=Count("stars", distinct=True))
+
+
+class TagQuerySet(models.QuerySet):
+    def filtered(self, *, q=""):
+        return self.filter(name__icontains=q) if q else self
+
+    def sorted_by(self, sort="newest"):
+        """`sort` is a key of TAG_ORDERS."""
+        return self.order_by(*TAG_ORDERS[sort])
+
+    def sharing_digest_with(self, tag):
+        """The other tags of the same repository that point to the same manifest, deleting `tag` deletes them too."""
+        return self.filter(repository=tag.repository_id, digest=tag.digest).exclude(pk=tag.pk).order_by("name")

@@ -5,11 +5,13 @@ from django.test import TestCase
 
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory
+from apps.registry.exceptions import RegistryError, RegistryUnavailable
+from apps.registry.mock_client import MockRegistryClient
 from apps.repositories import services
 from apps.repositories.access import AccessLevel, get_access
 from apps.repositories.enums import Visibility
 from apps.repositories.models import Repository
-from apps.repositories.tests.factories import RepositoryFactory
+from apps.repositories.tests.factories import RepositoryFactory, TagFactory
 
 
 class CreateRepositoryTests(TestCase):
@@ -153,3 +155,61 @@ class UpdateRepositoryTests(TestCase):
                 self.assertEqual(list(caught.exception.error_dict), [field])
                 repo = Repository.objects.get(pk=self.repo.pk)
                 self.assertEqual((repo.description, repo.visibility), ("Old", Visibility.PUBLIC))
+
+
+class DeleteTagTests(TestCase):
+    def setUp(self):
+        self.registry = MockRegistryClient()
+        patcher = patch.object(services, "get_registry_client", return_value=self.registry)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.repo = RepositoryFactory(owner_user__username="alice", name="web")
+        self.before = self.repo.updated_at
+
+    def add(self, name, digest, repo=None):
+        repo = repo or self.repo
+        self.registry.push(repo.registry_path, name, digest=digest)
+        return TagFactory(repository=repo, name=name, digest=digest)
+
+    def names(self, repo=None):
+        return sorted((repo or self.repo).tags.values_list("name", flat=True))
+
+    def test_single_tag(self):
+        tag = self.add("v1", "sha256:one")
+        self.add("v2", "sha256:two")
+        with self.assertLogs(services.logger, "INFO") as logs:
+            services.delete_tag(tag)
+        self.assertEqual(self.names(), ["v2"])
+        self.assertEqual(self.registry.calls, [("delete_manifest", "alice/web", "sha256:one")])
+        self.assertGreater(Repository.objects.get(pk=self.repo.pk).updated_at, self.before)
+
+        record = logs.records[0]
+        self.assertEqual((record.levelname, record.getMessage()), ("INFO", "Tag deleted"))
+        self.assertEqual(
+            (record.repo, record.tag, record.digest, record.siblings), ("alice/web", "v1", "sha256:one", [])
+        )
+
+    def test_siblings_go_together_but_only_in_this_repository(self):
+        other = RepositoryFactory()
+        self.add("latest", "sha256:one", other)
+        tag = self.add("latest", "sha256:one")
+        for name in ("v1.0", "v1"):
+            self.add(name, "sha256:one")
+        with self.assertLogs(services.logger, "INFO") as logs:
+            services.delete_tag(tag)
+        self.assertEqual((self.names(), self.names(other)), ([], ["latest"]))
+        self.assertEqual(logs.records[0].siblings, ["v1", "v1.0"])
+
+    def test_registry_failure_changes_nothing(self):
+        tag = self.add("v1", "sha256:one")
+        for error in (RegistryUnavailable("down"), RegistryError("refused")):
+            with self.subTest(error=type(error).__name__):
+                with (
+                    patch.object(self.registry, "delete_manifest", side_effect=error),
+                    self.assertLogs(services.logger, "ERROR") as logs,
+                    self.assertRaises(type(error)),
+                ):
+                    services.delete_tag(tag)
+                self.assertEqual((logs.records[0].getMessage(), logs.records[0].tag), ("Tag deletion failed", "v1"))
+                self.assertEqual(self.names(), ["v1"])
+                self.assertEqual(Repository.objects.get(pk=self.repo.pk).updated_at, self.before)

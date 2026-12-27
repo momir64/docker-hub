@@ -264,7 +264,7 @@ Repositories, tags, stars, official repositories, access rules, repository servi
 | `views/stars.py` | views `RepositoryStarView` | STAR-01 |
 | `enums.py` | Visibility and AccessLevel, imported by models.py and access.py so the two never import each other | SKL-01 |
 | `models.py` | Repository, Tag, Star, TeamRepositoryPermission | SKL-01 |
-| `managers.py` | RepositoryQuerySet | SKL-01 |
+| `managers.py` | RepositoryQuerySet, TagQuerySet | SKL-01, REP-04 |
 | `access.py` | AccessLevel, get_access, visible_to, require_access | REP-01 |
 | `lookups.py` | repository lookup from URL arguments | REP-03 |
 | `commands.py` | Docker CLI commands shown on the repository page | REP-03 |

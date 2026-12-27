@@ -5,7 +5,9 @@ from django.db import IntegrityError, transaction
 
 from apps.accounts.models import Role, User
 from apps.core.namespaces import RESERVED_NAMES, is_name_taken
-from apps.repositories.models import Repository
+from apps.registry.client import get_registry_client
+from apps.registry.exceptions import RegistryError
+from apps.repositories.models import Repository, Tag
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +46,25 @@ def update_repository(repo, *, description, visibility):
     repo.save(update_fields=["description", "visibility", "updated_at"])
     logger.info("Repository updated", extra={"repo": repo.registry_path, "visibility": repo.visibility})
     return repo
+
+
+def delete_tag(tag):
+    """Delete the manifest of the tag, and with it every tag of the repository that has the same digest.
+
+    The registry goes first: when it fails, its `RegistryError` is raised and no row is changed.
+    """
+    repo = tag.repository
+    extra = {"repo": repo.registry_path, "tag": tag.name, "digest": tag.digest}
+    try:
+        get_registry_client().delete_manifest(repo.registry_path, tag.digest)
+    except RegistryError:
+        logger.exception("Tag deletion failed", extra=extra)
+        raise
+    with transaction.atomic():
+        siblings = list(Tag.objects.sharing_digest_with(tag).values_list("name", flat=True))
+        repo.tags.filter(digest=tag.digest).delete()
+        repo.save(update_fields=["updated_at"])
+    logger.info("Tag deleted", extra=extra | {"siblings": siblings})
 
 
 def _require_may_create_for(owner, creator):
