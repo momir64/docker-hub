@@ -26,6 +26,8 @@ TABS = (
     ("settings", "Settings", AccessLevel.ADMIN),
 )
 
+LATEST_TAGS = 5
+
 
 class RepositoryHomeView(RegularUserPageMixin, ListView):
     template_name = "repositories/mine/mine.html"
@@ -65,34 +67,45 @@ class RepositoryCreateView(RegularUserRequiredMixin, FormView):
         return redirect(repo)
 
 
-class RepositoryPageMixin:
-    """Loads the repository of the URL, checks the access and fills the header and the tabs of `detail.html`.
+class RepositoryAccessMixin:
+    """Loads the repository of the URL and checks the access.
 
     A page that changes something puts LoginRequiredMixin first, so anonymous visitors get the login page and not 403.
     """
 
     required_access = AccessLevel.READ
-    tab = None
 
     def dispatch(self, request, *args, **kwargs):
-        # Subpages can have more arguments in their URL, such as the tag.
-        self.repo_kwargs = {key: kwargs[key] for key in ("owner", "name") if key in kwargs}
-        self.repo = get_repository(**self.repo_kwargs)
+        self.repo = get_repository(owner=kwargs.get("owner"), name=kwargs["name"])
         self.access = require_access(request.user, self.repo, self.required_access)
         return super().dispatch(request, *args, **kwargs)
 
-    def get_context_data(self, **kwargs):
+    def page_url(self, page, **kwargs):
+        """URL of a page of this repository, `page` is the URL name without the prefix of official repositories."""
         prefix = "official_" if self.repo.is_official else ""
+        repo_kwargs = {key: self.kwargs[key] for key in ("owner", "name") if key in self.kwargs}
+        return reverse(f"repositories:{prefix}{page}", kwargs=repo_kwargs | kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs) | {"repo": self.repo}
+
+
+class RepositoryPageMixin(RepositoryAccessMixin):
+    """Fills the header and the tabs of `detail.html`."""
+
+    tab = None
+
+    def get_context_data(self, **kwargs):
         tabs = [
             {
                 "label": label,
-                "url": reverse(f"repositories:{prefix}{name}", kwargs=self.repo_kwargs),
+                "url": self.page_url(name),
                 "active": name == self.tab,
             }
             for name, label, level in TABS
             if self.access >= level
         ]
-        return super().get_context_data(**kwargs) | {"repo": self.repo, "badges": badges_for(self.repo), "tabs": tabs}
+        return super().get_context_data(**kwargs) | {"badges": badges_for(self.repo), "tabs": tabs}
 
 
 class RepositoryDetailView(RepositoryPageMixin, TemplateView):
@@ -103,6 +116,9 @@ class RepositoryDetailView(RepositoryPageMixin, TemplateView):
         return super().get_context_data(**kwargs) | {
             "commands": docker_commands(self.repo),
             "star_count": self.repo.stars.count(),
+            "latest_tags": self.repo.tags.sorted_by("newest")[:LATEST_TAGS],
+            "tag_count": self.repo.tags.count(),
+            "tags_url": self.page_url("tags"),
             "is_member": self._is_member(),
         }
 

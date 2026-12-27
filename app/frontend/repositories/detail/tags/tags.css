@@ -1,0 +1,10 @@
+/* The cell holds the whole digest and shows "sha256:" with 12 characters, one click selects all of it for copying. */
+.page-repositories-tags .digest {
+  display: inline-block;
+  max-width: 19ch;
+  overflow: hidden;
+  vertical-align: bottom;
+  white-space: nowrap;
+  -webkit-user-select: all;
+  user-select: all;
+}
