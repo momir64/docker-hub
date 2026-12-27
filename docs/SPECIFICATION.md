@@ -209,7 +209,7 @@ The root has one folder for every container whose files we write, named like its
 
 | Entity | Fields | Constraints |
 |---|---|---|
-| `User` | username, email, password, first_name, last_name, bio (<=200), role (`Role`), verified_publisher (bool), sponsored_oss (bool), must_change_password, date_joined | username and email are stored lowercased and unique. Username is a namespace name (4.2). At most one `SUPER_ADMIN` (partial unique constraint on `role`). The model extends `AbstractBaseUser`, so there are no `is_staff`, `is_superuser`, groups or permissions, `role` is the only authority |
+| `User` | username, email, password, first_name, last_name, bio (<=200), role (`Role`), verified_publisher (bool), sponsored_oss (bool), must_change_password, date_joined | username and email are stored lowercased and unique. Username is a namespace name (4.2). Exactly one `SUPER_ADMIN`: the setup command creates it, and a partial unique constraint on `role` prevents a second. The model extends `AbstractBaseUser`, so there are no `is_staff`, `is_superuser`, groups or permissions, `role` is the only authority |
 | `Organization` | name, description, image (optional), owner -> User, verified_publisher (bool), sponsored_oss (bool), created_at | name unique, namespace name (4.2). Deleting removes members, teams, repositories |
 | `Membership` | user, organization, joined_at | unique (user, organization). The owner always has one and cannot be removed |
 | `Team` | organization, name, description | unique (organization, name). Name rule in 4.2 |
@@ -219,7 +219,7 @@ The root has one folder for every container whose files we write, named like its
 | `TeamRepositoryPermission` | team, repository, access (`READ`/`WRITE`/`ADMIN`) | unique (team, repository). Team and repository belong to the same organization. Only `READ`, `WRITE`, `ADMIN` are stored, `NONE` exists only as a computed result of `get_access` |
 | `Star` | user, repository, created_at | unique (user, repository) |
 | `ShippingCheckpoint` | path, inode, offset, updated_at | path unique, one row per log file |
-| `LogEntry` | timestamp, level, logger, message, extras | Elasticsearch document only, not a Django model |
+| `LogEntry` | timestamp, level, logger, message, exc (optional), extras | Elasticsearch document only, not a Django model |
 
 The class diagram (`docs/uml/class-diagram.drawio`) draws exactly these entities, one box each, with the enumerations `Role`, `Visibility`, `AccessLevel` and `LogLevel`. It shows only the rules that the structure cannot express (one super admin, the owner of a repository, team and repository in the same organization), everything else is in the table above. `[0..1]` marks an optional attribute, `/` a derived one, a filled diamond a composition (memberships die with their organization, team memberships with their team, teams with their organization, tags with their repository). The two badge flags come from the abstract `PublisherBadges` mixin (3.5) and are drawn in both `User` and `Organization`.
 
@@ -381,7 +381,7 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 - Name resolution: `<name>` (one component) is an official repository, `<owner>/<name>` (two components) is a user or organization repository. Any other shape is denied.
 - A request may carry several `scope` parameters (a push also asks `pull` on other repositories for blob mounts), each is evaluated separately. A request without scope (`docker login`) returns a token with empty access for valid credentials and 401 for wrong ones. Without credentials and without scope the answer is an anonymous token.
 - Anonymous requests get pull-only tokens for public repositories. Unknown repository or no rights: token with empty actions (registry then answers 401/403 itself).
-- Wrong credentials, inactive user, or `must_change_password` returns 401 and logs `Login failed` / `Registry access denied` as WARNING.
+- Wrong credentials or `must_change_password` returns 401 and logs `Login failed` / `Registry access denied` as WARNING.
 - Response JSON: `{"token": ..., "access_token": ..., "expires_in": 300, "issued_at": ...}`. POST with `grant_type=password` must work, Docker Desktop with the containerd image store uses it.
 - The CLI also sends `account`, `client_id`, `offline_token` and `access_type`, the endpoint accepts and ignores them. Every failure answers 401 with `{"details": "<reason>"}` (the body Docker Hub uses), the CLI prints the reason after `unauthorized:`, the spike confirms the exact output.
 
