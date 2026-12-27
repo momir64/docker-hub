@@ -16,6 +16,3 @@ labels: ''
 ## Tests
 
 ## Done when
-
-- [ ] Unit and integration tests written, CI green
-- [ ] Reviewed, merged to develop, cross-tested by another team member

@@ -34,7 +34,7 @@
         <mxCell id="Organization" parent="organizations" style="swimlane;html=1;horizontal=1;collapsible=0;rounded=0;startSize=26;fillColor=#eeeeee;swimlaneFillColor=#ffffff;strokeColor=#36393d;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;childLayout=stackLayout;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;marginBottom=0;fontFamily=Helvetica;" value="Organization" vertex="1">
           <mxGeometry height="124" width="230" x="290" y="38" as="geometry" />
         </mxCell>
-        <mxCell id="Organization_m0" connectable="0" parent="Organization" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;spacingLeft=6;spacingTop=-2;spacingRight=4;fontSize=12;whiteSpace=wrap;fontFamily=Helvetica;" value="+ name: String {unique}&lt;br&gt;+ description: String&lt;br&gt;+ image: String [0..1]&lt;br&gt;+ verifiedPublisher: Boolean&lt;br&gt;+ sponsoredOss: Boolean&lt;br&gt;+ createdAt: DateTime" vertex="1">
+        <mxCell id="Organization_m0" connectable="0" parent="Organization" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;spacingLeft=6;spacingTop=-2;spacingRight=4;fontSize=12;whiteSpace=wrap;fontFamily=Helvetica;" value="+ name: String {unique}&lt;br&gt;+ description: String [0..1]&lt;br&gt;+ image: String [0..1]&lt;br&gt;+ verifiedPublisher: Boolean&lt;br&gt;+ sponsoredOss: Boolean&lt;br&gt;+ createdAt: DateTime" vertex="1">
           <mxGeometry height="98" width="230" y="26" as="geometry" />
         </mxCell>
         <mxCell id="Membership" parent="organizations" style="swimlane;html=1;horizontal=1;collapsible=0;rounded=0;startSize=26;fillColor=#eeeeee;swimlaneFillColor=#ffffff;strokeColor=#36393d;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;childLayout=stackLayout;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;marginBottom=0;fontFamily=Helvetica;" value="Membership" vertex="1">
@@ -46,7 +46,7 @@
         <mxCell id="Team" parent="organizations" style="swimlane;html=1;horizontal=1;collapsible=0;rounded=0;startSize=26;fillColor=#eeeeee;swimlaneFillColor=#ffffff;strokeColor=#36393d;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;childLayout=stackLayout;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;marginBottom=0;fontFamily=Helvetica;" value="Team" vertex="1">
           <mxGeometry height="64" width="230" x="290" y="196" as="geometry" />
         </mxCell>
-        <mxCell id="Team_m0" connectable="0" parent="Team" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;spacingLeft=6;spacingTop=-2;spacingRight=4;fontSize=12;whiteSpace=wrap;fontFamily=Helvetica;" value="+ name: String&lt;br&gt;+ description: String" vertex="1">
+        <mxCell id="Team_m0" connectable="0" parent="Team" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;spacingLeft=6;spacingTop=-2;spacingRight=4;fontSize=12;whiteSpace=wrap;fontFamily=Helvetica;" value="+ name: String&lt;br&gt;+ description: String [0..1]" vertex="1">
           <mxGeometry height="38" width="230" y="26" as="geometry" />
         </mxCell>
         <mxCell id="TeamMembership" parent="organizations" style="swimlane;html=1;horizontal=1;collapsible=0;rounded=0;startSize=26;fillColor=#eeeeee;swimlaneFillColor=#ffffff;strokeColor=#36393d;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;childLayout=stackLayout;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;marginBottom=0;fontFamily=Helvetica;" value="TeamMembership" vertex="1">
