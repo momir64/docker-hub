@@ -1,9 +1,13 @@
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory
 from apps.repositories.enums import Visibility
-from apps.repositories.forms.repositories import RepositoryCreateForm, RepositoryFilterForm
+from apps.repositories.forms.repositories import (
+    RepositoryCreateForm,
+    RepositoryFilterForm,
+    RepositorySettingsForm,
+)
 
 
 class RepositoryFormTestCase(TestCase):
@@ -61,3 +65,16 @@ class RepositoryFilterFormTests(RepositoryFormTestCase):
         for data, expected in cases:
             with self.subTest(data=data):
                 self.assertEqual(RepositoryFilterForm(data, user=self.alice).filters, expected)
+
+
+class RepositorySettingsFormTests(SimpleTestCase):
+    def test_only_description_and_visibility_can_be_sent(self):
+        form = RepositorySettingsForm({"name": "other", "description": " My site ", "visibility": "PRIVATE"})
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.cleaned_data, {"description": "My site", "visibility": "PRIVATE"})
+
+    def test_invalid_values(self):
+        for overrides in ({"description": "x" * 101}, {"visibility": "SECRET"}, {"visibility": ""}):
+            with self.subTest(**overrides):
+                form = RepositorySettingsForm({"description": "", "visibility": "PUBLIC"} | overrides)
+                self.assertEqual(list(form.errors), list(overrides))

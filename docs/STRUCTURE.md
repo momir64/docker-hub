@@ -54,7 +54,7 @@ docker-hub/
         views/  badges.py  members.py  organizations.py  teams.py
         tests/  unit/  integration/  factories.py
       repositories/
-        access.py  apps.py  enums.py  lookups.py  managers.py  models.py  services.py  urls.py
+        access.py  apps.py  commands.py  enums.py  lookups.py  managers.py  models.py  services.py  urls.py
         forms/  repositories.py  tags.py
         views/  official.py  repositories.py  stars.py  tags.py
         tests/  unit/  integration/  factories.py
@@ -267,6 +267,7 @@ Repositories, tags, stars, official repositories, access rules, repository servi
 | `managers.py` | RepositoryQuerySet | SKL-01 |
 | `access.py` | AccessLevel, get_access, visible_to, require_access | REP-01 |
 | `lookups.py` | repository lookup from URL arguments | REP-03 |
+| `commands.py` | Docker CLI commands shown on the repository page | REP-03 |
 | `services.py` | repository, tag and star operations | REP-02 |
 | `forms/repositories.py` | create and settings forms | REP-02 |
 | `forms/tags.py` | tag sort and filter form | REP-04 |

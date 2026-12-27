@@ -1,13 +1,42 @@
 {% extends "common/layout/base.html" %}
 {% load static %}
-{% block title %}Repository{% endblock %}
+{% block title %}{{ repo }}{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'repositories/detail/detail.css' %}">{% endblock %}
 {% block content %}
 <section class="page page-repositories-detail">
-  <h1>Repository</h1>
+  <header class="mb-3">
+    <h1>{{ repo }}</h1>
+    {% for badge in badges %}<span class="badge">{{ badge.label }}</span>{% endfor %}
+    <span class="badge">{{ repo.get_visibility_display }}</span>
+  </header>
+  <nav class="mb-4" aria-label="Repository">
+    <ul class="nav nav-tabs">
+      {% for tab in tabs %}
+      <li class="nav-item"><a class="nav-link{% if tab.active %} active{% endif %}" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
   {% block repository_tab %}
-    <p class="placeholder">Hello world: the repository page (<code>repositories:detail</code>, <code>repositories:official_detail</code>), template <code>repositories/detail/detail.html</code>.</p>
-    <p class="placeholder">This page is also the shell of its subpages, they fill the block <code>repository_tab</code>.</p>
+  {% if repo.description %}<p>{{ repo.description }}</p>{% endif %}
+  <dl>
+    {% if not repo.is_official %}
+    <dt>Owner</dt>
+    <dd>{% if is_member %}<a href="{% url 'organizations:detail' name=repo.owner_org.name %}">{{ repo.owner_org.name }}</a>{% elif repo.owner_org %}{{ repo.owner_org.name }}{% else %}{{ repo.owner_user.username }}{% endif %}</dd>
+    {% endif %}
+    <dt>Stars</dt>
+    <dd>{{ star_count }}</dd>
+    <dt>Last updated</dt>
+    <dd>{{ repo.updated_at|date:"Y-m-d H:i" }} UTC</dd>
+  </dl>
+  <h2>Latest tags</h2>
+  <p>No tags yet, push an image</p>
+  <h2>Commands</h2>
+  <dl>
+    {% for label, command in commands %}
+    <dt>{{ label }}</dt>
+    <dd><code class="command">{{ command }}</code></dd>
+    {% endfor %}
+  </dl>
   {% endblock %}
 </section>
 {% endblock %}

@@ -7,10 +7,10 @@ from django.utils import timezone
 
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory
-from apps.repositories import services
-from apps.repositories.enums import Visibility
+from apps.repositories import access, services
+from apps.repositories.enums import AccessLevel, Visibility
 from apps.repositories.models import Repository
-from apps.repositories.tests.factories import RepositoryFactory, TeamRepositoryPermissionFactory
+from apps.repositories.tests.factories import RepositoryFactory, StarFactory, TeamRepositoryPermissionFactory
 
 MINE = reverse("repositories:mine")
 CREATE = reverse("repositories:create")
@@ -178,3 +178,194 @@ class RepositoryHomeTests(RepositoryTestCase):
         add_repositories(27)
         with self.assertNumQueries(5):
             self.client.get(MINE)
+
+
+class RepositoryPageTestCase(RepositoryTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.web = RepositoryFactory(owner_user=cls.alice, name="web", description="<b>Site</b>")
+        cls.secret = RepositoryFactory(owner_user=cls.alice, name="secret", private=True)
+        cls.api = RepositoryFactory(owner_user=None, owner_org=cls.acme, created_by=cls.acme.owner, name="api")
+        cls.hidden = RepositoryFactory(
+            owner_user=None, owner_org=cls.acme, created_by=cls.acme.owner, name="hidden", private=True
+        )
+        cls.nginx = RepositoryFactory(official=True, name="nginx")
+        cls.reader, cls.writer, cls.manager = (
+            cls.member_with(level) for level in (AccessLevel.READ, AccessLevel.WRITE, AccessLevel.ADMIN)
+        )
+
+    @classmethod
+    def member_with(cls, level):
+        user = UserFactory()
+        MembershipFactory(user=user, organization=cls.acme)
+        permission = TeamRepositoryPermissionFactory(
+            team__organization=cls.acme, repository=cls.hidden, access=level
+        )
+        permission.team.memberships.create(user=user)
+        return user
+
+    def sign_in(self, user):
+        self.client.logout()
+        if user:
+            self.client.force_login(user)
+
+    def assert_statuses(self, page, cases):
+        for label, user, repo, status in cases:
+            with self.subTest(label, repo=str(repo)):
+                self.sign_in(user)
+                self.assertEqual(self.client.get(f"{repo.get_absolute_url()}{page}").status_code, status)
+
+
+class RepositoryDetailTests(RepositoryPageTestCase):
+    def test_access_matrix(self):
+        self.assert_statuses(
+            "",
+            (
+                ("anonymous", None, self.web, 200),
+                ("anonymous", None, self.secret, 404),
+                ("anonymous", None, self.nginx, 200),
+                ("other user", self.bobby, self.web, 200),
+                ("other user", self.bobby, self.secret, 404),
+                ("owner", self.alice, self.secret, 200),
+                ("member without a grant", self.alice, self.api, 200),
+                ("member without a grant", self.alice, self.hidden, 404),
+                ("team READ", self.reader, self.hidden, 200),
+                ("team WRITE", self.writer, self.hidden, 200),
+                ("team ADMIN", self.manager, self.hidden, 200),
+                ("organization owner", self.acme.owner, self.hidden, 200),
+                *(("admin", admin, self.web, 200) for admin in self.admins),
+                *(("admin", admin, self.secret, 404) for admin in self.admins),
+            ),
+        )
+
+    def test_unknown_repository_looks_like_a_hidden_one(self):
+        for path in ("/r/alice/nothing/", "/r/nobody/web/", "/_/web/"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_denied_access_is_logged(self):
+        self.sign_in(self.bobby)
+        with self.assertLogs(access.logger, "WARNING") as logs:
+            self.client.get(self.secret.get_absolute_url())
+        self.assertEqual((logs.records[0].user, logs.records[0].repo), ("bobby", "alice/secret"))
+
+    def test_overview(self):
+        self.alice.sponsored_oss = True
+        self.alice.save()
+        Repository.objects.filter(pk=self.web.pk).update(updated_at=datetime(2026, 12, 27, 10, 30, tzinfo=UTC))
+        StarFactory(repository=self.web)
+        response = self.client.get(self.web.get_absolute_url())
+        for text in (
+            "<h1>alice/web</h1>",
+            "Sponsored OSS",
+            "Public",
+            "&lt;b&gt;Site&lt;/b&gt;",
+            "<dd>alice</dd>",
+            "<dd>1</dd>",
+            "2026-12-27 10:30 UTC",
+            "No tags yet, push an image",
+            "docker login localhost:8080<",
+            "docker tag local-image localhost:8080/alice/web:latest<",
+            "docker push localhost:8080/alice/web:latest<",
+            "docker pull localhost:8080/alice/web:latest<",
+        ):
+            with self.subTest(text=text):
+                self.assertContains(response, text)
+
+    def test_owner_links_to_the_organization_only_for_its_members(self):
+        link = '<a href="/orgs/acme/">acme</a>'
+        for user, linked in ((self.alice, True), (self.acme.owner, True), (self.bobby, False), (None, False)):
+            with self.subTest(user=str(user)):
+                self.sign_in(user)
+                response = self.client.get(self.api.get_absolute_url())
+                self.assertContains(response, link if linked else "<dd>acme</dd>")
+                self.assertEqual(link in response.content.decode(), linked)
+
+    def test_tabs_follow_the_access(self):
+        cases = (
+            (self.reader, self.hidden, "/r/acme/hidden/", False),
+            (self.writer, self.hidden, "/r/acme/hidden/", False),
+            (self.manager, self.hidden, "/r/acme/hidden/", True),
+            (None, self.nginx, "/_/nginx/", False),
+            (self.admins[0], self.nginx, "/_/nginx/", True),
+        )
+        for user, repo, path, manages in cases:
+            with self.subTest(path=path, user=str(user)):
+                self.sign_in(user)
+                tabs = self.client.get(repo.get_absolute_url()).context["tabs"]
+                expected = [path, f"{path}tags/"] + ([f"{path}settings/"] if manages else [])
+                self.assertEqual([tab["url"] for tab in tabs], expected)
+                self.assertEqual([tab["label"] for tab in tabs if tab["active"]], ["Overview"])
+
+
+class RepositorySettingsTests(RepositoryPageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.path = f"{self.web.get_absolute_url()}settings/"
+
+    def post(self, **overrides):
+        return self.client.post(self.path, {"description": "New", "visibility": "PRIVATE"} | overrides)
+
+    def test_access_matrix(self):
+        self.assert_statuses(
+            "settings/",
+            (
+                ("owner", self.alice, self.web, 200),
+                ("other user", self.bobby, self.web, 403),
+                ("other user", self.bobby, self.secret, 404),
+                ("member without a grant", self.alice, self.api, 403),
+                ("member without a grant", self.alice, self.hidden, 404),
+                ("team READ", self.reader, self.hidden, 403),
+                ("team WRITE", self.writer, self.hidden, 403),
+                ("team ADMIN", self.manager, self.hidden, 200),
+                ("organization owner", self.acme.owner, self.hidden, 200),
+                ("regular user", self.alice, self.nginx, 403),
+                *(("admin", admin, self.nginx, 200) for admin in self.admins),
+                *(("admin", admin, self.web, 403) for admin in self.admins),
+            ),
+        )
+
+    def test_anonymous_is_sent_to_login_whether_or_not_the_repository_exists(self):
+        self.client.logout()
+        for path in (self.path, "/r/alice/secret/settings/", "/r/alice/nothing/settings/"):
+            for method in (self.client.get, self.client.post):
+                with self.subTest(path=path, method=method.__name__):
+                    self.assertRedirects(method(path), f"{LOGIN}?next={path}", fetch_redirect_response=False)
+
+    def test_update_is_saved_and_logged(self):
+        with self.assertLogs(services.logger, "INFO") as logs:
+            response = self.post()
+        self.assertRedirects(response, "/r/alice/web/", fetch_redirect_response=False)
+        self.assertEqual((logs.records[0].getMessage(), logs.records[0].repo), ("Repository updated", "alice/web"))
+        self.web.refresh_from_db()
+        self.assertEqual((self.web.description, self.web.visibility), ("New", Visibility.PRIVATE))
+        self.assertContains(self.client.get(response.url), "Repository alice/web has been updated.")
+
+    def test_forbidden_update_changes_nothing(self):
+        self.sign_in(self.bobby)
+        self.assertEqual(self.post().status_code, 403)
+        self.web.refresh_from_db()
+        self.assertEqual((self.web.description, self.web.visibility), ("<b>Site</b>", Visibility.PUBLIC))
+
+    def test_name_cannot_change(self):
+        self.post(name="other")
+        self.web.refresh_from_db()
+        self.assertEqual(self.web.name, "web")
+
+    def test_page_shows_the_current_values_inside_the_shell(self):
+        response = self.client.get(self.path)
+        self.assertEqual(response.context["form"].initial, {"description": "<b>Site</b>", "visibility": "PUBLIC"})
+        self.assertContains(response, "<h1>alice/web</h1>")
+        self.assertContains(response, "The name cannot be changed.")
+        self.assertContains(response, "Danger zone")
+        self.assertNotContains(response, "docker login")
+
+    def test_invalid_input_shows_the_errors(self):
+        for overrides in ({"description": "x" * 101}, {"visibility": "SECRET"}):
+            with self.subTest(**overrides):
+                response = self.post(**overrides)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(list(response.context["form"].errors), list(overrides))
+        self.web.refresh_from_db()
+        self.assertEqual(self.web.description, "<b>Site</b>")

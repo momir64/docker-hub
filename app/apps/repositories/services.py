@@ -37,6 +37,15 @@ def create_repository(*, owner, name, description, visibility, creator):
     return repo
 
 
+def update_repository(repo, *, description, visibility):
+    repo.description = description
+    repo.visibility = visibility
+    repo.clean_fields()
+    repo.save(update_fields=["description", "visibility", "updated_at"])
+    logger.info("Repository updated", extra={"repo": repo.registry_path, "visibility": repo.visibility})
+    return repo
+
+
 def _require_may_create_for(owner, creator):
     if owner is None:
         allowed = creator.is_admin
