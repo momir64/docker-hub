@@ -3,6 +3,7 @@ import logging
 from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect
 
+from apps.accounts.forms.auth import LoginForm
 from apps.core.placeholders import PlaceholderView
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,7 @@ class RegisterView(PlaceholderView):
 
 
 class LoginView(auth_views.LoginView):
+    form_class = LoginForm
     template_name = "accounts/login/login.html"
     redirect_authenticated_user = True
 
@@ -28,7 +30,7 @@ class LoginView(auth_views.LoginView):
 
     def form_invalid(self, form):
         if form.non_field_errors():
-            logger.warning("Login failed for %r", form.cleaned_data.get("username"))
+            logger.warning("Login failed for %r", form.cleaned_data.get("identifier"))
         return super().form_invalid(form)
 
 

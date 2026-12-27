@@ -13,16 +13,17 @@ LOGGER = "apps.accounts.views.auth"
 class LoginTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = UserFactory(username="alice")
+        cls.user = UserFactory(username="alice", email="alice@example.com")
 
-    def login(self, username="alice", password=PASSWORD, **extra):
-        return self.client.post(LOGIN, {"username": username, "password": password, **extra})
+    def login(self, identifier="alice", password=PASSWORD, **extra):
+        return self.client.post(LOGIN, {"identifier": identifier, "password": password, **extra})
 
     def signed_in(self):
         return "_auth_user_id" in self.client.session
 
     def test_page_shows_the_form_without_the_sidebar(self):
         response = self.client.get(LOGIN)
+        self.assertContains(response, 'name="identifier"')
         self.assertContains(response, 'name="password"')
         self.assertNotContains(response, "c-sidebar-nav")
 
@@ -33,16 +34,35 @@ class LoginTests(TestCase):
         self.assertTrue(self.signed_in())
         self.assertEqual([record.getMessage() for record in logs.records], ["Login"])
 
-    def test_username_is_case_insensitive(self):
-        self.login(username="ALICE")
+    def test_username_or_email_in_any_case_signs_in(self):
+        for identifier in ("ALICE", "alice@example.com", "Alice@Example.COM"):
+            with self.subTest(identifier=identifier):
+                self.client.logout()
+                self.login(identifier)
+                self.assertTrue(self.signed_in())
+
+    def test_user_who_must_change_the_password_signs_in_and_is_sent_to_the_change(self):
+        UserFactory(username="bobby", must_change_password=True)
+        self.login("bobby")
         self.assertTrue(self.signed_in())
+        self.assertRedirects(self.client.get(HOME), reverse("accounts:password_change"))
 
     def test_wrong_password_is_refused_and_logged_without_the_password(self):
         with self.assertLogs(LOGGER, "WARNING") as logs:
             response = self.login(password="wrong-password")
-        self.assertContains(response, "Please enter a correct username and password")
+        self.assertContains(response, "Wrong username, email or password.")
         self.assertFalse(self.signed_in())
         self.assertEqual([record.getMessage() for record in logs.records], ["Login failed for 'alice'"])
+
+    def test_unknown_user_is_refused_and_logged_the_same_way(self):
+        with self.assertLogs(LOGGER, "WARNING") as logs:
+            response = self.login("nobody@example.com")
+        self.assertContains(response, "Wrong username, email or password.")
+        self.assertEqual([record.getMessage() for record in logs.records], ["Login failed for 'nobody@example.com'"])
+
+    def test_empty_form_is_not_logged_as_a_failed_login(self):
+        with self.assertNoLogs(LOGGER, "WARNING"):
+            self.assertContains(self.login("", ""), "This field is required.")
 
     def test_next_is_followed_only_inside_the_site(self):
         for target, expected in ((EXPLORE, EXPLORE), ("https://evil.example/", HOME)):
