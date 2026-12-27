@@ -511,7 +511,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 - **Integration tests** (server side only, Django test `Client` plays the HTTP client): every endpoint is exercised with the role matrix (anonymous, regular user, other user, org member, team WRITE, org owner, admin, super admin) and asserts status code, redirect, rendered content and database effect. Use `setUpTestData` for fixtures and `setUp` per case.
 - Registry integration tests: token endpoint with Basic auth, the JWT is decoded with the public key and its `access` claim is asserted. The events webhook is tested with real Distribution event JSON stored in `app/apps/registry/tests/fixtures/`.
 - Every feature needs: success path, validation errors, permission matrix, duplicates and edge cases, and an `assertLogs` check for its key events.
-- Run inside `app/`: `UKS_TEST_DB=ON python manage.py test --noinput`, coverage: `coverage run manage.py test && coverage report`. Target: >= 75% overall, CI fails under it from the end of Milestone 1. Every class has unit tests, the coverage report shows the gaps.
+- Run inside `app/`: `UKS_TEST_DB=ON python manage.py test --noinput`, coverage: `coverage run manage.py test && coverage report`. Target: >= 75% overall, CI fails under it. Every class has unit tests, the coverage report shows the gaps.
 - No frontend tests. Templates are covered by integration tests (status 200 and key content). The only structure checks are `app/apps/core/tests/unit/test_url_map.py` (every route of 3.6 keeps its path and its URL name) and `app/apps/core/tests/unit/test_frontend_structure.py` (one folder per page, dialog and component with matching file names, every placeholder template exists) and `app/apps/core/tests/unit/test_architecture.py` (no import cycles between modules, models import no upper layer, `core` imports no app, the registry client side and `logquery` stay independent).
 - End-to-end tests are not planned and will not be implemented. The Docker CLI behavior is verified by hand (REG-01 in the spike, REG-05 on the final stack) and every result is recorded in `docs/REGISTRY.md`.
 - Initial testing means automated tests plus a manual check by the author, then cross-testing by another student after merge.
@@ -524,7 +524,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 - A new repository starts with a README commit on `main`, `develop` is created from it and both are protected at once. Everything else, the skeleton included, arrives through pull requests.
 - `main`: releases only, protected, tagged `vX.Y.Z`. `develop`: integration, protected, default branch, must always work.
 - `feature/<id>-<slug>` from `develop` (e.g. `feature/acc-01-super-admin-setup`), `bugfix/<id>-<slug>` from `develop`, `release/<x.y.z>` optional for stabilization, `hotfix/<slug>` from `main`.
-- Regex (checked by CI): `^(feature|bugfix|hotfix|release)/[a-z0-9]+([._-][a-z0-9]+)*$`. The release PR from `develop` to `main` is exempt.
+- Regex (checked by CI): `^(feature|bugfix|hotfix|release)/[a-z0-9]+([._-][a-z0-9]+)*$`. The release PR from `develop` to `main` and the PR that merges a hotfix back from `main` into `develop` are exempt.
 - One branch = one GitHub issue = one student. No direct pushes to `main` or `develop`, no force-push on shared branches.
 
 ### 11.2 Daily flow
@@ -556,7 +556,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci.yml` | pull request to `develop` or `main`, push to `develop`, `workflow_call` | `lint` (ruff, `manage.py check`, `makemigrations --check`), `test` (`UKS_TEST_DB=ON`, coverage report as artifact), `docker-build` (build app image, no push), `branch-name` (PRs only, regex from 11.1) |
+| `ci.yml` | pull request to `develop` or `main`, push to `develop`, `workflow_call` | `lint` (ruff, `manage.py check`, `makemigrations --check`, compose file check), `test` (`UKS_TEST_DB=ON`, coverage report as artifact), `docker-build` (build app image, no push), `branch-name` (PRs only, regex from 11.1) |
 | `cd.yml` | push to `main`, tags `v*.*.*` | calls `ci.yml`, then `publish`: log in to Docker Hub, push `<user>/<APP_NAME>` tagged `latest` (from `main`), `sha-<short>`, and `X.Y.Z` on version tags. Tag commit must be on `main` |
 
 - Python steps run with `working-directory: app`, the image is built with the context `./app`.

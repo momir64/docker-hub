@@ -14,7 +14,7 @@ The root has one folder for every container whose files we write, named like its
 | Reverse proxy `nginx` | `nginx/` | `nginx.conf` | Student 3 (INF-02), Student 2 for the `/v2/` block (REG-02) |
 | Registry `registry` | `registry/` | `config.yml` of the Distribution registry | Student 2 (REG-02) |
 | Stack | `docker-compose.yml`, `.env.example`, `secrets/` | services, networks, volumes, configuration of all containers | Student 3 (INF-02) |
-| Pipelines | `.github/` | CI and CD workflows, issue and pull request templates (GitHub requires them at the root). | Student 3 (SKL-01, INF-03) |
+| Pipelines | `.github/` | CI and CD workflows, issue and pull request templates (GitHub requires them at the root). | Student 3 (SKL-01, INF-00, INF-03) |
 | Scripts | `scripts/` | stand-alone helpers that drive the whole stack from outside (the registry spike) | Student 2 |
 | Documentation | `docs/` | the specification, this document, the frontend plan, the diagrams in `uml/` and the documents the tasks write (REGISTRY, TESTING, ARCHITECTURE, DEFENSE, DEMO) | Student 3 (DOC-01), each task for its own document |
 | Runtime data | `secrets/`, `logs/`, `registry_keys/`, `media/`, `staticfiles/` | generated at run time, git-ignored (only `secrets/.gitkeep` is committed so the bind mount exists) | - |
