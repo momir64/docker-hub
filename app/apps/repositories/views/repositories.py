@@ -7,17 +7,18 @@ from django.views.generic import FormView, ListView, TemplateView
 
 from apps.accounts.permissions import RegularUserPageMixin, RegularUserRequiredMixin
 from apps.core.badges import badges_for
-from apps.core.placeholders import PlaceholderView
+from apps.registry.exceptions import RegistryError
 from apps.repositories.access import AccessLevel, require_access, visible_to
 from apps.repositories.commands import docker_commands
 from apps.repositories.forms.repositories import (
     OWNER_ME,
     RepositoryCreateForm,
+    RepositoryDeleteForm,
     RepositoryFilterForm,
     RepositorySettingsForm,
 )
 from apps.repositories.lookups import get_repository
-from apps.repositories.services import create_repository, update_repository
+from apps.repositories.services import create_repository, delete_repository, update_repository
 
 # URL name, label and the access that shows the tab.
 TABS = (
@@ -143,11 +144,32 @@ class RepositorySettingsView(LoginRequiredMixin, RepositoryPageMixin, FormView):
     def get_initial(self):
         return {"description": self.repo.description, "visibility": self.repo.visibility}
 
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs) | {"delete_url": self.page_url("delete")}
+
     def form_valid(self, form):
         update_repository(self.repo, **form.cleaned_data)
         messages.success(self.request, f"Repository {self.repo} has been updated.")
         return redirect(self.repo)
 
 
-class RepositoryDeleteView(PlaceholderView):
+class RepositoryDeleteView(LoginRequiredMixin, RepositoryAccessMixin, FormView):
     template_name = "repositories/detail/settings/delete/delete.html"
+    form_class = RepositoryDeleteForm
+    required_access = AccessLevel.ADMIN
+
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {"repo": self.repo}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs) | {"settings_url": self.page_url("settings")}
+
+    def form_valid(self, form):
+        # The row is gone after the deletion, the texts and the redirect still need these.
+        path, is_official = self.repo.registry_path, self.repo.is_official
+        try:
+            delete_repository(self.repo)
+        except RegistryError:
+            return self.render_to_response(self.get_context_data(form=form, registry_failed=True), status=503)
+        messages.success(self.request, f"Repository {path} has been deleted.")
+        return redirect("repositories:official_list" if is_official else "repositories:mine")

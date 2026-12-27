@@ -7,10 +7,16 @@ from django.utils import timezone
 
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory
+from apps.registry.client import get_registry_client, reset_registry_client
 from apps.repositories import access, services
 from apps.repositories.enums import AccessLevel, Visibility
-from apps.repositories.models import Repository
-from apps.repositories.tests.factories import RepositoryFactory, StarFactory, TeamRepositoryPermissionFactory
+from apps.repositories.models import Repository, Star, Tag
+from apps.repositories.tests.factories import (
+    RepositoryFactory,
+    StarFactory,
+    TagFactory,
+    TeamRepositoryPermissionFactory,
+)
 
 MINE = reverse("repositories:mine")
 CREATE = reverse("repositories:create")
@@ -359,6 +365,7 @@ class RepositorySettingsTests(RepositoryPageTestCase):
         self.assertContains(response, "<h1>alice/web</h1>")
         self.assertContains(response, "The name cannot be changed.")
         self.assertContains(response, "Danger zone")
+        self.assertContains(response, 'href="/r/alice/web/delete/"')
         self.assertNotContains(response, "docker login")
 
     def test_invalid_input_shows_the_errors(self):
@@ -369,3 +376,93 @@ class RepositorySettingsTests(RepositoryPageTestCase):
                 self.assertEqual(list(response.context["form"].errors), list(overrides))
         self.web.refresh_from_db()
         self.assertEqual(self.web.description, "<b>Site</b>")
+
+
+class RepositoryDeleteTests(RepositoryPageTestCase):
+    path = "/r/alice/web/delete/"
+
+    def setUp(self):
+        super().setUp()
+        reset_registry_client()
+        self.addCleanup(reset_registry_client)
+        self.registry = get_registry_client()
+        self.registry.push("alice/web", "v1")
+        TagFactory(repository=self.web, name="v1")
+        StarFactory(repository=self.web, user=self.bobby)
+
+    def assert_kept(self):
+        self.assertTrue(Repository.objects.filter(pk=self.web.pk).exists())
+        self.assertEqual((self.web.tags.count(), self.web.stars.count()), (1, 1))
+        self.assertEqual(self.registry.repositories["alice/web"].keys(), {"v1"})
+
+    def test_access_matrix(self):
+        self.assert_statuses(
+            "delete/",
+            (
+                ("owner", self.alice, self.web, 200),
+                ("other user", self.bobby, self.web, 403),
+                ("other user", self.bobby, self.secret, 404),
+                ("member without a grant", self.alice, self.hidden, 404),
+                ("team READ", self.reader, self.hidden, 403),
+                ("team WRITE", self.writer, self.hidden, 403),
+                ("team ADMIN", self.manager, self.hidden, 200),
+                ("organization owner", self.acme.owner, self.hidden, 200),
+                ("regular user", self.alice, self.nginx, 403),
+                *(("admin", admin, self.nginx, 200) for admin in self.admins),
+                *(("admin", admin, self.web, 403) for admin in self.admins),
+            ),
+        )
+
+    def test_anonymous_is_sent_to_login_whether_or_not_the_repository_exists(self):
+        self.client.logout()
+        for path in (self.path, "/r/alice/secret/delete/", "/r/alice/nothing/delete/"):
+            for method in (self.client.get, self.client.post):
+                with self.subTest(path=path, method=method.__name__):
+                    self.assertRedirects(method(path), f"{LOGIN}?next={path}", fetch_redirect_response=False)
+        self.assert_kept()
+
+    def test_forbidden_post_changes_nothing(self):
+        self.sign_in(self.writer)
+        self.assertEqual(self.client.post("/r/acme/hidden/delete/", {"name": "hidden"}).status_code, 403)
+        self.assertTrue(Repository.objects.filter(pk=self.hidden.pk).exists())
+        self.assertEqual(self.registry.calls, [])
+
+    def test_confirmation_page_deletes_nothing(self):
+        response = self.client.get(self.path)
+        self.assertContains(response, "Type <strong>web</strong> to confirm.")
+        self.assertContains(response, 'href="/r/alice/web/settings/"')
+        self.assert_kept()
+
+    def test_wrong_name_is_rejected(self):
+        for name in ("", "Web", "alice/web", "secret"):
+            with self.subTest(name=name):
+                response = self.client.post(self.path, {"name": name})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(list(response.context["form"].errors), ["name"])
+        self.assertEqual(self.registry.calls, [])
+        self.assert_kept()
+
+    def test_typed_name_deletes_the_repository_with_everything(self):
+        with self.assertLogs(services.logger, "INFO") as logs:
+            response = self.client.post(self.path, {"name": "web"})
+        self.assertRedirects(response, MINE, fetch_redirect_response=False)
+        self.assertFalse(Repository.objects.filter(pk=self.web.pk).exists())
+        self.assertFalse(Tag.objects.exists() or Star.objects.exists())
+        self.assertEqual(self.registry.list_tags("alice/web"), [])
+        record = logs.records[0]
+        self.assertEqual((record.getMessage(), record.repo, record.manifests), ("Repository deleted", "alice/web", 1))
+        self.assertContains(self.client.get(MINE), "Repository alice/web has been deleted.")
+        self.assertEqual(self.client.get("/r/alice/web/").status_code, 404)
+
+    def test_official_repository_returns_to_the_official_list(self):
+        self.sign_in(self.admins[0])
+        response = self.client.post("/_/nginx/delete/", {"name": "nginx"})
+        self.assertRedirects(response, reverse("repositories:official_list"), fetch_redirect_response=False)
+        self.assertFalse(Repository.objects.filter(pk=self.nginx.pk).exists())
+
+    def test_registry_down_shows_the_error_and_keeps_everything(self):
+        self.registry.simulate_down()
+        with self.assertLogs(services.logger, "ERROR"):
+            response = self.client.post(self.path, {"name": "web"})
+        self.assertContains(response, "The registry is not available right now", status_code=503)
+        self.assert_kept()

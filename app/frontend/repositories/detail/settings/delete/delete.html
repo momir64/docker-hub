@@ -1,7 +1,19 @@
 {% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% load crispy_forms_filters %}
 {% block dialog_title %}Delete repository{% endblock %}
 {% block dialog_heading %}Delete repository{% endblock %}
 {% block dialog_body %}
-<p class="placeholder dialog-repositories-delete">Hello world: the delete repository dialog (<code>repositories:delete</code>, <code>repositories:official_delete</code>), template <code>repositories/detail/settings/delete/delete.html</code>.</p>
-{% include "common/components/confirm_delete/confirm_delete.html" %}
+<div class="dialog-repositories-delete">
+  {% if registry_failed %}
+  <div class="alert alert-danger" role="alert">The registry is not available right now, so the repository was not deleted. Some of its images may already be gone. Try again in a few minutes to delete the rest.</div>
+  {% endif %}
+  <p>Delete <strong>{{ repo }}</strong> with all its images, tags and stars? This cannot be undone.</p>
+  <p>Type <strong>{{ repo.name }}</strong> to confirm.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form|crispy }}
+    <button class="btn btn-outline-danger" type="submit">Delete</button>
+    <a class="btn btn-link" href="{{ settings_url }}">Cancel</a>
+  </form>
+</div>
 {% endblock %}

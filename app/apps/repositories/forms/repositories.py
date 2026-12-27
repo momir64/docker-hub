@@ -36,6 +36,20 @@ class RepositoryCreateForm(RepositorySettingsForm):
         return self.user if owner == OWNER_ME else Organization.objects.get(name=owner)
 
 
+class RepositoryDeleteForm(forms.Form):
+    name = forms.CharField(label="Repository name", widget=forms.TextInput(attrs={"autocomplete": "off"}))
+
+    def __init__(self, *args, repo, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.repo = repo
+
+    def clean_name(self):
+        name = self.cleaned_data["name"]
+        if name != self.repo.name:
+            raise forms.ValidationError("This is not the name of the repository.", code="wrong_name")
+        return name
+
+
 class RepositoryFilterForm(forms.Form):
     q = forms.CharField(label="Name", required=False)
     owner = forms.ChoiceField(required=False)

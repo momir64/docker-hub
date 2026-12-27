@@ -11,8 +11,13 @@ from apps.registry.mock_client import MockRegistryClient
 from apps.repositories import services
 from apps.repositories.access import AccessLevel, get_access
 from apps.repositories.enums import Visibility
-from apps.repositories.models import Repository
-from apps.repositories.tests.factories import RepositoryFactory, TagFactory
+from apps.repositories.models import Repository, Star, Tag, TeamRepositoryPermission
+from apps.repositories.tests.factories import (
+    RepositoryFactory,
+    StarFactory,
+    TagFactory,
+    TeamRepositoryPermissionFactory,
+)
 
 
 def make_older(repo):
@@ -165,12 +170,111 @@ class UpdateRepositoryTests(TestCase):
                 self.assertEqual((repo.description, repo.visibility), ("Old", Visibility.PUBLIC))
 
 
-class DeleteTagTests(TestCase):
+class RegistryTestCase(TestCase):
     def setUp(self):
         self.registry = MockRegistryClient()
         patcher = patch.object(services, "get_registry_client", return_value=self.registry)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+
+class DeleteRepositoryTests(RegistryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.repo = RepositoryFactory(owner_user__username="alice", name="web")
+
+    def deleted_digests(self):
+        return [call[2] for call in self.registry.calls if call[0] == "delete_manifest"]
+
+    def assert_fails(self, error):
+        with self.assertLogs(services.logger, "ERROR") as logs, self.assertRaises(error):
+            services.delete_repository(self.repo)
+        record = logs.records[0]
+        self.assertEqual((record.getMessage(), record.repo), ("Repository deletion failed", "alice/web"))
+        self.assertTrue(Repository.objects.filter(pk=self.repo.pk).exists())
+
+    def test_never_pushed_repository_skips_the_registry_part(self):
+        with self.assertLogs(services.logger, "INFO") as logs:
+            services.delete_repository(self.repo)
+        self.assertFalse(Repository.objects.exists())
+        self.assertEqual(self.registry.calls, [("list_tags", "alice/web")])
+        record = logs.records[0]
+        self.assertEqual((record.levelname, record.getMessage()), ("INFO", "Repository deleted"))
+        self.assertEqual((record.repo, record.manifests), ("alice/web", 0))
+
+    def test_shared_digests_are_deleted_once_and_other_repositories_stay(self):
+        other = RepositoryFactory(owner_user__username="bobby", name="web")
+        for path, tag, digest in (
+            ("alice/web", "latest", "sha256:two"),
+            ("alice/web", "v1", "sha256:one"),
+            ("alice/web", "v2", "sha256:two"),
+            ("bobby/web", "v1", "sha256:one"),
+        ):
+            self.registry.push(path, tag, digest=digest)
+        with self.assertLogs(services.logger, "INFO") as logs:
+            services.delete_repository(self.repo)
+        self.assertEqual(self.deleted_digests(), ["sha256:one", "sha256:two"])
+        self.assertEqual(logs.records[0].manifests, 2)
+        self.assertEqual((self.registry.list_tags("alice/web"), self.registry.list_tags("bobby/web")), ([], ["v1"]))
+        self.assertEqual(list(Repository.objects.all()), [other])
+
+    def test_tags_are_read_from_the_registry_and_not_from_the_database(self):
+        TagFactory(repository=self.repo, name="old", digest="sha256:old")
+        self.registry.push("alice/web", "new", digest="sha256:new")
+        services.delete_repository(self.repo)
+        self.assertEqual(self.deleted_digests(), ["sha256:new"])
+
+    def test_rows_that_belong_to_the_repository_go_with_it(self):
+        repo = TeamRepositoryPermissionFactory().repository
+        TagFactory(repository=repo)
+        StarFactory(repository=repo)
+        kept = StarFactory(repository=self.repo)
+        services.delete_repository(repo)
+        self.assertEqual(list(Star.objects.all()), [kept])
+        self.assertFalse(Tag.objects.exists() or TeamRepositoryPermission.objects.exists())
+
+    def test_tag_that_disappears_after_the_listing_is_skipped(self):
+        self.registry.push("alice/web", "v1", digest="sha256:one")
+        with patch.object(self.registry, "list_tags", return_value=["gone", "v1"]):
+            services.delete_repository(self.repo)
+        self.assertEqual(self.deleted_digests(), ["sha256:one"])
+        self.assertFalse(Repository.objects.exists())
+
+    def test_registry_down_or_refusing_changes_nothing(self):
+        self.registry.push("alice/web", "v1")
+        TagFactory(repository=self.repo, name="v1")
+        for method in ("list_tags", "get_tag_info", "delete_manifest"):
+            for error in (RegistryUnavailable("down"), RegistryError("refused")):
+                with self.subTest(method=method, error=type(error).__name__):
+                    with patch.object(self.registry, method, side_effect=error):
+                        self.assert_fails(type(error))
+                    self.assertEqual(self.repo.tags.count(), 1)
+        self.assertEqual(self.registry.list_tags("alice/web"), ["v1"])
+
+    def test_next_attempt_continues_after_a_failure_in_the_middle(self):
+        for tag, digest in (("v1", "sha256:one"), ("v2", "sha256:two")):
+            self.registry.push("alice/web", tag, digest=digest)
+        delete_manifest = self.registry.delete_manifest
+
+        def fail_on_the_second(path, digest):
+            if digest == "sha256:two":
+                raise RegistryUnavailable("down")
+            delete_manifest(path, digest)
+
+        with patch.object(self.registry, "delete_manifest", side_effect=fail_on_the_second):
+            self.assert_fails(RegistryUnavailable)
+        self.assertEqual(self.registry.list_tags("alice/web"), ["v2"])
+
+        with self.assertLogs(services.logger, "INFO") as logs:
+            services.delete_repository(self.repo)
+        self.assertEqual(logs.records[0].manifests, 1)
+        self.assertEqual(self.registry.list_tags("alice/web"), [])
+        self.assertFalse(Repository.objects.exists())
+
+
+class DeleteTagTests(RegistryTestCase):
+    def setUp(self):
+        super().setUp()
         self.repo = RepositoryFactory(owner_user__username="alice", name="web")
         self.before = make_older(self.repo)
 
