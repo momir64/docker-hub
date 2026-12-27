@@ -8,8 +8,9 @@ PLUGINS=${DOCKER_CONFIG:-$HOME/.docker}/cli-plugins
 DOCKER_CONFIG=$(mktemp -d)
 # With an empty config the CLI picks the credential store of the OS (macOS Keychain, Windows Credential
 # Manager) by itself. A dummy entry keeps the logins in this folder.
-printf '{"auths":{"spike.invalid":{}}}' > "$DOCKER_CONFIG/config.json"
-if [ -d "$PLUGINS" ]; then ln -s "$PLUGINS" "$DOCKER_CONFIG/cli-plugins"; fi
+# The plugins (buildx) are used from their own folder: a symlink would be a full copy in Git Bash.
+if command -v cygpath >/dev/null 2>&1; then PLUGINS=$(cygpath -m "$PLUGINS"); fi
+printf '{"auths":{"spike.invalid":{}},"cliPluginsExtraDirs":["%s"]}' "$PLUGINS" > "$DOCKER_CONFIG/config.json"
 export DOCKER_HOST DOCKER_CONFIG
 trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 FAILED=0
@@ -80,6 +81,6 @@ else
   echo "SKIP | 6 buildx multi-arch push | buildx is not installed"
 fi
 
-docker image rm -f "$HOST/alice/app:v1" "$HOST/alice/app:v2" "$HOST/alice/app:forbidden" "$HOST/alice/private:v1" \
-  "$HOST/alice/unknown:v1" "$HOST/official:v1" "$HOST/official:forbidden" >/dev/null 2>&1
+docker image rm -f "$HOST/alice/app:v1" "$HOST/alice/app:v2" "$HOST/alice/app:forbidden" "$HOST/alice/app:multi" \
+  "$HOST/alice/private:v1" "$HOST/alice/unknown:v1" "$HOST/official:v1" "$HOST/official:forbidden" >/dev/null 2>&1
 exit $FAILED
