@@ -94,6 +94,13 @@
   --bs-card-inner-border-radius: calc(var(--uks-radius-card) - 1px);
 }
 
+.form-control,
+.form-select,
+.form-check-input,
+.input-group > .btn {
+  border-color: var(--uks-border-control);
+}
+
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {

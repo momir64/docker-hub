@@ -1,5 +1,8 @@
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
+from crispy_forms.helper import FormHelper
+from django import forms
 from django.contrib.auth.models import AnonymousUser
 from django.core.paginator import Paginator
 from django.template import Context, Template
@@ -17,7 +20,18 @@ def publisher(**flags):
 
 class OptionalParameterTests(SimpleTestCase):
     def test_components_render_without_parameters(self):
-        for name in ("badge", "card", "empty_state", "page_title", "pagination"):
+        for name in (
+            "badge",
+            "card",
+            "confirm_delete",
+            "copy_command",
+            "empty_state",
+            "form",
+            "page_title",
+            "pagination",
+            "repo_card",
+            "table_toolbar",
+        ):
             with self.subTest(component=name):
                 component(name)
 
@@ -100,3 +114,113 @@ class PaginationTests(SimpleTestCase):
 
     def test_single_page_shows_nothing(self):
         self.assertEqual(self.page(1, items=3).strip(), "")
+
+
+class NameForm(forms.Form):
+    name = forms.CharField()
+
+
+class FilterForm(forms.Form):
+    q = forms.CharField(label="Name", required=False)
+    owner = forms.ChoiceField(choices=[("", "All"), ("me", "Me")], required=False)
+
+
+class FormTests(SimpleTestCase):
+    def test_fields_errors_and_default_button(self):
+        html = component("form", form=NameForm({}))
+        self.assertIn('method="post"', html)
+        self.assertIn("This field is required.", html)
+        self.assertIn(">Save</button>", html)
+        self.assertNotIn("Cancel", html)
+
+    def test_labels_and_cancel_link(self):
+        html = component("form", form=NameForm(), submit_label="Create", cancel_url="/back/")
+        self.assertIn(">Create</button>", html)
+        self.assertIn('href="/back/">Cancel</a>', html)
+
+    def test_form_with_its_own_helper(self):
+        form = NameForm()
+        form.helper = FormHelper()
+        form.helper.form_tag = False
+        form.helper.label_class = "from-helper"
+        html = component("form", form=form, crispy=True)
+        self.assertIn("from-helper", html)
+        self.assertEqual(html.count("<form"), 1)
+
+
+class RepoCardTests(SimpleTestCase):
+    def repo(self, **values):
+        defaults = {
+            "registry_path": "alice/web",
+            "get_absolute_url": "/r/alice/web/",
+            "description": "<b>Web</b>",
+            "visibility": "PRIVATE",
+            "is_official": False,
+            "owner_user": publisher(verified_publisher=True),
+            "updated_at": datetime(2026, 1, 2, 3, 4, tzinfo=UTC),
+        }
+        return SimpleNamespace(**defaults | values)
+
+    def test_content(self):
+        html = component("repo_card", repo=self.repo(star_count=1))
+        for text in (
+            '<a href="/r/alice/web/">alice/web</a>',
+            "&lt;b&gt;Web&lt;/b&gt;",
+            "badge-verified",
+            "Private",
+            " 1 star<",
+            "2026-01-02 03:04 UTC",
+        ):
+            with self.subTest(text=text):
+                self.assertIn(text, html)
+
+    def test_zero_stars_are_shown_and_a_missing_count_is_not(self):
+        self.assertIn(" 0 stars<", component("repo_card", repo=self.repo(star_count=0)))
+        self.assertNotIn("star", component("repo_card", repo=self.repo()))
+
+
+class TableToolbarTests(SimpleTestCase):
+    template = "common/components/badge/badge.html"
+
+    def test_search_filters_and_list(self):
+        form = FilterForm({"q": '"web"', "owner": "me"})
+        html = component("table_toolbar", filter_form=form, template=self.template, kind="public")
+        self.assertIn('name="q" value="&quot;web&quot;"', html)
+        self.assertIn('<option value="me" selected>', html)
+        self.assertEqual(html.count('name="q"'), 1)
+        self.assertGreater(html.index("badge-visibility"), html.index("</form>"))
+
+    def test_clear_link_only_when_filtered(self):
+        for is_filtered in (True, False):
+            with self.subTest(is_filtered=is_filtered):
+                html = component("table_toolbar", filter_form=FilterForm(), is_filtered=is_filtered, clear_url="/all/")
+                self.assertEqual('href="/all/"' in html, is_filtered)
+
+    def test_form_with_only_a_search_has_no_filter_card(self):
+        form = FilterForm()
+        del form.fields["owner"]
+        self.assertNotIn("card", component("table_toolbar", filter_form=form))
+
+
+class CopyCommandTests(SimpleTestCase):
+    def test_command_is_escaped_and_the_button_waits_for_the_script(self):
+        html = component("copy_command", command='docker pull "x"')
+        self.assertIn('value="docker pull &quot;x&quot;"', html)
+        self.assertIn('aria-label="Copy" hidden', html)
+        self.assertIn("copy_command.js", html)
+
+
+class ConfirmDeleteTests(SimpleTestCase):
+    def test_plain_confirmation(self):
+        html = component("confirm_delete", text="Delete the tag?", cancel_url="/tags/", submit_label="Delete tag")
+        for text in ("Delete the tag?", 'href="/tags/"', ">Delete tag</button>"):
+            with self.subTest(text=text):
+                self.assertIn(text, html)
+        self.assertNotIn("confirm_name", html)
+
+    def test_typed_name_with_an_error(self):
+        html = component("confirm_delete", confirm_name="alice/web", error="The name does not match.")
+        self.assertIn('data-confirm-name="alice/web"', html)
+        self.assertIn('name="confirm_name"', html)
+        self.assertIn("The name does not match.", html)
+        self.assertNotIn("disabled", html)
