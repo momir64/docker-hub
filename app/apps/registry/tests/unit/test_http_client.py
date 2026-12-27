@@ -174,6 +174,18 @@ class GetTagInfoTests(HttpClientTestCase):
                 self.assertEqual(self.client.get_tag_info("alice/app", "v1"), TagInfo(DIGEST, 3000, media_type))
         self.assertEqual(self.scopes, [["repository:alice/app:pull"]] * 2)
 
+    def test_missing_platform_is_skipped_with_a_warning(self):
+        amd, arm = ("sha256:" + letter * 64 for letter in "cd")
+        self.add_manifest("v1", {"manifests": [index_child(amd), index_child(arm, architecture="arm64")]}, OCI_INDEX)
+        self.http.get(manifest_url(amd), json=error_body("MANIFEST_UNKNOWN"), status=404)
+        self.add_manifest(arm, image_manifest(2000), digest=arm)
+        with self.assertLogs(LOGGER, "WARNING") as logs:
+            info = self.client.get_tag_info("alice/app", "v1")
+        self.assertEqual(info, TagInfo(DIGEST, 2000, OCI_INDEX))
+        self.assertEqual([record.levelname for record in logs.records], ["WARNING"])
+        self.assertIn(amd, logs.output[0])
+        self.assertEqual(logs.records[0].repo, "alice/app")
+
     def test_child_without_platform_counts(self):
         self.add_manifest("v1", {"manifests": [{"digest": OTHER_DIGEST}]}, OCI_INDEX)
         self.add_manifest(OTHER_DIGEST, image_manifest(1000), digest=OTHER_DIGEST)

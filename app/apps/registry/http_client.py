@@ -114,9 +114,18 @@ class HttpRegistryClient(RegistryClient):
             children = [child["digest"] for child in manifest["manifests"] if not self._is_attestation(child)]
         except (KeyError, TypeError) as error:
             raise RegistryError(f"The registry sent an unknown kind of manifest for {path}") from error
-        return sum(
-            self._size(path, self._json(self._get_manifest(path, digest, token)), token) for digest in children
-        )
+        total = 0
+        for digest in children:
+            try:
+                child = self._get_manifest(path, digest, token)
+            except RegistryNotFound:
+                # The tag itself exists, so a missing platform must not look like a missing tag.
+                logger.warning(
+                    "Platform manifest %s of %s is missing, its size is skipped", digest, path, extra={"repo": path}
+                )
+                continue
+            total += self._size(path, self._json(child), token)
+        return total
 
     @staticmethod
     def _is_attestation(child):
