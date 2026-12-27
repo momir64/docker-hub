@@ -2,7 +2,7 @@
 
 | Actor                                       | Public repo          | Private repo         |
 |---------------------------------------------|----------------------|----------------------|
-| Anonymous or inactive user                  | READ                 | NONE                 |
+| Anonymous                                   | READ                 | NONE                 |
 | Regular user, personal repo of someone else | READ                 | NONE                 |
 | Owner of a personal repo                    | ADMIN                | ADMIN                |
 | Organization owner                          | ADMIN                | ADMIN                |
@@ -37,7 +37,7 @@ ORG_MEMBERS_READ_ALL = False
 def get_access(user, repo):
     """Load `repo` with select_related("owner_org") to avoid an extra query."""
     base = AccessLevel.READ if repo.visibility == Visibility.PUBLIC else AccessLevel.NONE
-    if not _is_active(user):
+    if not user.is_authenticated:
         return base
     if user.is_admin:
         return AccessLevel.ADMIN if repo.is_official else base
@@ -51,7 +51,7 @@ def get_access(user, repo):
 def visible_to(user):
     """Exactly the repositories for which `get_access` is at least READ."""
     visible = Q(visibility=Visibility.PUBLIC)
-    if _is_active(user):
+    if user.is_authenticated:
         if user.is_admin:
             visible |= Q(is_official=True)
         else:
@@ -83,10 +83,6 @@ def require_access(user, repo, level):
     if access == AccessLevel.NONE:
         raise Http404
     raise PermissionDenied
-
-
-def _is_active(user):
-    return user.is_authenticated and user.is_active
 
 
 def _organization_access(user, repo):
