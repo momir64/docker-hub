@@ -72,10 +72,13 @@ def can_manage(user, repo):
 
 
 def require_access(user, repo, level):
-    """Raise 404 when the user may not know the repository exists, 403 when they see it but need a higher level."""
+    """Return the access of the user when it is at least `level`.
+
+    Raise 404 when the user may not know the repository exists, 403 when they see it but need a higher level.
+    """
     access = get_access(user, repo)
     if access >= level:
-        return
+        return access
     logger.warning(
         "Access denied",
         extra={"user": user.get_username(), "repo": repo.registry_path, "required_access": AccessLevel(level).name},
