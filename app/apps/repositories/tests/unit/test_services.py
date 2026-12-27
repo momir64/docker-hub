@@ -124,3 +124,32 @@ class CreateRepositoryTests(TestCase):
         self.create()
         with patch.object(services, "_require_free_name"):
             self.assert_invalid("name", "name_taken")
+
+
+class UpdateRepositoryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.repo = RepositoryFactory(owner_user__username="alice", name="web", description="Old")
+
+    def test_saves_logs_and_touches_the_last_update(self):
+        before = self.repo.updated_at
+        with self.assertLogs(services.logger, "INFO") as logs:
+            result = services.update_repository(self.repo, description="New", visibility=Visibility.PRIVATE)
+        repo = Repository.objects.get(pk=self.repo.pk)
+        self.assertEqual(result, repo)
+        self.assertEqual((repo.name, repo.description, repo.visibility), ("web", "New", Visibility.PRIVATE))
+        self.assertGreater(repo.updated_at, before)
+
+        record = logs.records[0]
+        self.assertEqual((record.levelname, record.getMessage()), ("INFO", "Repository updated"))
+        self.assertEqual((record.repo, record.visibility), ("alice/web", "PRIVATE"))
+
+    def test_invalid_values_are_not_saved(self):
+        for field, value in (("description", "x" * 101), ("visibility", "SECRET")):
+            with self.subTest(field=field):
+                values = {"description": "New", "visibility": Visibility.PUBLIC} | {field: value}
+                with self.assertRaises(ValidationError) as caught:
+                    services.update_repository(self.repo, **values)
+                self.assertEqual(list(caught.exception.error_dict), [field])
+                repo = Repository.objects.get(pk=self.repo.pk)
+                self.assertEqual((repo.description, repo.visibility), ("Old", Visibility.PUBLIC))

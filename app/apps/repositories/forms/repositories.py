@@ -12,15 +12,19 @@ def owner_choices(user):
     return [(OWNER_ME, "Me"), *((name, name) for name in organizations.values_list("name", flat=True))]
 
 
-class RepositoryCreateForm(forms.Form):
+class RepositorySettingsForm(forms.Form):
+    description = forms.CharField(max_length=100, required=False)
+    visibility = forms.ChoiceField(choices=Visibility.choices, initial=Visibility.PUBLIC, widget=forms.RadioSelect)
+
+
+class RepositoryCreateForm(RepositorySettingsForm):
     """The rules of a repository live in `services.create_repository`, the view adds its errors to this form."""
 
     owner = forms.ChoiceField()
     name = forms.CharField(
         max_length=100, help_text="Lowercase letters and digits, optionally separated by a dot, underscore or hyphen."
     )
-    description = forms.CharField(max_length=100, required=False)
-    visibility = forms.ChoiceField(choices=Visibility.choices, initial=Visibility.PUBLIC, widget=forms.RadioSelect)
+    field_order = ["owner", "name", "description", "visibility"]
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
