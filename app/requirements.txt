@@ -2,3 +2,4 @@ Django==5.2.20
 Pillow==13.0.0
 django-crispy-forms==2.7
 crispy-bootstrap5==2026.9
+requests==2.34.2
