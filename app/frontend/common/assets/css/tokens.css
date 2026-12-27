@@ -17,3 +17,31 @@
   --uks-radius-card: 16px;
   --uks-font: Roboto, "Segoe UI", system-ui, sans-serif;
 }
+
+[data-bs-theme="dark"] {
+  --bs-primary: var(--uks-primary);
+  --bs-primary-rgb: 29, 99, 237;
+  --bs-primary-bg-subtle: var(--uks-primary-soft);
+  --bs-success: var(--uks-success);
+  --bs-success-rgb: 81, 169, 48;
+  --bs-warning: var(--uks-warning);
+  --bs-warning-rgb: 224, 164, 58;
+  --bs-danger: var(--uks-danger);
+  --bs-danger-rgb: 242, 89, 111;
+  --bs-body-color: var(--uks-ink);
+  --bs-body-color-rgb: 255, 255, 255;
+  --bs-body-bg: var(--uks-background);
+  --bs-body-bg-rgb: 32, 32, 32;
+  --bs-secondary-color: var(--uks-muted);
+  --bs-tertiary-bg: var(--uks-surface);
+  --bs-border-color: var(--uks-border);
+  --bs-link-color: var(--uks-accent);
+  --bs-link-color-rgb: 39, 158, 255;
+  --bs-link-hover-color: var(--uks-ink);
+  --bs-link-hover-color-rgb: 255, 255, 255;
+  --bs-form-invalid-color: var(--uks-danger);
+  --bs-form-invalid-border-color: var(--uks-danger);
+  --bs-border-radius: var(--uks-radius);
+  --bs-body-font-family: var(--uks-font);
+  --bs-body-font-size: 0.875rem;
+}
