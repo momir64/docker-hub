@@ -34,19 +34,19 @@ Each row was checked by pushing an image with a 5 MB layer without that setting.
 
 ## Docker CLI compatibility
 
-Row numbers are those of spec 6.5. Checked on 2026-12-26.
+Row numbers are those of spec 6.5. Checked on 2026-12-26 and 2026-12-27.
 
-| Row | Docker Desktop on macOS, containerd store on (29.6.2, arm64) | Linux engine, containerd store on (29.10.2, arm64) | Linux engine, containerd store off (29.10.2, arm64) | Windows, store on and off |
+| Row | Docker Desktop on macOS, containerd store on (29.6.2, arm64) | Linux engine, containerd store on (29.10.2, arm64) | Linux engine, containerd store off (29.10.2, arm64) | Docker Desktop on Windows, containerd store on and off (29.10.2) |
 |---|---|---|---|---|
-| 1 login, right and wrong password | pass | pass | pass | not checked yet |
-| 2 logout | pass | pass | pass | not checked yet |
-| 3 push: own, same tag twice, second tag, unknown repository, without WRITE, without login | pass | pass | pass | not checked yet |
-| 4 pull: anonymous, private, by digest, without READ | pass | pass | pass | not checked yet |
-| 5 official repository `<name>` | pass | pass | pass | not checked yet |
-| 6 `buildx` multi-arch push | pass | pass | pass, with a `docker-container` builder | not checked yet |
-| 7 `buildx imagetools inspect` | pass | pass | pass | not checked yet |
+| 1 login, right and wrong password | pass | pass | pass | pass |
+| 2 logout | pass | pass | pass | pass |
+| 3 push: own, same tag twice, second tag, unknown repository, without WRITE, without login | pass | pass | pass | pass |
+| 4 pull: anonymous, private, by digest, without READ | pass | pass | pass | pass |
+| 5 official repository `<name>` | pass | pass | pass | pass |
+| 6 `buildx` multi-arch push | pass | pass | pass, with a `docker-container` builder | pass, with a `docker-container` builder when the store is off |
+| 7 `buildx imagetools inspect` | pass | pass | pass | pass |
 
-The Linux engines are real `dockerd` processes in `docker:29-dind` containers that share the network of nginx. A Linux machine with a native installation is not checked yet.
+The Linux engines are real `dockerd` processes in `docker:29-dind` containers that share the network of nginx. A native installation (Linux Mint 22.3, amd64, containerd store on and off) passes the same checks.
 
 What the CLI prints:
 
