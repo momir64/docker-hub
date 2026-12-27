@@ -30,3 +30,14 @@
   bottom: 2rem;
   z-index: 10;
 }
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--uks-ink);
+  --bs-btn-border-color: var(--uks-border);
+  --bs-btn-hover-color: var(--uks-ink);
+  --bs-btn-hover-bg: var(--uks-primary-soft);
+  --bs-btn-hover-border-color: var(--uks-primary-soft);
+  --bs-btn-active-color: var(--uks-ink);
+  --bs-btn-active-bg: var(--uks-primary-soft);
+  --bs-btn-active-border-color: var(--uks-primary-soft);
+}
