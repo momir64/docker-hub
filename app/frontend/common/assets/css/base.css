@@ -9,6 +9,28 @@
   padding: 1.5rem 2rem;
 }
 
+.badge {
+  --bs-badge-font-weight: 500;
+  border: 1px solid currentcolor;
+}
+
+.badge-official {
+  border-color: var(--uks-primary);
+  background: var(--uks-primary);
+}
+
+.badge-verified {
+  --bs-badge-color: var(--uks-success);
+}
+
+.badge-sponsored {
+  --bs-badge-color: var(--uks-sponsored);
+}
+
+.badge-visibility {
+  --bs-badge-color: var(--uks-muted);
+}
+
 /* Logo of the pages without a sidebar */
 .app-brand {
   padding: 1.5rem 1.5rem 0;

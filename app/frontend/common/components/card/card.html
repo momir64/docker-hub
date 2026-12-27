@@ -1,1 +1,10 @@
-<div class="c-card placeholder">Hello world: component <code>common/components/card</code>.</div>
+{% comment %}
+title: optional heading
+template: path of the template shown inside, it sees the variables of the page
+{% endcomment %}
+<div class="card mb-4">
+  <div class="card-body">
+    {% if title %}<h2 class="card-title h5">{{ title }}</h2>{% endif %}
+    {% if template %}{% include template %}{% endif %}
+  </div>
+</div>

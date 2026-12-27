@@ -1,8 +1,18 @@
 from django import template
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
+
+from apps.core.badges import Badge, badges_for
 
 register = template.Library()
+
+BADGE_KINDS = {
+    Badge.OFFICIAL: "official",
+    Badge.VERIFIED_PUBLISHER: "verified",
+    Badge.SPONSORED_OSS: "sponsored",
+}
 
 
 @register.simple_tag
@@ -33,3 +43,12 @@ def nav_link(context, url_name, icon_name, label, note=""):
         label,
         small,
     )
+
+
+@register.simple_tag
+def badges(obj):
+    """Badge components of a user, an organization or a repository."""
+    if not obj:
+        return ""
+    kinds = [BADGE_KINDS[badge] for badge in badges_for(obj)]
+    return mark_safe("".join(render_to_string("common/components/badge/badge.html", {"kind": kind}) for kind in kinds))
