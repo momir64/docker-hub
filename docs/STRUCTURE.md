@@ -34,7 +34,7 @@ Files of the same folder are on one line. `__init__.py` files are not listed, `f
 docker-hub/
   app/                 the Django project, one image (services app and log-shipper)
     Dockerfile  entrypoint.sh  .dockerignore  manage.py  requirements.txt  requirements-dev.txt  pyproject.toml  .coveragerc
-    config/  settings/(base.py test.py prod.py)  urls.py  wsgi.py  staticfiles.py
+    config/  settings/(base.py test.py prod.py)  urls.py  wsgi.py  wiring.py  staticfiles.py
     apps/
       core/
         apps.py  badges.py  cache.py  context_processors.py  dialogs.py  json_logging.py  middleware.py  namespaces.py  placeholders.py  urls.py
@@ -344,6 +344,7 @@ Log shipping, Elasticsearch client, log query language, analytics page.
 | `urls.py` | includes the seven app route files, error handlers | SKL-01, UI-01 |
 | `staticfiles.py` | static files app config that leaves the `.html` templates of `frontend/` out of `collectstatic` | SKL-01 |
 | `wsgi.py` | gunicorn entry point | SKL-01 |
+| `wiring.py` | picks the settings module from `UKS_TEST_DB`, used by `manage.py` and `wsgi.py` | INF-01 |
 
 ### app/ root files (Student 3)
 
@@ -353,7 +354,7 @@ Log shipping, Elasticsearch client, log query language, analytics page.
 | `entrypoint.sh` | init steps before gunicorn (wait for the database, migrate, collectstatic, keys, super admin) | INF-01 |
 | `requirements.txt`, `requirements-dev.txt` | pinned dependencies | SKL-01, INF-01 |
 | `pyproject.toml`, `.coveragerc` | ruff and coverage configuration | SKL-01, INF-01 |
-| `manage.py` | picks `config.settings.test` or `prod` from `UKS_TEST_DB` | SKL-01 |
+| `manage.py` | runs Django commands with the settings `wiring.py` picks | SKL-01 |
 
 ## 6. Naming
 

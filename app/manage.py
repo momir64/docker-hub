@@ -2,10 +2,11 @@
 import os
 import sys
 
+from config.wiring import settings_module
+
 
 def main():
-    test_wiring = os.environ.get("UKS_TEST_DB", "ON").upper() != "OFF"
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.test" if test_wiring else "config.settings.prod")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", settings_module())
     from django.core.management import execute_from_command_line
 
     execute_from_command_line(sys.argv)

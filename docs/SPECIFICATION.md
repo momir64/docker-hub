@@ -57,6 +57,7 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 - `registry` starts after `app` is healthy because it reads the signing certificate only at start.
 - One command for everything: `cp .env.example .env && docker compose up --build`.
 - The entrypoint runs the init steps only when the container command is gunicorn. `log-shipper` has its own command, waits for `app` to be healthy (the tables exist) and disables the image healthcheck.
+- The image runs as a non-root user and defaults to `UKS_TEST_DB=OFF`. Static files are published under hashed names (`ManifestStaticFilesStorage`), so nginx may cache them for long. A file that a stylesheet or script refers to, a source map included, must exist, otherwise the start fails.
 - `app` has both `build:` and `image: ${APP_IMAGE:-<dockerhub-user>/dockerhub:latest}`, so `docker compose pull && docker compose up` can run the image published by CD.
 - Nginx sets `X-Real-IP` and `X-Forwarded-For`, the app takes the client IP only from them. Only plain HTTP on `localhost` is in scope, no TLS.
 - `.gitattributes` forces LF line endings for all text files, the same as `.editorconfig`. Windows checkouts would otherwise break the entrypoint script.
@@ -74,7 +75,7 @@ log-shipper  -> reads app_logs/app.json.log -> elasticsearch
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `UKS_TEST_DB` | `ON` locally, `OFF` in compose | Test or production wiring |
+| `UKS_TEST_DB` | `ON` locally, `OFF` in the image and in compose | Test or production wiring |
 | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | dev values (hosts include `localhost`, `127.0.0.1`, `app`) | Django basics |
 | `HTTP_PORT` | `8080` | Published nginx port |
 | `POSTGRES_DB/USER/PASSWORD/HOST/PORT` | `dockerhub` ... | Database |
@@ -484,7 +485,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 | analytics | search executed (admin, query) | invalid query | Elasticsearch unreachable |
 
 ### 8.3 Caching
-`app/apps/core/cache.py` offers `get_or_set_versioned(namespace, key, ttl, builder)` and `bump_version(namespace)`. Sessions use `cached_db`. Explore results are cached (FR-EXP-6). `app/apps/explore/signals.py` bumps the `explore` version on Repository, Tag and Star changes. `set_badge` (ACC-04, used for users and organizations) calls `bump_version("explore")` itself, saving a `User` or `Organization` does not bump it (every login updates `last_login`). Cache must never change results beyond the 60 s TTL.
+`app/apps/core/cache.py` offers `get_or_set_versioned(namespace, key, ttl, builder)` and `bump_version(namespace)`. Sessions use `cached_db`. An unreachable Redis is logged and ignored: values are built again and sessions come from the database. Explore results are cached (FR-EXP-6). `app/apps/explore/signals.py` bumps the `explore` version on Repository, Tag and Star changes. `set_badge` (ACC-04, used for users and organizations) calls `bump_version("explore")` itself, saving a `User` or `Organization` does not bump it (every login updates `last_login`). Cache must never change results beyond the 60 s TTL.
 
 ---
 

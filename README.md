@@ -16,11 +16,11 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-On Linux and macOS, use `source .venv/bin/activate`. Alternatively, run `docker compose up --build` from the project root. The application is available at http://localhost:8000.
+On Linux and macOS, use `source .venv/bin/activate`. Alternatively, run `docker compose up --build` from the project root, which also migrates the database and creates the super admin. The application is available at http://localhost:8000.
 
 ## Super admin
 
-After the migrations, create the only super admin from the `app` directory:
+With `docker compose up` the only super admin is created on start. For a local run, create it after the migrations from the `app` directory:
 
 ```
 python manage.py setup_super_admin
