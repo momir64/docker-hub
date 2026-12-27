@@ -1,5 +1,12 @@
-{% if messages %}
-<ul class="c-messages">
-  {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
-</ul>
+{% load ui %}
+{% for message in messages %}
+{% if message.level_tag == "error" %}
+<div class="alert alert-danger" role="alert">{% icon "error" %}<span>{{ message }}</span></div>
+{% elif message.level_tag == "warning" %}
+<div class="alert alert-warning" role="alert">{% icon "warning" %}<span>{{ message }}</span></div>
+{% elif message.level_tag == "success" %}
+<div class="alert alert-success" role="status">{% icon "check_circle" %}<span>{{ message }}</span></div>
+{% else %}
+<div class="alert alert-info" role="status">{% icon "info" %}<span>{{ message }}</span></div>
 {% endif %}
+{% endfor %}

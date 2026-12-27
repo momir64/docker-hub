@@ -84,7 +84,7 @@ app/frontend/
 
 - The active item is highlighted. The logo at the top links to `core:home`. Icons are Material Symbols (spec 9).
 - Logout is a small POST form (spec 2, state changes only by POST), styled like a link.
-- Below 768 px the sidebar becomes a drawer that a menu button in the top left corner of the content opens (`sidebar.js`). Without JavaScript the sidebar simply stays on top of the content.
+- Below 768 px the sidebar becomes a drawer that a menu button in the top left corner of the content opens (the Bootstrap offcanvas, no script of ours). Without JavaScript the sidebar simply stays on top of the content.
 - List pages have no title, the sidebar says where you are. The page of one object (a repository, an organization, a team) starts with the component `page_title` inside the content, it is not a site header. The button that creates something is fixed in the bottom right corner.
 - Login, registration and password change have no sidebar: UI-01 wraps the sidebar of `base.html` in a `sidebar` block, those pages override it with only the logo in the top left corner and centre their form.
 - The look is dark and Material-like, built from Bootstrap dark mode, its floating labels, switches and pagination (spec 9).
@@ -138,7 +138,7 @@ Used through `{% include "common/components/<name>/<name>.html" with ... %}` wit
 
 | Component | Extra files | Purpose | Task |
 |---|---|---|---|
-| `sidebar` | `sidebar.css`, `sidebar.js` | Left vertical navigation built from the role (FR-CORE-2), account block and logout at the bottom, drawer on narrow screens | UI-01 (S1) |
+| `sidebar` | `sidebar.css` | Left vertical navigation built from the role (FR-CORE-2), account block and logout at the bottom, drawer on narrow screens | UI-01 (S1) |
 | `messages` | - | Django messages as alerts | UI-01 (S1) |
 | `page_title` | - | Heading of an object page: title, subtitle, actions | UI-01 (S1) |
 | `card` | - | Bordered content block | UI-01 (S1) |

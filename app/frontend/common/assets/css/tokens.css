@@ -41,6 +41,7 @@
   --bs-link-hover-color-rgb: 255, 255, 255;
   --bs-form-invalid-color: var(--uks-danger);
   --bs-form-invalid-border-color: var(--uks-danger);
+  --bs-code-color: var(--uks-accent);
   --bs-border-radius: var(--uks-radius);
   --bs-body-font-family: var(--uks-font);
   --bs-body-font-size: 0.875rem;

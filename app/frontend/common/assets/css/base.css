@@ -9,6 +9,48 @@
   padding: 1.5rem 2rem;
 }
 
+/* Logo of the pages without a sidebar */
+.app-brand {
+  padding: 1.5rem 1.5rem 0;
+}
+
+@media (min-width: 768px) {
+  .app-brand {
+    position: absolute;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .app-content {
+    padding: 1rem;
+  }
+}
+
+.icon {
+  font-size: 1.25rem;
+  vertical-align: middle;
+}
+
+.icon-sm {
+  font-size: 1rem;
+}
+
+.icon-lg {
+  font-size: 1.5rem;
+}
+
+.icon-xl {
+  font-size: 3rem;
+}
+
+.icon-filled {
+  font-variation-settings: "FILL" 1;
+}
+
 /* Text of pages that are not built yet, Bootstrap uses the same class for loading bars */
 .placeholder {
   color: var(--uks-muted);
