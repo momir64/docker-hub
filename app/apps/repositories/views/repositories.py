@@ -75,7 +75,9 @@ class RepositoryPageMixin:
     tab = None
 
     def dispatch(self, request, *args, **kwargs):
-        self.repo = get_repository(**kwargs)
+        # Subpages can have more arguments in their URL, such as the tag.
+        self.repo_kwargs = {key: kwargs[key] for key in ("owner", "name") if key in kwargs}
+        self.repo = get_repository(**self.repo_kwargs)
         self.access = require_access(request.user, self.repo, self.required_access)
         return super().dispatch(request, *args, **kwargs)
 
@@ -84,7 +86,7 @@ class RepositoryPageMixin:
         tabs = [
             {
                 "label": label,
-                "url": reverse(f"repositories:{prefix}{name}", kwargs=self.kwargs),
+                "url": reverse(f"repositories:{prefix}{name}", kwargs=self.repo_kwargs),
                 "active": name == self.tab,
             }
             for name, label, level in TABS
