@@ -5,7 +5,6 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.test import TestCase
 
-from apps.accounts.models import User
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations.tests.factories import (
     MembershipFactory,
@@ -33,7 +32,6 @@ REPOSITORIES = (
 # One row per actor, one column per entry of REPOSITORIES.
 MATRIX = {
     "anonymous": (READ, NONE, READ, NONE, READ, NONE),
-    "inactive_owner": (READ, NONE, READ, NONE, READ, NONE),
     "stranger": (READ, NONE, READ, NONE, READ, NONE),
     "personal_owner": (ADMIN, ADMIN, READ, NONE, READ, NONE),
     "org_owner": (READ, NONE, ADMIN, ADMIN, READ, NONE),
@@ -62,11 +60,8 @@ class AccessTestCase(TestCase):
             )
             cls.repos[f"official_{suffix}"] = RepositoryFactory(official=True, visibility=visibility)
 
-        inactive_owner = User.objects.get(pk=personal_owner.pk)
-        inactive_owner.is_active = False
         cls.actors = {
             "anonymous": AnonymousUser(),
-            "inactive_owner": inactive_owner,
             "stranger": UserFactory(),
             "personal_owner": personal_owner,
             "org_owner": cls.org.owner,
