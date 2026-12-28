@@ -40,8 +40,7 @@ class HttpRegistryClient(RegistryClient):
             self._expect(response, 200)
             # "tags" is null when every tag of the repository was deleted.
             page = set(self._json(response).get("tags") or [])
-            # Registry 2.8.3 ignores "n" and "last" and sends everything at once. Only a Link header announces
-            # another page, and a page without anything new ends the loop.
+            # Only a Link header announces another page, and a page without anything new ends the loop.
             if "next" not in response.links or page <= tags:
                 return sorted(tags | page)
             tags |= page
@@ -56,9 +55,40 @@ class HttpRegistryClient(RegistryClient):
         media_type = response.headers.get("Content-Type", "").partition(";")[0].strip()
         return TagInfo(digest=digest, size_bytes=self._size(path, self._json(response), token), media_type=media_type)
 
-    def delete_manifest(self, path, digest):
+    def delete_tag(self, path, tag):
         token = self._token(path, "pull,delete")
-        response = self._request("DELETE", path, f"manifests/{quote(digest, safe=':')}", token)
+        try:
+            digest = self._get_manifest(path, tag, token).headers.get("Docker-Content-Digest")
+        except RegistryNotFound:
+            # The tag can still be listed when only its manifest is missing.
+            digest = None
+        self._delete(path, tag, token)
+        if not digest:
+            return
+        try:
+            if not self._is_used(path, digest, token):
+                self._delete(path, digest, token)
+        except RegistryError:
+            # The tag is gone, which is what was asked for. The image only takes up space.
+            logger.warning("Image %s of %s was not cleaned up", digest, path, exc_info=True, extra={"repo": path})
+
+    def delete_manifest(self, path, digest):
+        self._delete(path, digest, self._token(path, "pull,delete"))
+
+    def _is_used(self, path, digest, token):
+        """Tell whether a tag points to the manifest, directly or through a multi-arch index."""
+        for tag in self.list_tags(path):
+            try:
+                response = self._get_manifest(path, tag, token)
+            except RegistryNotFound:
+                continue
+            children = self._json(response).get("manifests") or []
+            if digest in (response.headers.get("Docker-Content-Digest"), *(child.get("digest") for child in children)):
+                return True
+        return False
+
+    def _delete(self, path, reference, token):
+        response = self._request("DELETE", path, f"manifests/{quote(reference, safe=':')}", token)
         if response.status_code == 404:
             return
         if response.status_code == 405:

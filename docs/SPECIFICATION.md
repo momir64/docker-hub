@@ -24,7 +24,7 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 | Database | PostgreSQL 18 in containers. SQLite for tests. |
 | Env switch | `UKS_TEST_DB=ON` (default outside compose) means SQLite, local-memory cache, mock registry client, fake Elasticsearch client. `OFF` means PostgreSQL, Redis, real registry and Elasticsearch. Same variable name as the course example. |
 | Cache | Redis 8 through `django-redis` (cache and `cached_db` sessions). |
-| Registry | Distribution `registry:2.8.3` (pinned), filesystem storage, delete enabled, **token auth served by Django**, push notifications to Django. Docker CLI is the only client. |
+| Registry | Distribution `registry:3.1.5` (pinned), filesystem storage, delete enabled, **token auth served by Django**, push notifications to Django. Docker CLI is the only client. |
 | Logs and analytics | JSON log files, our own `ship_logs` command running as a sidecar container (same image as `app`), Elasticsearch 9.6 single node, Analytics UI for admins. Filebeat was considered (see 7.1). |
 | Reverse proxy | Nginx, the only container with a published port (`HTTP_PORT`, default 8080), reachable only from the same machine unless `HTTP_BIND` says otherwise. |
 | CI/CD | GitHub Actions. App image is published to Docker Hub. |
@@ -49,7 +49,7 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 | `app` | built from `app/Dockerfile` | Django + gunicorn | `frontend`, `backend` | volumes `static`, `media`, `app_logs`, `registry_keys`, bind `./secrets` |
 | `db` | `postgres:18-alpine` | Main database | `backend` | `pg_data` |
 | `cache` | `redis:8-alpine` | Cache and sessions | `backend` | none (LRU, 128 MB) |
-| `registry` | `registry:2.8.3` | Image storage (Distribution) | `frontend` | `registry_data`, `registry_keys` (read-only certificate) |
+| `registry` | `registry:3.1.5` | Image storage (Distribution) | `frontend` | `registry_data`, `registry_keys` (read-only certificate) |
 | `elasticsearch` | `elasticsearch:9.6.x` | Log search. Single node, security off, port not published, heap 512 MB | `backend` | `es_data` |
 | `log-shipper` | same image as `app` | `manage.py ship_logs --interval 5` | `backend` | reads `app_logs` read-only |
 
@@ -154,7 +154,7 @@ delete_tag(tag) -> None
 
 # app/apps/registry/client.py
 class RegistryClient(ABC): list_tags(path) -> list[str], get_tag_info(path, tag) -> TagInfo(digest, size_bytes, media_type),
-                           delete_manifest(path, digest) -> None, ping() -> bool
+                           delete_tag(path, tag) -> None, delete_manifest(path, digest) -> None, ping() -> bool
 # every method except ping raises RegistryUnavailable when the registry cannot be reached
 get_registry_client() -> RegistryClient      # MockRegistryClient (registry/mock_client.py) when UKS_TEST_DB=ON
 # app/apps/registry/sync.py
@@ -308,7 +308,7 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 - FR-REPO-3 Detail page (public repos visible to all): description, owner (plain text, a link to the organization page for its members only), badges, star count (0 until the bonus is built), 5 newest tags with link to all, last updated, copyable commands (`docker login`, `docker tag`, `docker push`, `docker pull`). Management links depend on access level.
 - FR-REPO-4 Settings (ADMIN access): change description and visibility. Name is immutable.
 - FR-REPO-5 Tags page: all tags (name, digest, size, pushed at), sort by newest / oldest / name / size, filter by name text, 25 per page.
-- FR-REPO-6 Delete tag (WRITE or above): confirmation page states how many other tags share the same digest (they are removed too). The manifest is deleted in the registry first, then the tag rows.
+- FR-REPO-6 Delete tag (WRITE or above): a confirmation page, then only the chosen tag is removed, other tags of the same image stay. The tag is deleted in the registry first, then its row. The image is deleted too when no other tag uses it.
 - FR-REPO-7 Delete repository (ADMIN): confirmation by typing the name. Registry images are deleted first, then the repository with tags, stars and permissions. If the registry is unreachable nothing is deleted and an error is shown.
 - FR-REPO-8 Private repositories return 404 to users without READ.
 
@@ -381,7 +381,7 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 
 ### 6.2 Token details
 - JWT RS256. Claims: `iss` = issuer, `sub` = username (empty for anonymous), `aud` = service, `iat`, `nbf`, `exp` (+5 min), `jti`, `access` = `[{"type":"repository","name":"alice/app","actions":["pull","push"]}]`.
-- Header `kid` must be in libtrust format: SHA-256 of the DER public key, first 240 bits, base32, 12 groups of 4 separated by `:`.
+- Header `kid` is the RFC 7638 thumbprint of the public key: SHA-256 of the JSON `{"e":...,"kty":"RSA","n":...}` (keys sorted, no spaces), base64url without padding.
 - Action mapping: `pull` if access >= READ, `push` if >= WRITE. Never `delete` or `registry:catalog:*` for users.
 - Name resolution: `<name>` (one component) is an official repository, `<owner>/<name>` (two components) is a user or organization repository. Any other shape is denied.
 - A request may carry several `scope` parameters (a push also asks `pull` on other repositories for blob mounts), each is evaluated separately. A request without scope (`docker login`) returns a token with empty access for valid credentials and 401 for wrong ones. Without credentials and without scope the answer is an anonymous token.
@@ -393,13 +393,13 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 ### 6.3 Sync and deletion
 - Tag sync (`sync_repository`) lists tags, reads each tag's digest, media type and size (config + layers, summed over the platforms of a multi-arch index, attestation manifests skipped), upserts rows and deletes rows that no longer exist. Idempotent, so every push or delete event simply resyncs the whole repository. A sync runs in one transaction per repository and upserts, the unique constraint stops duplicate rows.
 - `pushed_at` = event time or time of the first sync that saw the digest. A sync that changes any tag also updates `Repository.updated_at` (used by Explore and the repository lists).
-- Deleting a tag means deleting the manifest by digest (`DELETE /v2/<name>/manifests/<digest>`), which removes every tag with that digest. Blobs stay until garbage collection:
-  `docker compose exec registry /bin/registry garbage-collect /etc/docker/registry/config.yml` (run when nobody pushes).
+- Deleting a tag (`DELETE /v2/<name>/manifests/<tag>`) leaves other tags of the image alone. When no other tag points to the image, directly or as a platform of a multi-arch index, its manifest is deleted by digest too. If only this second step fails, the tag is still deleted and a warning is logged. Blobs stay until garbage collection:
+  `docker compose exec registry registry garbage-collect --delete-untagged <config file>` (run when nobody pushes). Without `--delete-untagged` untagged images stay, such as the old image of a tag that was pushed again. The platforms of a tagged multi-arch image are kept.
 - Deleting a repository lists its tags from the registry (not from the database), deletes every distinct manifest digest, and only then deletes the rows. Layer links of a deleted repository stay in registry storage until garbage collection, which is acceptable here.
 - Registry config: `storage.delete.enabled: true`, `auth.token.{realm,service,issuer,rootcertbundle}`, `notifications.endpoints` (URL `http://app:8000/registry/events/`, header `Authorization: Bearer <REGISTRY_EVENTS_TOKEN>`, `ignore` for `pull` actions and the `application/octet-stream` blob media type). Only manifest push and delete events should arrive, the handler skips anything else.
 
 ### 6.4 Known pitfalls (check them in the first days)
-- Pin `registry:2.8.3`. Distribution v3 changed `kid` handling and breaks libtrust key ids.
+- Pin `registry:3.1.5`. Version 2 cannot delete a single tag and expects another `kid` format (libtrust).
 - Docker treats `localhost` registries as insecure, so plain HTTP works only for `localhost`. Other host names need TLS or `insecure-registries`.
 - The realm is called by the Docker daemon (inside the VM on Docker Desktop). `http://localhost:8080/registry/token/` through nginx works there. Fallback: `host.docker.internal`.
 - Nginx `/v2/` block needs `client_max_body_size 0`, `proxy_request_buffering off`, `proxy_buffering off`, `proxy_http_version 1.1`, long timeouts, `Host $http_host`.
@@ -424,7 +424,7 @@ The unmodified `docker` CLI is the only client. Compatible means that each comma
 | 6 | `docker buildx build --platform linux/amd64,linux/arm64 --push` | The multi-arch index is stored, the tag appears in the app with the summed size | REG-04 |
 | 7 | `docker manifest inspect`, `docker buildx imagetools inspect` | Work with pull access, nothing to build | - |
 | 8 | Push an existing tag again, push a second tag of one image | The tag rows follow (new digest, shared digest) | REG-04 |
-| 9 | Delete a tag or a repository in the app, then `docker pull` it | The pull fails because the manifest is gone | REP-04, REP-05 |
+| 9 | Delete a tag or a repository in the app, then `docker pull` it | The pull of the deleted tag or repository fails, other tags of the same image still work | REP-04, REP-05 |
 | 10 | Docker Desktop with the containerd image store on and off, Linux engine | Login and push work in all three (the token endpoint serves GET and the POST grant) | REG-01, REG-03 |
 | 11 | A host name other than `localhost` (second laptop) | The stack sets `HTTP_BIND=0.0.0.0`, the daemon needs `insecure-registries` in its configuration, no TLS in this project. Documented step by step | REG-05, DOC-01 |
 

@@ -264,7 +264,7 @@ Repositories, tags, stars, official repositories, access rules, repository servi
 | `views/stars.py` | views `RepositoryStarView` | STAR-01 |
 | `enums.py` | Visibility and AccessLevel, imported by models.py and access.py so the two never import each other | SKL-01 |
 | `models.py` | Repository, Tag, Star, TeamRepositoryPermission | SKL-01 |
-| `managers.py` | RepositoryQuerySet | SKL-01 |
+| `managers.py` | RepositoryQuerySet, TagQuerySet | SKL-01, REP-04 |
 | `access.py` | AccessLevel, get_access, visible_to, require_access | REP-01 |
 | `lookups.py` | repository lookup from URL arguments | REP-03 |
 | `commands.py` | Docker CLI commands shown on the repository page | REP-03 |
@@ -287,7 +287,7 @@ Registry client, token endpoint, events webhook, tag sync, signing keys.
 | `client.py` | RegistryClient and TagInfo (the contract), get_registry_client | REG-01 |
 | `mock_client.py` | MockRegistryClient for tests and demo data | REG-01 |
 | `http_client.py` | HttpRegistryClient | REG-01 |
-| `keys.py` | signing key, certificate, libtrust kid | REG-02 |
+| `keys.py` | signing key, certificate, key ID (`kid`) | REG-02 |
 | `scopes.py` | scope parser and name resolution | REG-03 |
 | `tokens.py` | RS256 token signer and internal token | REG-03 |
 | `sync.py` | sync_repository | REG-04 |

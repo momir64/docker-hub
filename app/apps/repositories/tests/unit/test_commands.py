@@ -22,6 +22,14 @@ class DockerCommandsTests(SimpleTestCase):
             ],
         )
 
+    def test_only_the_pull_command_uses_the_given_tag(self):
+        repo = RepositoryFactory.build(official=True, name="nginx")
+        commands = [command for _, command in docker_commands(repo, "v2")]
+        self.assertEqual(
+            commands[2:],
+            ["docker push hub.example.com:8080/nginx:latest", "docker pull hub.example.com:8080/nginx:v2"],
+        )
+
     def test_official_repository_has_no_owner_in_the_path(self):
         repo = RepositoryFactory.build(official=True, name="nginx")
         self.assertIn("docker pull hub.example.com:8080/nginx:latest", self.commands(repo))

@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.core.namespaces import validate_repository_name
 from apps.organizations.models import Organization, Team
 from apps.repositories.enums import AccessLevel, Visibility
-from apps.repositories.managers import RepositoryQuerySet
+from apps.repositories.managers import RepositoryQuerySet, TagQuerySet
 
 
 class Repository(models.Model):
@@ -79,6 +79,8 @@ class Tag(models.Model):
     size_bytes = models.PositiveBigIntegerField()
     media_type = models.CharField(max_length=255)
     pushed_at = models.DateTimeField(default=timezone.now)
+
+    objects = TagQuerySet.as_manager()
 
     class Meta:
         constraints = [

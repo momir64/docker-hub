@@ -57,6 +57,20 @@ class RegistryClientContract:
             with self.subTest(path=path, tag=tag), self.assertRaises(RegistryNotFound):
                 self.client.get_tag_info(path, tag)
 
+    def test_delete_tag_leaves_the_other_tags_of_the_image(self):
+        self.push("alice/app", "v1", DIGEST)
+        self.push("alice/app", "latest", DIGEST)
+        self.push("alice/other", "latest", DIGEST)
+        self.assertIsNone(self.client.delete_tag("alice/app", "latest"))
+        self.assertEqual(self.client.list_tags("alice/app"), ["v1"])
+        self.assertEqual(self.client.get_tag_info("alice/app", "v1").digest, DIGEST)
+        self.assertEqual(self.client.list_tags("alice/other"), ["latest"])
+
+    def test_delete_the_only_tag(self):
+        self.push("alice/app", "v1", DIGEST)
+        self.client.delete_tag("alice/app", "v1")
+        self.assertEqual(self.client.list_tags("alice/app"), [])
+
     def test_delete_removes_every_tag_with_the_digest(self):
         self.push("alice/app", "v1", DIGEST)
         self.push("alice/app", "latest", DIGEST)
@@ -75,6 +89,8 @@ class RegistryClientContract:
         self.push("alice/app", "v1", DIGEST)
         self.client.delete_manifest("alice/app", OTHER_DIGEST)
         self.client.delete_manifest("alice/unknown", DIGEST)
+        self.client.delete_tag("alice/app", "v2")
+        self.client.delete_tag("alice/unknown", "v1")
         self.assertEqual(self.client.list_tags("alice/app"), ["v1"])
 
     def test_registry_that_is_down(self):
@@ -84,6 +100,7 @@ class RegistryClientContract:
         for call in (
             lambda: self.client.list_tags("alice/app"),
             lambda: self.client.get_tag_info("alice/app", "v1"),
+            lambda: self.client.delete_tag("alice/app", "v1"),
             lambda: self.client.delete_manifest("alice/app", DIGEST),
         ):
             with self.assertRaises(RegistryUnavailable):
