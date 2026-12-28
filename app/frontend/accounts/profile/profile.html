@@ -1,12 +1,11 @@
 {% extends "common/layout/base.html" %}
+{% load ui %}
 {% block title %}Profile{% endblock %}
 {% block content %}
 <section class="page page-accounts-profile">
   <header class="mb-3">
     <h1>{{ user.username }}</h1>
-    {% for badge in badges %}
-    <span class="badge">{{ badge.label }}</span>
-    {% endfor %}
+    {% badges user %}
   </header>
   <dl>
     <dt>Full name</dt>

@@ -60,7 +60,7 @@ class ProfileTests(TestCase):
         self.assertContains(response, Badge.VERIFIED_PUBLISHER.label)
         self.assertContains(response, Badge.SPONSORED_OSS.label)
 
-        self.assertNotContains(self.open_profile(), 'class="badge"')
+        self.assertNotContains(self.open_profile(), 'class="badge')
 
     def test_page_links_to_the_edit_and_the_password_change(self):
         response = self.open_profile()

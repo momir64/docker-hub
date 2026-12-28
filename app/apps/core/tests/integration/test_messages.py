@@ -37,18 +37,16 @@ class MessagesComponentTests(SimpleTestCase):
 class MessageCornerTests(TestCase):
     """Every page shows the result of an operation in the corner, see base.html."""
 
-    FAILED = "That did not work. Check the errors in the form."
-
     def corner(self, response):
         return re.search(r'<div class="message-corner">(.*?)<section', response.content.decode(), re.DOTALL)[1]
 
     def test_page_that_was_only_opened_shows_nothing(self):
         self.assertNotIn("alert", self.corner(self.client.get(reverse("accounts:login"))))
 
-    def test_refused_form_shows_an_error(self):
-        html = self.corner(self.client.post(reverse("accounts:login"), {}))
-        self.assertIn('<div class="alert alert-danger" role="alert">', html)
-        self.assertIn(self.FAILED, html)
+    def test_refused_form_shows_its_errors_only_in_the_form(self):
+        response = self.client.post(reverse("accounts:login"), {})
+        self.assertContains(response, "This field is required.")
+        self.assertNotIn("alert", self.corner(response))
 
     def test_success_is_shown_once(self):
         data = {"username": "alice", "email": "alice@example.com"}

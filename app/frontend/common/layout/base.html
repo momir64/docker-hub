@@ -1,5 +1,7 @@
-{% load static ui %}<!doctype html>
+{% load static ui %}
+<!doctype html>
 <html lang="en" data-bs-theme="dark">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,15 +18,18 @@
   <link rel="stylesheet" href="{% static 'common/components/sidebar/sidebar.css' %}">
   {% block page_css %}{% endblock %}
 </head>
+
 <body>
   <div class="app-shell">
     {% block sidebar %}{% include "common/components/sidebar/sidebar.html" %}{% endblock %}
     <main class="app-content">
       <div class="message-corner">
         {% include "common/components/messages/messages.html" %}
+        {% comment %} Off, the errors are already shown in the form. Turn it on if a page needs both.
         {% if form.errors %}
         <div class="alert alert-danger" role="alert">{% icon "error" %}<span>That did not work. Check the errors in the form.</span><button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button></div>
         {% endif %}
+        {% endcomment %}
       </div>
       {% block page_title %}{% endblock %}
       {% block content %}{% endblock %}
@@ -35,4 +40,5 @@
   <script type="module" src="{% static 'common/assets/js/dialogs.js' %}"></script>
   {% block page_js %}{% endblock %}
 </body>
+
 </html>

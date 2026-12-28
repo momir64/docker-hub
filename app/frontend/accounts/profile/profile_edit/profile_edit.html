@@ -1,15 +1,10 @@
 {% extends "common/layout/base.html" %}
-{% load crispy_forms_filters %}
 {% block title %}Edit profile{% endblock %}
 {% block content %}
 <section class="page page-accounts-profile-edit">
   <h1>Edit profile</h1>
   <p>Your username is <strong>{{ user.username }}</strong>, it cannot be changed.</p>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {{ form|crispy }}
-    <button class="btn btn-primary" type="submit">Save</button>
-    <a class="btn btn-link" href="{% url 'accounts:profile' %}">Cancel</a>
-  </form>
+  {% url 'accounts:profile' as profile_url %}
+  {% include "common/components/form/form.html" with cancel_url=profile_url %}
 </section>
 {% endblock %}

@@ -6,14 +6,10 @@ from django.views.generic import FormView, TemplateView
 
 from apps.accounts.forms.profile import ProfileForm
 from apps.accounts.services import update_profile
-from apps.core.badges import badges_for
 
 
 class ProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile/profile.html"
-
-    def get_context_data(self, **kwargs):
-        return super().get_context_data(**kwargs) | {"badges": badges_for(self.request.user)}
 
 
 class ProfileEditView(LoginRequiredMixin, FormView):
