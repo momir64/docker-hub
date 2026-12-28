@@ -26,7 +26,7 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 | Cache | Redis 8 through `django-redis` (cache and `cached_db` sessions). |
 | Registry | Distribution `registry:2.8.3` (pinned), filesystem storage, delete enabled, **token auth served by Django**, push notifications to Django. Docker CLI is the only client. |
 | Logs and analytics | JSON log files, our own `ship_logs` command running as a sidecar container (same image as `app`), Elasticsearch 9.6 single node, Analytics UI for admins. Filebeat was considered (see 7.1). |
-| Reverse proxy | Nginx, the only container with a published port (`HTTP_PORT`, default 8080). |
+| Reverse proxy | Nginx, the only container with a published port (`HTTP_PORT`, default 8080), reachable only from the same machine unless `HTTP_BIND` says otherwise. |
 | CI/CD | GitHub Actions. App image is published to Docker Hub. |
 | UI | Bootstrap 5 in dark mode with a Material look and Docker blue, `django-crispy-forms` + `crispy-bootstrap5`, Material Symbols icons, shared template components (section 9). All templates, CSS and JavaScript live in `app/frontend/`, grouped by feature with a `common/` folder, subpages and dialogs inside the page they belong to, plain CSS and JavaScript, no Node and no build step (FRONTEND.md). The layout is a fixed left sidebar and the page content, no header and no footer. |
 | Auth | Own registration only. Google/OAuth login is out of scope. |
@@ -80,6 +80,7 @@ log-shipper  -> reads app_logs/app.json.log -> elasticsearch
 | `UKS_TEST_DB` | `ON` locally, `OFF` in the image and in compose | Test or production wiring |
 | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | dev values (hosts include `localhost`, `127.0.0.1`, `app`) | Django basics |
 | `HTTP_PORT` | `8080` | Published nginx port |
+| `HTTP_BIND` | `127.0.0.1` | Address the port is published on, `0.0.0.0` for other machines |
 | `POSTGRES_DB/USER/PASSWORD/HOST/PORT` | `dockerhub` ... | Database |
 | `REDIS_URL` | `redis://cache:6379/0` | Cache |
 | `ELASTICSEARCH_URL`, `ELASTICSEARCH_LOG_INDEX` | `http://elasticsearch:9200`, `app-logs` | Analytics |
@@ -425,7 +426,7 @@ The unmodified `docker` CLI is the only client. Compatible means that each comma
 | 8 | Push an existing tag again, push a second tag of one image | The tag rows follow (new digest, shared digest) | REG-04 |
 | 9 | Delete a tag or a repository in the app, then `docker pull` it | The pull fails because the manifest is gone | REP-04, REP-05 |
 | 10 | Docker Desktop with the containerd image store on and off, Linux engine | Login and push work in all three (the token endpoint serves GET and the POST grant) | REG-01, REG-03 |
-| 11 | A host name other than `localhost` (second laptop) | The daemon needs `insecure-registries` in its configuration, no TLS in this project. Documented step by step | REG-05, DOC-01 |
+| 11 | A host name other than `localhost` (second laptop) | The stack sets `HTTP_BIND=0.0.0.0`, the daemon needs `insecure-registries` in its configuration, no TLS in this project. Documented step by step | REG-05, DOC-01 |
 
 Not supported, and listed as such in `docs/REGISTRY.md`: `docker search` against our host (Distribution has no search API, the Explore page replaces it), the `library/` prefix of Docker Hub official images (official repositories are addressed by `<name>`), personal access tokens and two-factor login (the account password is used) and a different default registry of the CLI (an image name without a host always means Docker Hub, `registry-mirrors` apply to Docker Hub only).
 

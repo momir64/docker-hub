@@ -27,7 +27,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-This runs the application with PostgreSQL, Redis and nginx, migrates the database and creates the super admin. The application is available at http://localhost:8080. On Linux, if `id -u` is not 1000, run `sudo chown 1000 secrets` first, so the container can write there.
+This runs the application with PostgreSQL, Redis and nginx, migrates the database and creates the super admin. The application is available at http://localhost:8080. Only this computer can reach it, to open it to the network set `HTTP_BIND=0.0.0.0` in `.env`. On Linux, if `id -u` is not 1000, run `sudo chown 1000 secrets` first, so the container can write there.
 
 ## Super admin
 
