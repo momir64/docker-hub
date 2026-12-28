@@ -113,14 +113,21 @@ class RepositoryDetailView(RepositoryPageMixin, TemplateView):
     tab = "detail"
 
     def get_context_data(self, **kwargs):
+        latest_tags = list(self.repo.tags.sorted_by("newest")[:LATEST_TAGS])
         return super().get_context_data(**kwargs) | {
-            "commands": docker_commands(self.repo),
+            "commands": docker_commands(self.repo, self._pull_tag(latest_tags)),
             "star_count": self.repo.stars.count(),
-            "latest_tags": self.repo.tags.sorted_by("newest")[:LATEST_TAGS],
+            "latest_tags": latest_tags,
             "tag_count": self.repo.tags.count(),
             "tags_url": self.page_url("tags"),
             "is_member": self._is_member(),
         }
+
+    def _pull_tag(self, latest_tags):
+        """`latest` like the Docker CLI, or the newest tag of a repository that has only other tags."""
+        if not latest_tags or self.repo.tags.filter(name="latest").exists():
+            return "latest"
+        return latest_tags[0].name
 
     def _is_member(self):
         user, organization = self.request.user, self.repo.owner_org
