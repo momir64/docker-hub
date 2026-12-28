@@ -4,6 +4,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import ListView, TemplateView
 
+from apps.core.dialogs import DialogMixin
 from apps.registry.exceptions import RegistryError
 from apps.repositories.access import AccessLevel
 from apps.repositories.forms.tags import TagFilterForm
@@ -11,6 +12,7 @@ from apps.repositories.services import delete_tag
 from apps.repositories.views.repositories import RepositoryAccessMixin, RepositoryPageMixin
 
 TAGS_PER_PAGE = 25
+REGISTRY_ERROR = "The registry is not available right now, so nothing was deleted. Try again in a few minutes."
 
 
 class RepositoryTagsView(RepositoryPageMixin, ListView):
@@ -40,14 +42,14 @@ class RepositoryTagsView(RepositoryPageMixin, ListView):
         }
 
 
-class TagDeleteView(LoginRequiredMixin, RepositoryAccessMixin, TemplateView):
+class TagDeleteView(DialogMixin, LoginRequiredMixin, RepositoryAccessMixin, TemplateView):
     template_name = "repositories/detail/tags/tag_delete/tag_delete.html"
     required_access = AccessLevel.WRITE
 
     def get_context_data(self, **kwargs):
         tag = get_object_or_404(self.repo.tags, name=self.kwargs["tag"])
         return super().get_context_data(**kwargs) | {
-            "tag": tag,
+            "warning": f"Delete the tag {tag.name} of {self.repo}? This cannot be undone.",
             "tags_url": self.list_url(),
         }
 
@@ -63,6 +65,6 @@ class TagDeleteView(LoginRequiredMixin, RepositoryAccessMixin, TemplateView):
         try:
             delete_tag(tag)
         except RegistryError:
-            return self.render_to_response(self.get_context_data(registry_failed=True), status=503)
+            return self.render_to_response(self.get_context_data(error=REGISTRY_ERROR), status=503)
         messages.success(request, f"Tag {tag.name} has been deleted.")
         return redirect(self.list_url())
