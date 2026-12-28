@@ -11,17 +11,17 @@ logger = logging.getLogger(__name__)
 
 def register_user(*, username, email, password, first_name="", last_name=""):
     """Creates a regular user. The password must already be checked by the Django validators, the form does it."""
-    username, email = username.lower(), email.lower()
-    _require_available(username, email)
-    try:
-        with transaction.atomic():
-            user = User.objects.create_user(username, email, password, first_name=first_name, last_name=last_name)
-    except IntegrityError:
-        # Somebody else took the username or the email after the check above, the second check tells which one.
-        _require_available(username, email)
-        raise
+    names = {"first_name": first_name, "last_name": last_name}
+    user = _create_account(User.objects.create_user, username, email, password, **names)
     logger.info("User registered", extra={"user": user.username})
     return user
+
+
+def create_admin(*, creator, username, email, password):
+    """Creates an administrator who must change the password at the first login. The form checks the password."""
+    admin = _create_account(User.objects.create_admin, username, email, password, allow_reserved=True)
+    logger.info("Admin created", extra={"user": creator.username, "admin": admin.username})
+    return admin
 
 
 def update_profile(user, *, first_name, last_name, email, bio):
@@ -41,8 +41,8 @@ def update_profile(user, *, first_name, last_name, email, bio):
     return user
 
 
-def validate_new_username(username):
-    validate_namespace_name(username)
+def validate_new_username(username, allow_reserved=False):
+    validate_namespace_name(username, allow_reserved=allow_reserved)
     if is_name_taken(username):
         raise ValidationError("This username is already taken.", code="name_taken")
 
@@ -54,11 +54,27 @@ def validate_new_email(email, user=None):
         raise ValidationError("An account with this email already exists.", code="email_taken")
 
 
-def _require_available(username, email):
+def _create_account(create, username, email, password, *, allow_reserved=False, **fields):
+    username, email = username.lower(), email.lower()
+    _require_available(username, email, allow_reserved)
+    try:
+        with transaction.atomic():
+            return create(username, email, password, **fields)
+    except IntegrityError:
+        # Somebody else took the username or the email after the check above, the second check tells which one.
+        _require_available(username, email, allow_reserved)
+        raise
+
+
+def _require_available(username, email, allow_reserved):
     errors = {}
-    for field, validate, value in (("username", validate_new_username, username), ("email", validate_new_email, email)):
+    checks = {
+        "username": lambda: validate_new_username(username, allow_reserved=allow_reserved),
+        "email": lambda: validate_new_email(email),
+    }
+    for field, check in checks.items():
         try:
-            validate(value)
+            check()
         except ValidationError as error:
             errors[field] = error
     if errors:
