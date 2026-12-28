@@ -29,7 +29,7 @@ class SuperAdminFirstLoginTests(TestCase):
                 call_command("setup_super_admin", stdout=StringIO())
             self.password = path.read_text(encoding="utf-8")
         self.user = User.objects.get(role=Role.SUPER_ADMIN)
-        response = self.client.post(LOGIN, {"username": self.user.username, "password": self.password})
+        response = self.client.post(LOGIN, {"identifier": self.user.username, "password": self.password})
         self.assertRedirects(response, HOME, fetch_redirect_response=False)
 
     def test_home_redirects_to_the_password_change(self):
