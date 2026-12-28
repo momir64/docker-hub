@@ -69,6 +69,18 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env && sudo chown 1000 secrets
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - run: curl --fail --silent --show-error http://localhost:8080/health/
+      - run: curl --fail --silent --show-error --head http://localhost:8080/static/common/assets/css/base.css
+      - if: failure()
+        run: docker compose logs
+
   branch-name:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

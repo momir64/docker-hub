@@ -16,7 +16,18 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-On Linux and macOS, use `source .venv/bin/activate`. Alternatively, run `docker compose up --build` from the project root, which also migrates the database and creates the super admin. The application is available at http://localhost:8000.
+On Linux and macOS, use `source .venv/bin/activate`. The application is available at http://localhost:8000.
+
+## Running with Docker
+
+From the project root:
+
+```
+cp .env.example .env
+docker compose up --build
+```
+
+This runs the application with PostgreSQL, Redis and nginx, migrates the database and creates the super admin. The application is available at http://localhost:8080. On Linux, if `id -u` is not 1000, run `sudo chown 1000 secrets` first, so the container can write there.
 
 ## Super admin
 
@@ -26,7 +37,7 @@ With `docker compose up` the only super admin is created on start. For a local r
 python manage.py setup_super_admin
 ```
 
-The command generates a password and writes it to a file. It never prints or logs the password, and running it again changes nothing. The username, email and file are set with `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD_FILE`.
+The command generates a password and writes it to a file. It never prints or logs the password, and running it again changes nothing. With Docker the account stays in the database volume, so a new clone on the same machine writes no new password file. `docker compose down -v` deletes the data, and the next start creates the account again. The username, email and file are set with `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD_FILE`.
 
 - Local run: `app/secrets/superadmin_password.txt`
 - Docker: `/app/secrets/superadmin_password.txt` in the container, `./secrets/superadmin_password.txt` on the host when that folder is mounted
