@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -12,6 +13,13 @@ from apps.repositories.access import AccessLevel, get_access
 from apps.repositories.enums import Visibility
 from apps.repositories.models import Repository
 from apps.repositories.tests.factories import RepositoryFactory, TagFactory
+
+
+def make_older(repo):
+    """Move the last update a day back: the clock of Windows can give two quick updates the same time."""
+    updated_at = repo.updated_at - timedelta(days=1)
+    Repository.objects.filter(pk=repo.pk).update(updated_at=updated_at)
+    return updated_at
 
 
 class CreateRepositoryTests(TestCase):
@@ -134,7 +142,7 @@ class UpdateRepositoryTests(TestCase):
         cls.repo = RepositoryFactory(owner_user__username="alice", name="web", description="Old")
 
     def test_saves_logs_and_touches_the_last_update(self):
-        before = self.repo.updated_at
+        before = make_older(self.repo)
         with self.assertLogs(services.logger, "INFO") as logs:
             result = services.update_repository(self.repo, description="New", visibility=Visibility.PRIVATE)
         repo = Repository.objects.get(pk=self.repo.pk)
@@ -164,7 +172,7 @@ class DeleteTagTests(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.repo = RepositoryFactory(owner_user__username="alice", name="web")
-        self.before = self.repo.updated_at
+        self.before = make_older(self.repo)
 
     def add(self, name, digest, repo=None):
         repo = repo or self.repo
@@ -174,38 +182,35 @@ class DeleteTagTests(TestCase):
     def names(self, repo=None):
         return sorted((repo or self.repo).tags.values_list("name", flat=True))
 
-    def test_single_tag(self):
+    def test_only_tag_of_its_image(self):
         tag = self.add("v1", "sha256:one")
         self.add("v2", "sha256:two")
         with self.assertLogs(services.logger, "INFO") as logs:
             services.delete_tag(tag)
         self.assertEqual(self.names(), ["v2"])
-        self.assertEqual(self.registry.calls, [("delete_manifest", "alice/web", "sha256:one")])
+        self.assertEqual(self.registry.calls, [("delete_tag", "alice/web", "v1")])
         self.assertGreater(Repository.objects.get(pk=self.repo.pk).updated_at, self.before)
 
         record = logs.records[0]
         self.assertEqual((record.levelname, record.getMessage()), ("INFO", "Tag deleted"))
-        self.assertEqual(
-            (record.repo, record.tag, record.digest, record.siblings), ("alice/web", "v1", "sha256:one", [])
-        )
+        self.assertEqual((record.repo, record.tag, record.digest), ("alice/web", "v1", "sha256:one"))
 
-    def test_siblings_go_together_but_only_in_this_repository(self):
+    def test_other_tags_of_the_image_stay(self):
         other = RepositoryFactory()
         self.add("latest", "sha256:one", other)
         tag = self.add("latest", "sha256:one")
-        for name in ("v1.0", "v1"):
-            self.add(name, "sha256:one")
-        with self.assertLogs(services.logger, "INFO") as logs:
-            services.delete_tag(tag)
-        self.assertEqual((self.names(), self.names(other)), ([], ["latest"]))
-        self.assertEqual(logs.records[0].siblings, ["v1", "v1.0"])
+        self.add("v1", "sha256:one")
+        services.delete_tag(tag)
+        self.assertEqual((self.names(), self.names(other)), (["v1"], ["latest"]))
+        self.assertEqual(self.registry.list_tags("alice/web"), ["v1"])
+        self.assertEqual(self.registry.list_tags(other.registry_path), ["latest"])
 
     def test_registry_failure_changes_nothing(self):
         tag = self.add("v1", "sha256:one")
         for error in (RegistryUnavailable("down"), RegistryError("refused")):
             with self.subTest(error=type(error).__name__):
                 with (
-                    patch.object(self.registry, "delete_manifest", side_effect=error),
+                    patch.object(self.registry, "delete_tag", side_effect=error),
                     self.assertLogs(services.logger, "ERROR") as logs,
                     self.assertRaises(type(error)),
                 ):

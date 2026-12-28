@@ -6,7 +6,6 @@ from django.views.generic import ListView, TemplateView
 from apps.registry.exceptions import RegistryError
 from apps.repositories.access import AccessLevel
 from apps.repositories.forms.tags import TagFilterForm
-from apps.repositories.models import Tag
 from apps.repositories.services import delete_tag
 from apps.repositories.views.repositories import RepositoryAccessMixin, RepositoryPageMixin
 
@@ -43,7 +42,6 @@ class TagDeleteView(LoginRequiredMixin, RepositoryAccessMixin, TemplateView):
         tag = get_object_or_404(self.repo.tags, name=self.kwargs["tag"])
         return super().get_context_data(**kwargs) | {
             "tag": tag,
-            "siblings": Tag.objects.sharing_digest_with(tag),
             "tags_url": self.page_url("tags"),
         }
 

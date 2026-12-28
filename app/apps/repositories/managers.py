@@ -58,7 +58,3 @@ class TagQuerySet(models.QuerySet):
     def sorted_by(self, sort="newest"):
         """`sort` is a key of TAG_ORDERS."""
         return self.order_by(*TAG_ORDERS[sort])
-
-    def sharing_digest_with(self, tag):
-        """The other tags of the same repository that point to the same manifest, deleting `tag` deletes them too."""
-        return self.filter(repository=tag.repository_id, digest=tag.digest).exclude(pk=tag.pk).order_by("name")

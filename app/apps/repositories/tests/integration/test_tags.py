@@ -127,6 +127,20 @@ class RepositoryTagsTests(RepositoryPageTestCase):
         self.assertNotContains(response, "No tags yet")
         self.assertContains(self.client.get("/_/nginx/"), '<a href="/_/nginx/tags/">See all tags (1)</a>')
 
+    def test_pull_command_uses_latest_or_the_newest_tag(self):
+        def assert_pulls(tag):
+            commands = dict(self.client.get("/r/alice/web/").context["commands"])
+            self.assertTrue(commands["Pull"].endswith(f"/alice/web:{tag}"), commands["Pull"])
+            self.assertTrue(commands["Push"].endswith("/alice/web:latest"), commands["Push"])
+
+        assert_pulls("latest")
+        for number in range(6):
+            TagFactory(repository=self.web, name=f"v{number}", pushed_at=NOW + timedelta(days=number))
+        assert_pulls("v5")
+        # Older than the five tags on the page.
+        TagFactory(repository=self.web, name="latest", pushed_at=NOW - timedelta(days=1))
+        assert_pulls("latest")
+
 
 class RepositoryPageMixinTests(RepositoryPageTestCase):
     def test_other_url_arguments_are_not_used_for_the_repository_and_the_tabs(self):
@@ -200,23 +214,18 @@ class TagDeleteTests(RepositoryPageTestCase):
             with self.subTest(method=method.__name__):
                 self.assertEqual(method("/r/alice/web/tags/other/delete/").status_code, 404)
 
-    def test_confirmation_names_the_siblings_and_deletes_nothing(self):
-        response = self.client.get(self.path)
-        self.assertContains(response, "1 other tag points to the same image")
-        self.assertContains(response, "<li>v1</li>")
-        self.assertNotContains(response, "<li>v2</li>")
-        self.assertNotContains(self.client.get("/r/alice/web/tags/v2/delete/"), "to the same image")
-        TagFactory(repository=self.web, name="v3", digest=DIGEST)
-        self.assertContains(self.client.get(self.path), "2 other tags point to the same image")
-        self.assertEqual(self.names(), ["latest", "v1", "v2", "v3"])
+    def test_confirmation_deletes_nothing(self):
+        self.assertContains(self.client.get(self.path), "Delete the tag <strong>latest</strong>")
+        self.assertEqual(self.names(), ["latest", "v1", "v2"])
+        self.assertEqual(self.registry.calls, [])
 
-    def test_post_deletes_the_tag_with_its_siblings(self):
+    def test_post_deletes_only_the_chosen_tag(self):
         with self.assertLogs(services.logger, "INFO") as logs:
             response = self.client.post(self.path)
         self.assertRedirects(response, "/r/alice/web/tags/", fetch_redirect_response=False)
-        self.assertEqual(self.names(), ["v2"])
-        self.assertEqual(self.registry.list_tags("alice/web"), ["v2"])
-        self.assertEqual((logs.records[0].getMessage(), logs.records[0].siblings), ("Tag deleted", ["v1"]))
+        self.assertEqual(self.names(), ["v1", "v2"])
+        self.assertEqual(self.registry.list_tags("alice/web"), ["v1", "v2"])
+        self.assertEqual((logs.records[0].getMessage(), logs.records[0].tag), ("Tag deleted", "latest"))
         self.assertContains(self.client.get(response.url), "Tag latest has been deleted.")
 
     def test_official_tag_returns_to_the_official_page(self):
@@ -231,5 +240,4 @@ class TagDeleteTests(RepositoryPageTestCase):
         with self.assertLogs(services.logger, "ERROR"):
             response = self.client.post(self.path)
         self.assertContains(response, "The registry is not available right now", status_code=503)
-        self.assertContains(response, "<li>v1</li>", status_code=503)
         self.assertEqual(self.names(), ["latest", "v1", "v2"])

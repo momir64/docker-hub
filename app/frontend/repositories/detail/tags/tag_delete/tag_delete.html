@@ -7,12 +7,6 @@
   <div class="alert alert-danger" role="alert">The registry is not available right now, so nothing was deleted. Try again in a few minutes.</div>
   {% endif %}
   <p>Delete the tag <strong>{{ tag.name }}</strong> of <strong>{{ repo }}</strong>? This cannot be undone.</p>
-  {% if siblings %}
-  <p>{{ siblings|length }} other tag{{ siblings|length|pluralize:" points,s point" }} to the same image and will be deleted too:</p>
-  <ul>
-    {% for sibling in siblings %}<li>{{ sibling.name }}</li>{% endfor %}
-  </ul>
-  {% endif %}
   <form method="post">
     {% csrf_token %}
     <button class="btn btn-outline-danger" type="submit">Delete</button>
