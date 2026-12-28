@@ -362,7 +362,6 @@ def remove_demo_data():
     apps.get_model("repositories.Repository").objects.filter(is_official=True, created_by__in=users).delete()
     apps.get_model("organizations.Organization").objects.filter(owner__in=users).delete()
     users.delete()
-    return sorted(namesakes.values_list("username", flat=True))
 
 
 class Command(BaseCommand):
@@ -372,21 +371,15 @@ class Command(BaseCommand):
         parser.add_argument(
             "--reset",
             action="store_true",
-            help="remove the demo accounts, everything they own and the demo official repositories",
+            help="remove the demo accounts, everything they own and the demo official repositories, then load afresh",
         )
 
     def handle(self, *args, **options):
-        if options["reset"]:
-            kept = remove_demo_data()
-            logger.info("Demo data removed")
-            self.stdout.write("Demo data removed.")
-            for username in kept:
-                warning = f"'{username}' was kept, it has neither the demo email nor the demo password."
-                self.stdout.write(self.style.WARNING(warning))
-            return
-
-        load_demo_data()
-        logger.info("Demo data loaded")
+        with transaction.atomic():
+            if options["reset"]:
+                remove_demo_data()
+            load_demo_data()
+        logger.info("Demo data reset" if options["reset"] else "Demo data loaded")
         self.stdout.write(f"{'Account':<11}{'Password':<10}What to try")
         for username, hint in WHAT_TO_TRY.items():
             self.stdout.write(f"{username:<11}{PASSWORD:<10}{hint}")

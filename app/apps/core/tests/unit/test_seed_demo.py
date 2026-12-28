@@ -6,10 +6,10 @@ from django.test import TestCase
 
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
-from apps.core.management.commands.seed_demo import FILLER_USERS, INDEX, PASSWORD, USERS
+from apps.core.management.commands.seed_demo import FILLER_USERS, INDEX, PASSWORD, USERS, remove_demo_data
 from apps.organizations.models import Membership, Organization, Team, TeamMembership
 from apps.organizations.tests.factories import OrganizationFactory
-from apps.repositories.access import visible_to
+from apps.repositories.access import AccessLevel, visible_to
 from apps.repositories.enums import Visibility
 from apps.repositories.models import Repository, Star, Tag, TeamRepositoryPermission
 from apps.repositories.tests.factories import RepositoryFactory, StarFactory, TagFactory
@@ -146,7 +146,7 @@ class SeedDemoTests(TestCase):
         RepositoryFactory(official=True, name="custom", created_by=real_admin)
         before = all_rows()
         seed()
-        self.assertIn("Demo data removed.", seed("--reset"))
+        remove_demo_data()
         self.assertEqual(all_rows(), before)
 
     def test_reset_also_removes_what_the_demo_accounts_made_afterwards(self):
@@ -154,7 +154,7 @@ class SeedDemoTests(TestCase):
         admin, alice = (User.objects.get(username=name) for name in ("demoadmin", "alice"))
         RepositoryFactory(official=True, name="custom", created_by=admin)
         OrganizationFactory(owner=alice)
-        seed("--reset")
+        remove_demo_data()
         self.assertEqual(all_rows(), {model.__name__: [] for model in MODELS})
 
     def test_reset_keeps_real_data_the_demo_accounts_took_part_in(self):
@@ -167,16 +167,29 @@ class SeedDemoTests(TestCase):
         repository.refresh_from_db()
         self.assertIsNone(repository.created_by)
         self.assertEqual(
-            list(Membership.objects.values_list("user", flat=True)),
+            list(Membership.objects.filter(organization=organization).values_list("user", flat=True)),
             [organization.owner_id],
         )
+
+    def test_reset_undoes_the_changes_a_second_run_keeps(self):
+        seed()
+        secret = Repository.objects.filter(owner_org__name="acme", name="secret")
+        grants = TeamRepositoryPermission.objects.filter(team__name="readers")
+        secret.update(visibility=Visibility.PUBLIC)
+        grants.update(access=AccessLevel.WRITE)
+        seed()
+        self.assertEqual(secret.get().visibility, Visibility.PUBLIC)
+        self.assertEqual(set(grants.values_list("access", flat=True)), {AccessLevel.WRITE})
+        seed("--reset")
+        self.assertEqual(secret.get().visibility, Visibility.PRIVATE)
+        self.assertEqual(set(grants.values_list("access", flat=True)), {AccessLevel.READ})
 
     def test_a_demo_account_with_a_new_email_is_still_recognized(self):
         seed()
         User.objects.filter(username="alice").update(email="alice@elsewhere.test")
         seed()
-        self.assertNotIn("was kept", seed("--reset"))
-        self.assertEqual(all_rows(), {model.__name__: [] for model in MODELS})
+        seed("--reset")
+        self.assertEqual(User.objects.get(username="alice").email, "alice@demo.test")
 
     def test_reset_keeps_and_names_an_account_it_no_longer_recognizes(self):
         seed()
@@ -184,11 +197,10 @@ class SeedDemoTests(TestCase):
         alice.email = "alice@elsewhere.test"
         alice.set_password("Changed-during-testing-1")
         alice.save()
-        self.assertIn("'alice' was kept", seed("--reset"))
-        self.assertEqual(list(User.objects.values_list("username", flat=True)), ["alice"])
-        self.assertEqual(list(Organization.objects.values_list("name", flat=True)), ["acme"])
+        before = all_rows()
         with self.assertRaisesMessage(CommandError, "'alice' is already used"):
-            seed()
+            seed("--reset")
+        self.assertEqual(all_rows(), before)
 
     def test_demo_data_can_be_loaded_again_after_a_reset(self):
         seed()
