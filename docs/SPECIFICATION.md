@@ -21,12 +21,12 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 | Topic | Decision |
 |---|---|
 | Language, framework | Python 3.12, Django 5.2 LTS, server-rendered templates. HTMX only for small partial updates (optional, pages must work without JS). No SPA. |
-| Database | PostgreSQL 16 in containers. SQLite for tests. |
+| Database | PostgreSQL 18 in containers. SQLite for tests. |
 | Env switch | `UKS_TEST_DB=ON` (default outside compose) means SQLite, local-memory cache, mock registry client, fake Elasticsearch client. `OFF` means PostgreSQL, Redis, real registry and Elasticsearch. Same variable name as the course example. |
-| Cache | Redis 7 through `django-redis` (cache and `cached_db` sessions). |
+| Cache | Redis 8 through `django-redis` (cache and `cached_db` sessions). |
 | Registry | Distribution `registry:2.8.3` (pinned), filesystem storage, delete enabled, **token auth served by Django**, push notifications to Django. Docker CLI is the only client. |
-| Logs and analytics | JSON log files, our own `ship_logs` command running as a sidecar container (same image as `app`), Elasticsearch 8.15 single node, Analytics UI for admins. Filebeat was considered (see 7.1). |
-| Reverse proxy | Nginx, the only container with a published port (`HTTP_PORT`, default 8080). |
+| Logs and analytics | JSON log files, our own `ship_logs` command running as a sidecar container (same image as `app`), Elasticsearch 9.6 single node, Analytics UI for admins. Filebeat was considered (see 7.1). |
+| Reverse proxy | Nginx, the only container with a published port (`HTTP_PORT`, default 8080), reachable only from the same machine unless `HTTP_BIND` says otherwise. |
 | CI/CD | GitHub Actions. App image is published to Docker Hub. |
 | UI | Bootstrap 5 in dark mode with a Material look and Docker blue, `django-crispy-forms` + `crispy-bootstrap5`, Material Symbols icons, shared template components (section 9). All templates, CSS and JavaScript live in `app/frontend/`, grouped by feature with a `common/` folder, subpages and dialogs inside the page they belong to, plain CSS and JavaScript, no Node and no build step (FRONTEND.md). The layout is a fixed left sidebar and the page content, no header and no footer. |
 | Auth | Own registration only. Google/OAuth login is out of scope. |
@@ -45,12 +45,12 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 
 | Service | Image | Role | Networks | Persistent data |
 |---|---|---|---|---|
-| `nginx` | `nginx:alpine` | Reverse proxy, static and media files. Routes `/v2/` to registry, everything else to app | `frontend` | mounts `static` and `media` read-only |
+| `nginx` | `nginx:1.30-alpine` | Reverse proxy, static and media files. Routes `/v2/` to registry, everything else to app | `frontend` | mounts `static` and `media` read-only |
 | `app` | built from `app/Dockerfile` | Django + gunicorn | `frontend`, `backend` | volumes `static`, `media`, `app_logs`, `registry_keys`, bind `./secrets` |
-| `db` | `postgres:16-alpine` | Main database | `backend` | `pg_data` |
-| `cache` | `redis:7-alpine` | Cache and sessions | `backend` | none (LRU, 128 MB) |
+| `db` | `postgres:18-alpine` | Main database | `backend` | `pg_data` |
+| `cache` | `redis:8-alpine` | Cache and sessions | `backend` | none (LRU, 128 MB) |
 | `registry` | `registry:2.8.3` | Image storage (Distribution) | `frontend` | `registry_data`, `registry_keys` (read-only certificate) |
-| `elasticsearch` | `elasticsearch:8.15.x` | Log search. Single node, security off, port not published, heap 512 MB | `backend` | `es_data` |
+| `elasticsearch` | `elasticsearch:9.6.x` | Log search. Single node, security off, port not published, heap 512 MB | `backend` | `es_data` |
 | `log-shipper` | same image as `app` | `manage.py ship_logs --interval 5` | `backend` | reads `app_logs` read-only |
 
 - Startup order uses healthchecks and `depends_on: condition: service_healthy`. The app entrypoint waits for `db`, then runs `migrate`, `collectstatic`, `generate_registry_keys`, `setup_super_admin`, then gunicorn (idempotent, safe on every restart).
@@ -58,7 +58,9 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 - One command for everything: `cp .env.example .env && docker compose up --build`.
 - The entrypoint runs the init steps only when the container command is gunicorn. `log-shipper` has its own command, waits for `app` to be healthy (the tables exist) and disables the image healthcheck.
 - The image runs as a non-root user and defaults to `UKS_TEST_DB=OFF`. Static files are published under hashed names (`ManifestStaticFilesStorage`), so nginx may cache them for long. A file that a stylesheet or script refers to, a source map included, must exist, otherwise the start fails.
-- `app` has both `build:` and `image: ${APP_IMAGE:-<dockerhub-user>/dockerhub:latest}`, so `docker compose pull && docker compose up` can run the image published by CD.
+- `app` has both `build:` and `image: ${APP_IMAGE:-<dockerhub-user>/${APP_NAME}:latest}`, so `docker compose pull && docker compose up` can run the image published by CD.
+- `backend` is an internal network: containers that are only on it cannot reach anything outside the stack. The two-machine fallback of 14.1 has to switch that off.
+- `app` looks names up with a one-second timeout and a single attempt (`dns_opt`), which keeps the delay caused by a stopped Redis to a few seconds per request.
 - Nginx sets `X-Real-IP` and `X-Forwarded-For`, the app takes the client IP only from them. Only plain HTTP on `localhost` is in scope, no TLS.
 - `.gitattributes` forces LF line endings for all text files, the same as `.editorconfig`. Windows checkouts would otherwise break the entrypoint script.
 
@@ -78,6 +80,7 @@ log-shipper  -> reads app_logs/app.json.log -> elasticsearch
 | `UKS_TEST_DB` | `ON` locally, `OFF` in the image and in compose | Test or production wiring |
 | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | dev values (hosts include `localhost`, `127.0.0.1`, `app`) | Django basics |
 | `HTTP_PORT` | `8080` | Published nginx port |
+| `HTTP_BIND` | `127.0.0.1` | Address the port is published on, `0.0.0.0` for other machines |
 | `POSTGRES_DB/USER/PASSWORD/HOST/PORT` | `dockerhub` ... | Database |
 | `REDIS_URL` | `redis://cache:6379/0` | Cache |
 | `ELASTICSEARCH_URL`, `ELASTICSEARCH_LOG_INDEX` | `http://elasticsearch:9200`, `app-logs` | Analytics |
@@ -90,6 +93,7 @@ log-shipper  -> reads app_logs/app.json.log -> elasticsearch
 | `REGISTRY_KEY_DIR` | `/app/registry_keys` | Signing key and certificate |
 | `REGISTRY_EVENTS_TOKEN` | required in compose | Shared secret for notifications |
 | `APP_NAME` | `dockerhub` | Image name |
+| `APP_IMAGE` | unset | Full image reference for Compose, replaces the one built from `APP_NAME` |
 
 `.env`, `secrets/`, `logs/`, `registry_keys/`, `*.sqlite3` are git-ignored. `.env.example` is complete and committed.
 
@@ -200,7 +204,7 @@ The root has one folder for every container whose files we write, named like its
 - `views/` and `forms/` are packages with one module per feature area, so two tasks of one app rarely edit the same file.
 - The frontend is grouped by feature (a folder per app that has pages) plus `common/`. A page, dialog or component is a folder named after its URL name or its own name with `<name>.html` and, only when needed, `<name>.css` and `<name>.js`. A subpage or a dialog is a folder inside the page it belongs to, so the folder tree mirrors the URL tree. The URL of a frontend file is `/static/` plus its path under `app/frontend/`.
 - Every file has an owning task (the module map of STRUCTURE.md). A new file goes where STRUCTURE.md section 4 says. The tree is a default, not a law: a better place is a small pull request that moves the file and updates STRUCTURE.md or FRONTEND.md. Three guard tests keep the tree honest: URL map, frontend structure and architecture (section 10).
-- `docs/` holds this specification, [STRUCTURE.md](STRUCTURE.md), [FRONTEND.md](FRONTEND.md), the diagrams in `docs/uml/` (the class diagram now, the others with the final documentation) and the documents the tasks write: `REGISTRY.md`, `TESTING.md`, `ARCHITECTURE.md`, `DEFENSE.md` and `DEMO.md`.
+- `docs/` holds this specification, [STRUCTURE.md](STRUCTURE.md), [FRONTEND.md](FRONTEND.md), the diagrams in `docs/uml/` (the class diagram now, the others with the final documentation) and the documents the tasks write: `REGISTRY.md`, `TESTING.md`, `ARCHITECTURE.md` and `DEMO.md`.
 
 ---
 
@@ -422,7 +426,7 @@ The unmodified `docker` CLI is the only client. Compatible means that each comma
 | 8 | Push an existing tag again, push a second tag of one image | The tag rows follow (new digest, shared digest) | REG-04 |
 | 9 | Delete a tag or a repository in the app, then `docker pull` it | The pull fails because the manifest is gone | REP-04, REP-05 |
 | 10 | Docker Desktop with the containerd image store on and off, Linux engine | Login and push work in all three (the token endpoint serves GET and the POST grant) | REG-01, REG-03 |
-| 11 | A host name other than `localhost` (second laptop) | The daemon needs `insecure-registries` in its configuration, no TLS in this project. Documented step by step | REG-05, DOC-01 |
+| 11 | A host name other than `localhost` (second laptop) | The stack sets `HTTP_BIND=0.0.0.0`, the daemon needs `insecure-registries` in its configuration, no TLS in this project. Documented step by step | REG-05, DOC-01 |
 
 Not supported, and listed as such in `docs/REGISTRY.md`: `docker search` against our host (Distribution has no search API, the Explore page replaces it), the `library/` prefix of Docker Hub official images (official repositories are addressed by `<name>`), personal access tokens and two-factor login (the account password is used) and a different default registry of the CLI (an image name without a host always means Docker Hub, `registry-mirrors` apply to Docker Hub only).
 
@@ -557,7 +561,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci.yml` | pull request to `develop` or `main`, push to `develop`, `workflow_call` | `lint` (ruff, `manage.py check`, `makemigrations --check`, compose file check), `test` (`UKS_TEST_DB=ON`, coverage report as artifact), `docker-build` (build app image, no push), `branch-name` (PRs only, regex from 11.1) |
+| `ci.yml` | pull request to `develop` or `main`, push to `develop`, `workflow_call` | `lint` (ruff, `manage.py check`, `makemigrations --check`, compose file check), `test` (`UKS_TEST_DB=ON`, coverage report as artifact), `docker-build` (build app image, no push), `stack` (start the Compose stack from `.env.example`, then `/health/` and a static file through nginx), `branch-name` (PRs only, regex from 11.1) |
 | `cd.yml` | push to `main`, tags `v*.*.*` | calls `ci.yml`, then `publish`: log in to Docker Hub, push `<user>/<APP_NAME>` tagged `latest` (from `main`), `sha-<short>`, and `X.Y.Z` on version tags. Tag commit must be on `main` |
 
 - Python steps run with `working-directory: app`, the image is built with the context `./app`.

@@ -16,7 +16,7 @@ The root has one folder for every container whose files we write, named like its
 | Stack | `docker-compose.yml`, `.env.example`, `secrets/` | services, networks, volumes, configuration of all containers | Student 3 (INF-02) |
 | Pipelines | `.github/` | CI and CD workflows, issue and pull request templates (GitHub requires them at the root). | Student 3 (SKL-01, INF-00, INF-03) |
 | Scripts | `scripts/` | stand-alone helpers that drive the whole stack from outside (the registry spike) | Student 2 |
-| Documentation | `docs/` | the specification, this document, the frontend plan, the diagrams in `uml/` and the documents the tasks write (REGISTRY, TESTING, ARCHITECTURE, DEFENSE, DEMO) | Student 3 (DOC-01), each task for its own document |
+| Documentation | `docs/` | the specification, this document, the frontend plan, the diagrams in `uml/` and the documents the tasks write (REGISTRY, TESTING, ARCHITECTURE, DEMO) | Student 3 (DOC-01), each task for its own document |
 | Runtime data | `secrets/`, `logs/`, `registry_keys/`, `media/`, `staticfiles/` | generated at run time, git-ignored (only `secrets/.gitkeep` is committed so the bind mount exists) | - |
 
 Why it is split this way:
@@ -124,7 +124,7 @@ docker-hub/
   nginx/               the nginx container: nginx.conf
   registry/            the registry container: config.yml (REG-02)
   scripts/             registry_spike/(registry_spike.py, docker-compose.yml from REG-01)
-  docs/                SPECIFICATION.md  STRUCTURE.md  FRONTEND.md  uml/  and, once their tasks write them, TESTING.md REGISTRY.md ARCHITECTURE.md DEFENSE.md DEMO.md
+  docs/                SPECIFICATION.md  STRUCTURE.md  FRONTEND.md  uml/  and, once their tasks write them, TESTING.md REGISTRY.md ARCHITECTURE.md DEMO.md
   .github/             workflows/(ci.yml cd.yml)  ISSUE_TEMPLATE/task.md  pull_request_template.md
   docker-compose.yml  .env.example  .gitignore  .gitattributes  README.md
   secrets/             git-ignored contents, bind-mounted into app
