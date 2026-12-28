@@ -424,28 +424,36 @@ class RepositoryDeleteTests(RepositoryPageTestCase):
 
     def test_forbidden_post_changes_nothing(self):
         self.sign_in(self.writer)
-        self.assertEqual(self.client.post("/r/acme/hidden/delete/", {"name": "hidden"}).status_code, 403)
+        self.assertEqual(self.client.post("/r/acme/hidden/delete/", {"confirm_name": "hidden"}).status_code, 403)
         self.assertTrue(Repository.objects.filter(pk=self.hidden.pk).exists())
         self.assertEqual(self.registry.calls, [])
 
     def test_confirmation_page_deletes_nothing(self):
         response = self.client.get(self.path)
-        self.assertContains(response, "Type <strong>web</strong> to confirm.")
+        self.assertContains(response, 'data-confirm-name="web"')
         self.assertContains(response, 'href="/r/alice/web/settings/"')
         self.assert_kept()
+
+    def test_opens_as_a_page_and_as_a_dialog(self):
+        settings = self.client.get("/r/alice/web/settings/")
+        self.assertContains(settings, f'href="{self.path}" data-dialog>')
+        self.assertTemplateUsed(self.client.get(self.path), "common/layout/dialog_page.html")
+        dialog = self.client.get(self.path, headers={"X-Requested-With": "XMLHttpRequest"})
+        self.assertTemplateUsed(dialog, "common/layout/dialog_fragment.html")
+        self.assertNotContains(dialog, "<html")
+        self.assertContains(dialog, 'data-confirm-name="web"')
 
     def test_wrong_name_is_rejected(self):
         for name in ("", "Web", "alice/web", "secret"):
             with self.subTest(name=name):
-                response = self.client.post(self.path, {"name": name})
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(list(response.context["form"].errors), ["name"])
+                response = self.client.post(self.path, {"confirm_name": name})
+                self.assertContains(response, "The name does not match.")
         self.assertEqual(self.registry.calls, [])
         self.assert_kept()
 
     def test_typed_name_deletes_the_repository_with_everything(self):
         with self.assertLogs(services.logger, "INFO") as logs:
-            response = self.client.post(self.path, {"name": "web"})
+            response = self.client.post(self.path, {"confirm_name": "web"})
         self.assertRedirects(response, MINE, fetch_redirect_response=False)
         self.assertFalse(Repository.objects.filter(pk=self.web.pk).exists())
         self.assertFalse(Tag.objects.exists() or Star.objects.exists())
@@ -457,14 +465,14 @@ class RepositoryDeleteTests(RepositoryPageTestCase):
 
     def test_official_repository_returns_to_the_official_list(self):
         self.sign_in(self.admins[0])
-        response = self.client.post("/_/nginx/delete/", {"name": "nginx"})
+        response = self.client.post("/_/nginx/delete/", {"confirm_name": "nginx"})
         self.assertRedirects(response, reverse("repositories:official_list"), fetch_redirect_response=False)
         self.assertFalse(Repository.objects.filter(pk=self.nginx.pk).exists())
 
     def test_registry_down_shows_the_error_and_keeps_everything(self):
         self.registry.simulate_down()
         with self.assertLogs(services.logger, "ERROR"):
-            response = self.client.post(self.path, {"name": "web"})
+            response = self.client.post(self.path, {"confirm_name": "web"})
         self.assertContains(response, "The registry is not available right now", status_code=503)
         self.assert_kept()
 
@@ -473,6 +481,6 @@ class RepositoryDeleteTests(RepositoryPageTestCase):
             patch.object(self.registry, "delete_manifest", side_effect=RegistryError("refused")),
             self.assertLogs(services.logger, "ERROR"),
         ):
-            response = self.client.post(self.path, {"name": "web"})
+            response = self.client.post(self.path, {"confirm_name": "web"})
         self.assertContains(response, "The registry is not available right now", status_code=503)
         self.assert_kept()
