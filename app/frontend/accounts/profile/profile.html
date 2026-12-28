@@ -2,7 +2,31 @@
 {% block title %}Profile{% endblock %}
 {% block content %}
 <section class="page page-accounts-profile">
-  <h1>Profile</h1>
-  <p class="placeholder">Hello world: the profile page (<code>accounts:profile</code>), template <code>accounts/profile/profile.html</code>.</p>
+  <header class="mb-3">
+    <h1>{{ user.username }}</h1>
+    {% for badge in badges %}
+    <span class="badge">{{ badge.label }}</span>
+    {% endfor %}
+  </header>
+  <dl>
+    <dt>Full name</dt>
+    <dd>{% if user.first_name or user.last_name %}{{ user.first_name }} {{ user.last_name }}{% else %}Not set{% endif %}</dd>
+    <dt>Email</dt>
+    <dd>{{ user.email }}</dd>
+    <dt>Bio</dt>
+    <dd>{{ user.bio|default:"Not set" }}</dd>
+    <dt>Role</dt>
+    <dd>{{ user.get_role_display }}</dd>
+    <dt>Namespace</dt>
+    <dd><code>{{ user.username }}</code></dd>
+    <dt>Joined</dt>
+    <dd>{{ user.date_joined|date:"Y-m-d H:i" }} UTC</dd>
+  </dl>
+  <a class="btn btn-primary" href="{% url 'accounts:profile_edit' %}">Edit profile</a>
+  <a class="btn btn-outline-secondary" href="{% url 'accounts:password_change' %}">Change password</a>
+  {% if not user.is_admin %}
+  {# STAR-01 puts the starred repositories here. #}
+  {% block starred %}{% endblock %}
+  {% endif %}
 </section>
 {% endblock %}

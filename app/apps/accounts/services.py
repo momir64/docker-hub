@@ -24,14 +24,33 @@ def register_user(*, username, email, password, first_name="", last_name=""):
     return user
 
 
+def update_profile(user, *, first_name, last_name, email, bio):
+    """The values must already be checked by `ProfileForm`."""
+    user.first_name, user.last_name, user.email, user.bio = first_name, last_name, email, bio
+    try:
+        with transaction.atomic():
+            user.save(update_fields=["first_name", "last_name", "email", "bio"])
+    except IntegrityError:
+        # Somebody else took the email after the form checked it.
+        try:
+            validate_new_email(email, user=user)
+        except ValidationError as error:
+            raise ValidationError({"email": error}) from None
+        raise
+    logger.info("Profile updated", extra={"user": user.username})
+    return user
+
+
 def validate_new_username(username):
     validate_namespace_name(username)
     if is_name_taken(username):
         raise ValidationError("This username is already taken.", code="name_taken")
 
 
-def validate_new_email(email):
-    if User.objects.filter(email=email.lower()).exists():
+def validate_new_email(email, user=None):
+    """`user` is the account that is being edited, it may keep its own email."""
+    others = User.objects.exclude(pk=user.pk) if user else User.objects.all()
+    if others.filter(email=email.lower()).exists():
         raise ValidationError("An account with this email already exists.", code="email_taken")
 
 
