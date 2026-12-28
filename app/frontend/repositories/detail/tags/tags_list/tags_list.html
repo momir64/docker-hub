@@ -1,0 +1,34 @@
+{% load ui %}
+{% if rows %}
+<div class="card mb-3">
+  <div class="table-responsive position-relative">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Tag</th>
+          <th scope="col">Digest</th>
+          <th scope="col">Size</th>
+          <th scope="col">Pushed</th>
+          {% if can_delete %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for tag, delete_url in rows %}
+        <tr>
+          <td>{{ tag.name }}</td>
+          <td><code class="digest" title="{{ tag.digest }}">{{ tag.digest }}</code></td>
+          <td>{{ tag.size_bytes|filesizeformat }}</td>
+          <td class="text-nowrap">{{ tag.pushed_at|date:"Y-m-d H:i" }} UTC</td>
+          {% if can_delete %}<td class="text-end"><a class="btn btn-outline-danger btn-sm" href="{{ delete_url }}" title="Delete" aria-label="Delete tag {{ tag.name }}" data-dialog>{% icon "delete" size="sm" %}</a></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "common/components/pagination/pagination.html" %}
+{% elif is_filtered %}
+{% include "common/components/empty_state/empty_state.html" with icon="search_off" title="No tags match the filter." %}
+{% else %}
+{% include "common/components/empty_state/empty_state.html" with icon="sell" title="No tags yet, push an image" %}
+{% endif %}

@@ -1,14 +1,9 @@
 {% extends "common/layout/base.html" %}
-{% load static %}
+{% load ui %}
 {% block title %}{{ repo }}{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'repositories/detail/detail.css' %}">{% endblock %}
 {% block content %}
 <section class="page page-repositories-detail">
-  <header class="mb-3">
-    <h1>{{ repo }}</h1>
-    {% for badge in badges %}<span class="badge">{{ badge.label }}</span>{% endfor %}
-    <span class="badge">{{ repo.get_visibility_display }}</span>
-  </header>
+  {% include "common/components/page_title/page_title.html" with title=repo actions="repositories/detail/detail_badges/detail_badges.html" %}
   <nav class="mb-4" aria-label="Repository">
     <ul class="nav nav-tabs">
       {% for tab in tabs %}
@@ -17,50 +12,56 @@
     </ul>
   </nav>
   {% block repository_tab %}
-  {% if repo.description %}<p>{{ repo.description }}</p>{% endif %}
-  <dl>
+  {% if repo.description %}<p class="text-break">{{ repo.description }}</p>{% endif %}
+  <dl class="d-flex flex-wrap column-gap-5 row-gap-3 mb-4">
     {% if not repo.is_official %}
-    <dt>Owner</dt>
-    <dd>{% if is_member %}<a href="{% url 'organizations:detail' name=repo.owner_org.name %}">{{ repo.owner_org.name }}</a>{% elif repo.owner_org %}{{ repo.owner_org.name }}{% else %}{{ repo.owner_user.username }}{% endif %}</dd>
+    <div>
+      <dt>Owner</dt>
+      <dd class="mb-0">{% if is_member %}<a href="{% url 'organizations:detail' name=repo.owner_org.name %}">{{ repo.owner_org.name }}</a>{% elif repo.owner_org %}{{ repo.owner_org.name }}{% else %}{{ repo.owner_user.username }}{% endif %}</dd>
+    </div>
     {% endif %}
-    <dt>Stars</dt>
-    <dd>{{ star_count }}</dd>
-    <dt>Last updated</dt>
-    <dd>{{ repo.updated_at|date:"Y-m-d H:i" }} UTC</dd>
+    <div>
+      <dt>Stars</dt>
+      <dd class="mb-0">{{ star_count }}</dd>
+    </div>
+    <div>
+      <dt>Last updated</dt>
+      <dd class="mb-0">{{ repo.updated_at|date:"Y-m-d H:i" }} UTC</dd>
+    </div>
   </dl>
-  <h2>Latest tags</h2>
+  <h2 class="h5">Latest tags</h2>
   {% if latest_tags %}
   <div class="card mb-3">
-    <table class="table table-hover align-middle mb-0">
-      <thead>
-        <tr>
-          <th scope="col">Tag</th>
-          <th scope="col">Size</th>
-          <th scope="col">Pushed</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for tag in latest_tags %}
-        <tr>
-          <td>{{ tag.name }}</td>
-          <td>{{ tag.size_bytes|filesizeformat }}</td>
-          <td>{{ tag.pushed_at|date:"Y-m-d H:i" }} UTC</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Tag</th>
+            <th scope="col">Size</th>
+            <th scope="col">Pushed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tag in latest_tags %}
+          <tr>
+            <td>{{ tag.name }}</td>
+            <td>{{ tag.size_bytes|filesizeformat }}</td>
+            <td class="text-nowrap">{{ tag.pushed_at|date:"Y-m-d H:i" }} UTC</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
-  <p><a href="{{ tags_url }}">See all tags ({{ tag_count }})</a></p>
+  <p class="mb-4"><a href="{{ tags_url }}">See all tags ({{ tag_count }})</a></p>
   {% else %}
-  <p>No tags yet, push an image</p>
+  {% include "common/components/empty_state/empty_state.html" with icon="sell" title="No tags yet, push an image" text="The commands are below." %}
   {% endif %}
-  <h2>Commands</h2>
-  <dl>
-    {% for label, command in commands %}
-    <dt>{{ label }}</dt>
-    <dd><code class="command">{{ command }}</code></dd>
-    {% endfor %}
-  </dl>
+  <h2 class="h5">Commands</h2>
+  {% for label, command in commands %}
+  <h3 class="h6 text-body-secondary">{{ label }}</h3>
+  {% include "common/components/copy_command/copy_command.html" %}
+  {% endfor %}
   {% endblock %}
 </section>
 {% endblock %}

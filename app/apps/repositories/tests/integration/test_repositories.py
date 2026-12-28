@@ -144,7 +144,7 @@ class RepositoryHomeTests(RepositoryTestCase):
             with self.subTest(query=query):
                 self.assertCountEqual(self.listed(query), expected)
 
-    def test_row_shows_owner_visibility_badge_and_last_update(self):
+    def test_card_shows_visibility_badge_stars_and_last_update(self):
         self.acme.verified_publisher = True
         self.acme.save()
         moment = datetime(2026, 12, 27, 10, 30, tzinfo=UTC)
@@ -152,7 +152,7 @@ class RepositoryHomeTests(RepositoryTestCase):
             repo = self.add("api", self.acme, description="<b>Api</b>")
         response = self.client.get(MINE)
         self.assertContains(response, f'<a href="{repo.get_absolute_url()}">acme/api</a>', html=True)
-        for text in ("<td>acme</td>", "<td>Public</td>", "Verified Publisher", "2026-12-27 10:30 UTC", "&lt;b&gt;Api"):
+        for text in ("</span> Public</span>", "0 stars", "Verified Publisher", "2026-12-27 10:30 UTC", "&lt;b&gt;Api"):
             with self.subTest(text=text):
                 self.assertContains(response, text)
 
@@ -264,18 +264,18 @@ class RepositoryDetailTests(RepositoryPageTestCase):
         StarFactory(repository=self.web)
         response = self.client.get(self.web.get_absolute_url())
         for text in (
-            "<h1>alice/web</h1>",
+            ">alice/web</h1>",
             "Sponsored OSS",
             "Public",
             "&lt;b&gt;Site&lt;/b&gt;",
-            "<dd>alice</dd>",
-            "<dd>1</dd>",
+            '<dd class="mb-0">alice</dd>',
+            '<dd class="mb-0">1</dd>',
             "2026-12-27 10:30 UTC",
             "No tags yet, push an image",
-            "docker login localhost:8080<",
-            "docker tag local-image localhost:8080/alice/web:latest<",
-            "docker push localhost:8080/alice/web:latest<",
-            "docker pull localhost:8080/alice/web:latest<",
+            'value="docker login localhost:8080"',
+            'value="docker tag local-image localhost:8080/alice/web:latest"',
+            'value="docker push localhost:8080/alice/web:latest"',
+            'value="docker pull localhost:8080/alice/web:latest"',
         ):
             with self.subTest(text=text):
                 self.assertContains(response, text)
@@ -286,7 +286,7 @@ class RepositoryDetailTests(RepositoryPageTestCase):
             with self.subTest(user=str(user)):
                 self.sign_in(user)
                 response = self.client.get(self.api.get_absolute_url())
-                self.assertContains(response, link if linked else "<dd>acme</dd>")
+                self.assertContains(response, link if linked else '<dd class="mb-0">acme</dd>')
                 self.assertEqual(link in response.content.decode(), linked)
 
     def test_tabs_follow_the_access(self):
@@ -362,8 +362,10 @@ class RepositorySettingsTests(RepositoryPageTestCase):
 
     def test_page_shows_the_current_values_inside_the_shell(self):
         response = self.client.get(self.path)
-        self.assertEqual(response.context["form"].initial, {"description": "<b>Site</b>", "visibility": "PUBLIC"})
-        self.assertContains(response, "<h1>alice/web</h1>")
+        self.assertEqual(
+            response.context["form"].initial, {"name": "web", "description": "<b>Site</b>", "visibility": "PUBLIC"}
+        )
+        self.assertContains(response, ">alice/web</h1>")
         self.assertContains(response, "The name cannot be changed.")
         self.assertContains(response, "Danger zone")
         self.assertContains(response, 'href="/r/alice/web/delete/"')
