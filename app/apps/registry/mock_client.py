@@ -40,6 +40,10 @@ class MockRegistryClient(RegistryClient):
         except KeyError:
             raise RegistryNotFound(f"{path}:{tag} does not exist in the registry") from None
 
+    def delete_tag(self, path, tag):
+        self._record("delete_tag", path, tag)
+        self.repositories.get(path, {}).pop(tag, None)
+
     def delete_manifest(self, path, digest):
         self._record("delete_manifest", path, digest)
         if path in self.repositories:
