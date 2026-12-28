@@ -1,15 +1,18 @@
 {
   "events": [
     {
-      "id": "ee95e3e3-4301-4393-9d8e-854c92999db0",
-      "timestamp": "2026-12-26T10:29:43.852773637Z",
+      "id": "01a2bcf3-e127-7772-8e7f-58fbdef82c6f",
+      "timestamp": "2026-12-28T14:00:29.22348826Z",
       "action": "delete",
       "target": {
+        "mediaType": "",
+        "digest": "",
+        "size": 0,
         "repository": "alice/app",
-        "tag": "multi"
+        "tag": "v1"
       },
       "request": {
-        "id": "5cdf8e36-537d-481b-8718-012135d81c93",
+        "id": "01a2bcf3-e126-7d15-9f85-ffdf23ba54a3",
         "addr": "192.168.65.1",
         "host": "localhost:8080",
         "method": "DELETE",
@@ -19,8 +22,8 @@
         "name": "app"
       },
       "source": {
-        "addr": "8348b14702a0:5000",
-        "instanceID": "eebb343f-0b59-4228-aa96-b93ec982aecc"
+        "addr": "c8cf9a9ab72b:5000",
+        "instanceID": "01a2bcf3-1e26-7586-ada2-d78b179cc1ae"
       }
     }
   ]

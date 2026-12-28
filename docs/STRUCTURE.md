@@ -287,7 +287,7 @@ Registry client, token endpoint, events webhook, tag sync, signing keys.
 | `client.py` | RegistryClient and TagInfo (the contract), get_registry_client | REG-01 |
 | `mock_client.py` | MockRegistryClient for tests and demo data | REG-01 |
 | `http_client.py` | HttpRegistryClient | REG-01 |
-| `keys.py` | signing key, certificate, libtrust kid | REG-02 |
+| `keys.py` | signing key, certificate, key ID (`kid`) | REG-02 |
 | `scopes.py` | scope parser and name resolution | REG-03 |
 | `tokens.py` | RS256 token signer and internal token | REG-03 |
 | `sync.py` | sync_repository | REG-04 |
