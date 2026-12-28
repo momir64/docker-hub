@@ -1,1 +1,20 @@
-<div class="c-repo-card placeholder">Hello world: component <code>common/components/repo_card</code>.</div>
+{% comment %}
+repo: repository. Load it with its owner (select_related) and with_star_count, without a count the stars are not shown.
+{% endcomment %}
+{% load ui %}
+{% if repo %}
+<article class="card mb-3">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h2 class="h6 mb-0 text-break"><a href="{{ repo.get_absolute_url }}">{{ repo.registry_path }}</a></h2>
+      {% badges repo %}
+      {% include "common/components/badge/badge.html" with kind=repo.visibility|lower %}
+    </div>
+    {% if repo.description %}<p class="mt-2 mb-0 text-break">{{ repo.description }}</p>{% endif %}
+    <div class="d-flex flex-wrap gap-3 mt-2 text-body-secondary">
+      {% if repo.star_count is not None %}<span>{% icon "star" size="sm" %} {{ repo.star_count }} star{{ repo.star_count|pluralize }}</span>{% endif %}
+      {% if repo.updated_at %}<span>Updated {{ repo.updated_at|date:"Y-m-d H:i" }} UTC</span>{% endif %}
+    </div>
+  </div>
+</article>
+{% endif %}

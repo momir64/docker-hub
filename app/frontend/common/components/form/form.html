@@ -1,1 +1,15 @@
-<div class="c-form placeholder">Hello world: component <code>common/components/form</code>.</div>
+{% comment %}
+form: Django form, sent by POST to the current address. The server checks it and the errors are shown under the fields.
+submit_label: optional text of the button, Save by default
+cancel_url: optional address of the Cancel link
+crispy: optional, True when the form has its own crispy helper (with form_tag = False), for example for floating labels
+{% endcomment %}
+{% load crispy_forms_tags %}
+{% if form %}
+<form method="post" novalidate{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}>
+  {% csrf_token %}
+  {% if crispy %}{% crispy form %}{% else %}{{ form|crispy }}{% endif %}
+  <button class="btn btn-primary" type="submit">{{ submit_label|default:"Save" }}</button>
+  {% if cancel_url %}<a class="btn btn-link" href="{{ cancel_url }}">Cancel</a>{% endif %}
+</form>
+{% endif %}

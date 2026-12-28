@@ -1,0 +1,29 @@
+.alert {
+  --bs-alert-color: var(--uks-ink);
+  --bs-alert-bg: var(--uks-surface);
+  --bs-alert-border-color: var(--message-color);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.alert .icon {
+  flex-shrink: 0;
+  color: var(--message-color);
+}
+
+.alert-info {
+  --message-color: var(--uks-accent);
+}
+
+.alert-success {
+  --message-color: var(--uks-success);
+}
+
+.alert-warning {
+  --message-color: var(--uks-warning);
+}
+
+.alert-danger {
+  --message-color: var(--uks-danger);
+}

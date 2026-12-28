@@ -1,8 +1,11 @@
 {% extends "common/layout/base.html" %}
+{% load ui %}
 {% block title %}404 Not found{% endblock %}
 {% block content %}
-<section class="page page-errors-404">
-  <h1>404 Not found</h1>
-  <p class="placeholder">Hello world: error page <code>common/errors/404.html</code>.</p>
+<section class="page page-errors-404 py-5 text-center">
+  <div class="text-body-secondary">{% icon "search_off" size="xl" %}</div>
+  <h1 class="mt-3">404 Not found</h1>
+  <p class="text-body-secondary">This page does not exist, or you have no access to it.</p>
+  <a class="btn btn-primary" href="{% url 'core:home' %}">Go to the home page</a>
 </section>
 {% endblock %}

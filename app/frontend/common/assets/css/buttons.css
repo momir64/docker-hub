@@ -1,0 +1,43 @@
+.btn-primary {
+  --bs-btn-color: var(--uks-ink);
+  --bs-btn-bg: var(--uks-primary);
+  --bs-btn-border-color: var(--uks-primary);
+  --bs-btn-hover-bg: var(--uks-primary-hover);
+  --bs-btn-hover-border-color: var(--uks-primary-hover);
+  --bs-btn-active-bg: var(--uks-primary-hover);
+  --bs-btn-active-border-color: var(--uks-primary-hover);
+  --bs-btn-disabled-bg: var(--uks-primary);
+  --bs-btn-disabled-border-color: var(--uks-primary);
+  --bs-btn-focus-shadow-rgb: 39, 158, 255;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--uks-danger);
+  --bs-btn-border-color: var(--uks-danger);
+  --bs-btn-hover-color: var(--uks-background);
+  --bs-btn-hover-bg: var(--uks-danger);
+  --bs-btn-hover-border-color: var(--uks-danger);
+  --bs-btn-active-color: var(--uks-background);
+  --bs-btn-active-bg: var(--uks-danger);
+  --bs-btn-active-border-color: var(--uks-danger);
+  --bs-btn-disabled-color: var(--uks-danger);
+  --bs-btn-disabled-border-color: var(--uks-danger);
+}
+
+.btn-fab {
+  position: fixed;
+  right: 2rem;
+  bottom: 2rem;
+  z-index: 10;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--uks-ink);
+  --bs-btn-border-color: var(--uks-border-control);
+  --bs-btn-hover-color: var(--uks-ink);
+  --bs-btn-hover-bg: var(--uks-primary-soft);
+  --bs-btn-hover-border-color: var(--uks-primary-soft);
+  --bs-btn-active-color: var(--uks-ink);
+  --bs-btn-active-bg: var(--uks-primary-soft);
+  --bs-btn-active-border-color: var(--uks-primary-soft);
+}

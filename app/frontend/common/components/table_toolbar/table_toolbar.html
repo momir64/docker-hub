@@ -1,1 +1,37 @@
-<div class="c-table-toolbar placeholder">Hello world: component <code>common/components/table_toolbar</code>.</div>
+{% comment %}
+filter_form: Django form sent by GET. Its field q is the search above the list, the other fields are the filters on the right.
+template: path of the template with the list, it sees the variables of the page
+is_filtered, clear_url: optional, the Clear link is shown when both are set
+{% endcomment %}
+{% load crispy_forms_filters ui %}
+<div class="list-layout">
+  {% if filter_form %}
+  <form class="list-form" method="get" role="search">
+    {% for field in filter_form.hidden_fields %}{{ field }}{% endfor %}
+    {% with field=filter_form.q %}
+    {% if field %}
+    <div class="list-search">
+      <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div class="input-group">
+        <input class="form-control" id="{{ field.id_for_label }}" type="search" name="{{ field.html_name }}" value="{{ field.value|default_if_none:"" }}" placeholder="{{ field.label }}">
+        <button class="btn btn-outline-secondary" type="submit" aria-label="Search">{% icon "search" %}</button>
+      </div>
+      {% for error in field.errors %}<div class="text-danger mt-1">{{ error }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% if filter_form.visible_fields|length > 1 or not filter_form.q %}
+    <div class="list-filters card">
+      <div class="card-body">
+        {% for field in filter_form.visible_fields %}{% if field.name != "q" %}{{ field|as_crispy_field }}{% endif %}{% endfor %}
+        <button class="btn btn-outline-secondary" type="submit">Filter</button>
+        {% if is_filtered and clear_url %}<a class="btn btn-link" href="{{ clear_url }}">Clear</a>{% endif %}
+      </div>
+    </div>
+    {% elif is_filtered and clear_url %}
+    <div class="list-filters"><a class="btn btn-link" href="{{ clear_url }}">Clear</a></div>
+    {% endif %}
+  </form>
+  {% endif %}
+  <div class="list-content">{% if template %}{% include template %}{% endif %}</div>
+</div>

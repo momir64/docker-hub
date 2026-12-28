@@ -1,10 +1,19 @@
 {% extends "common/layout/base.html" %}
-{% load static %}
+{% load static ui %}
 {% block title %}Home{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'core/home/home.css' %}">{% endblock %}
 {% block content %}
 <section class="page page-core-home">
-  <h1>Home</h1>
-  <p class="placeholder">Hello world: the home page (<code>core:home</code>), template <code>core/home/home.html</code>.</p>
+  <h1>Share your container images</h1>
+  <p class="text-body-secondary">Find public images, or keep your own in public and private repositories and push them with the Docker command line.</p>
+  <form class="my-4" action="{% url 'explore:search' %}" method="get" role="search">
+    <label class="visually-hidden" for="home-search">Search public repositories</label>
+    <div class="input-group input-group-lg">
+      <input class="form-control" id="home-search" type="search" name="q" placeholder="Search public repositories">
+      <button class="btn btn-outline-secondary" type="submit" aria-label="Search">{% icon "search" %}</button>
+    </div>
+  </form>
+  <a class="btn btn-primary" href="{% url 'accounts:register' %}">Register</a>
+  <a class="btn btn-outline-secondary" href="{% url 'accounts:login' %}">Login</a>
 </section>
 {% endblock %}
