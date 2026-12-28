@@ -193,6 +193,21 @@ class GetTagInfoTests(HttpClientTestCase):
         self.add_manifest(OTHER_DIGEST, image_manifest(1000), digest=OTHER_DIGEST)
         self.assertEqual(self.client.get_tag_info("alice/app", "v1").size_bytes, 1000)
 
+    def test_missing_parts_count_as_empty(self):
+        """The registry accepts all of these, a tag that cannot be read would block deleting its repository."""
+        config = {"size": 100}
+        for media_type, body, size_bytes in (
+            (OCI_MANIFEST, {"config": config}, 100),
+            (DOCKER_MANIFEST, {"config": config, "layers": None}, 100),
+            (OCI_MANIFEST, {"config": {}, "layers": [{}, {"size": 200}]}, 200),
+            (OCI_INDEX, {"schemaVersion": 2}, 0),
+            (DOCKER_LIST, {"manifests": None}, 0),
+        ):
+            with self.subTest(media_type=media_type, body=body):
+                self.http.reset()
+                self.add_manifest("v1", body, media_type)
+                self.assertEqual(self.client.get_tag_info("alice/app", "v1"), TagInfo(DIGEST, size_bytes, media_type))
+
     def test_official_repository_has_one_path_component(self):
         self.add_manifest("v1", image_manifest(1000), path="official")
         self.assertEqual(self.client.get_tag_info("official", "v1").digest, DIGEST)

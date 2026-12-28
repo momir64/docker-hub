@@ -14,6 +14,10 @@ MANIFEST_TYPES = (
     "application/vnd.docker.distribution.manifest.v2+json",
     "application/vnd.docker.distribution.manifest.list.v2+json",
 )
+INDEX_TYPES = (
+    "application/vnd.oci.image.index.v1+json",
+    "application/vnd.docker.distribution.manifest.list.v2+json",
+)
 PAGE_SIZE = 100
 
 
@@ -52,8 +56,9 @@ class HttpRegistryClient(RegistryClient):
         digest = response.headers.get("Docker-Content-Digest")
         if not digest:
             raise RegistryError(f"The registry sent no digest for {path}:{tag}")
-        media_type = response.headers.get("Content-Type", "").partition(";")[0].strip()
-        return TagInfo(digest=digest, size_bytes=self._size(path, self._json(response), token), media_type=media_type)
+        return TagInfo(
+            digest=digest, size_bytes=self._size(path, response, token), media_type=self._media_type(response)
+        )
 
     def delete_tag(self, path, tag):
         token = self._token(path, "pull,delete")
@@ -136,13 +141,20 @@ class HttpRegistryClient(RegistryClient):
         self._expect(response, 200)
         return response
 
-    def _size(self, path, manifest, token):
-        """Config plus layers, for a multi-arch index summed over its platforms."""
+    def _size(self, path, response, token):
+        """Config plus layers, for a multi-arch index summed over its platforms.
+
+        The registry accepts manifests without `layers`, `manifests` or a `size`, they count as empty.
+        """
+        manifest = self._json(response)
         try:
-            if "manifests" not in manifest:
-                return manifest["config"]["size"] + sum(layer["size"] for layer in manifest["layers"])
-            children = [child["digest"] for child in manifest["manifests"] if not self._is_attestation(child)]
-        except (KeyError, TypeError) as error:
+            if self._media_type(response) not in INDEX_TYPES:
+                parts = [manifest["config"], *(manifest.get("layers") or [])]
+                return sum(part.get("size", 0) for part in parts)
+            children = [
+                child["digest"] for child in manifest.get("manifests") or [] if not self._is_attestation(child)
+            ]
+        except (AttributeError, KeyError, TypeError) as error:
             raise RegistryError(f"The registry sent an unknown kind of manifest for {path}") from error
         total = 0
         for digest in children:
@@ -154,8 +166,12 @@ class HttpRegistryClient(RegistryClient):
                     "Platform manifest %s of %s is missing, its size is skipped", digest, path, extra={"repo": path}
                 )
                 continue
-            total += self._size(path, self._json(child), token)
+            total += self._size(path, child, token)
         return total
+
+    @staticmethod
+    def _media_type(response):
+        return response.headers.get("Content-Type", "").partition(";")[0].strip()
 
     @staticmethod
     def _is_attestation(child):
