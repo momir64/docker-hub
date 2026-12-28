@@ -4,6 +4,7 @@ from django.urls import resolve, reverse
 URL_MAP = {
     "core:home": ("/", {}),
     "core:style_guide": ("/ui/", {}),
+    "core:style_guide_dialog": ("/ui/dialog/", {}),
     "accounts:register": ("/accounts/register/", {}),
     "accounts:login": ("/accounts/login/", {}),
     "accounts:logout": ("/accounts/logout/", {}),

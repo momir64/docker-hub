@@ -1,1 +1,13 @@
-<div class="c-empty-state placeholder">Hello world: component <code>common/components/empty_state</code>.</div>
+{% comment %}
+icon: optional Material Symbols name, inbox by default
+title: what is empty
+text: optional explanation
+action_url, action_label: optional link, shown when both are given
+{% endcomment %}
+{% load ui %}
+<div class="py-5 text-center">
+  <div class="text-body-secondary">{% icon icon|default:"inbox" size="xl" %}</div>
+  {% if title %}<h2 class="h5 mt-3">{{ title }}</h2>{% endif %}
+  {% if text %}<p class="text-body-secondary">{{ text }}</p>{% endif %}
+  {% if action_url and action_label %}<a class="btn btn-outline-secondary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>

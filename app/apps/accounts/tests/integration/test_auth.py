@@ -20,8 +20,8 @@ class LoginTests(TestCase):
     def setUpTestData(cls):
         cls.user = UserFactory(username="alice", email="alice@example.com")
 
-    def login(self, identifier="alice", password=PASSWORD, **extra):
-        return self.client.post(LOGIN, {"identifier": identifier, "password": password, **extra})
+    def login(self, identifier="alice", password=PASSWORD, url=LOGIN):
+        return self.client.post(url, {"identifier": identifier, "password": password})
 
     def signed_in(self):
         return "_auth_user_id" in self.client.session
@@ -74,7 +74,8 @@ class LoginTests(TestCase):
         for target, expected in ((EXPLORE, EXPLORE), ("https://evil.example/", HOME)):
             with self.subTest(next=target):
                 self.client.logout()
-                self.assertRedirects(self.login(next=target), expected, fetch_redirect_response=False)
+                response = self.login(url=reverse("accounts:login", query={"next": target}))
+                self.assertRedirects(response, expected, fetch_redirect_response=False)
 
     def test_signed_in_user_is_sent_home(self):
         self.client.force_login(self.user)
