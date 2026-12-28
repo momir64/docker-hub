@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import ListView, TemplateView
 
@@ -9,11 +10,13 @@ from apps.repositories.forms.tags import TagFilterForm
 from apps.repositories.services import delete_tag
 from apps.repositories.views.repositories import RepositoryAccessMixin, RepositoryPageMixin
 
+TAGS_PER_PAGE = 25
+
 
 class RepositoryTagsView(RepositoryPageMixin, ListView):
     template_name = "repositories/detail/tags/tags.html"
     tab = "tags"
-    paginate_by = 25
+    paginate_by = TAGS_PER_PAGE
 
     def get_queryset(self):
         self.filter_form = TagFilterForm(self.request.GET)
@@ -22,8 +25,11 @@ class RepositoryTagsView(RepositoryPageMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         can_delete = self.access >= AccessLevel.WRITE
+        # The delete page returns to the same place in the list.
+        query_string = self.filter_form.query_string(context["page_obj"].number)
         rows = [
-            (tag, self.page_url("tag_delete", tag=tag.name) if can_delete else None) for tag in context["page_obj"]
+            (tag, self.page_url("tag_delete", tag=tag.name) + query_string if can_delete else None)
+            for tag in context["page_obj"]
         ]
         return context | {
             "rows": rows,
@@ -42,8 +48,15 @@ class TagDeleteView(LoginRequiredMixin, RepositoryAccessMixin, TemplateView):
         tag = get_object_or_404(self.repo.tags, name=self.kwargs["tag"])
         return super().get_context_data(**kwargs) | {
             "tag": tag,
-            "tags_url": self.page_url("tags"),
+            "tags_url": self.list_url(),
         }
+
+    def list_url(self):
+        """The list as it was before, or its last page when the deleted tag was alone on its page."""
+        form = TagFilterForm(self.request.GET)
+        tags = self.repo.tags.filtered(q=form.query).sorted_by(form.order)
+        page = Paginator(tags, TAGS_PER_PAGE).get_page(self.request.GET.get("page"))
+        return self.page_url("tags") + form.query_string(page.number)
 
     def post(self, request, *args, **kwargs):
         tag = get_object_or_404(self.repo.tags.select_related("repository"), name=kwargs["tag"])
@@ -52,4 +65,4 @@ class TagDeleteView(LoginRequiredMixin, RepositoryAccessMixin, TemplateView):
         except RegistryError:
             return self.render_to_response(self.get_context_data(registry_failed=True), status=503)
         messages.success(request, f"Tag {tag.name} has been deleted.")
-        return redirect(self.page_url("tags"))
+        return redirect(self.list_url())

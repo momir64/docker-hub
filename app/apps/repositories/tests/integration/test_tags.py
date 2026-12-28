@@ -72,6 +72,9 @@ class RepositoryTagsTests(RepositoryPageTestCase):
             with self.subTest(query=query):
                 self.assertEqual(self.listed(query), expected)
 
+    def test_unknown_sort_shows_no_error(self):
+        self.assertNotContains(self.client.get("/r/alice/web/tags/?sort=abc"), "Select a valid choice")
+
     def test_twenty_five_per_page_and_links_keep_the_query(self):
         for number in range(26):
             TagFactory(repository=self.web, name=f"v{number:02}")
@@ -104,6 +107,13 @@ class RepositoryTagsTests(RepositoryPageTestCase):
                 path = f"{repo.get_absolute_url()}tags/"
                 html = self.client.get(path).content.decode()
                 self.assertEqual(f'href="{path}v1/delete/"' in html, linked)
+
+    def test_delete_link_keeps_the_filter_sort_and_page(self):
+        for number in range(26):
+            TagFactory(repository=self.web, name=f"v{number:02}")
+        self.sign_in(self.alice)
+        response = self.client.get("/r/alice/web/tags/?q=v&sort=name&page=2")
+        self.assertContains(response, 'href="/r/alice/web/tags/v25/delete/?q=v&amp;sort=name&amp;page=2"')
 
     def test_empty_states(self):
         self.assertContains(self.client.get("/r/alice/web/tags/"), "No tags yet, push an image")
@@ -227,6 +237,19 @@ class TagDeleteTests(RepositoryPageTestCase):
         self.assertEqual(self.registry.list_tags("alice/web"), ["v1", "v2"])
         self.assertEqual((logs.records[0].getMessage(), logs.records[0].tag), ("Tag deleted", "latest"))
         self.assertContains(self.client.get(response.url), "Tag latest has been deleted.")
+
+    def test_returns_to_the_same_place_in_the_list(self):
+        for number in range(26):
+            TagFactory(repository=self.web, name=f"x{number:02}")
+        page = "/r/alice/web/tags/?q=x&sort=name"
+        query = "?q=x&sort=name&page=2"
+        cancel = self.client.get(f"/r/alice/web/tags/x25/delete/{query}")
+        self.assertContains(cancel, 'href="/r/alice/web/tags/?q=x&amp;sort=name&amp;page=2"')
+        # x00 leaves 25 tags, so the second page no longer exists.
+        response = self.client.post(f"/r/alice/web/tags/x00/delete/{query}")
+        self.assertRedirects(response, page)
+        response = self.client.post("/r/alice/web/tags/x01/delete/?q=x&sort=name")
+        self.assertRedirects(response, page)
 
     def test_official_tag_returns_to_the_official_page(self):
         TagFactory(repository=self.nginx, name="v1")
