@@ -1,11 +1,16 @@
+from unittest.mock import patch
+
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import PASSWORD, UserFactory
 
 HOME = reverse("core:home")
 LOGIN = reverse("accounts:login")
 LOGOUT = reverse("accounts:logout")
+REGISTER = reverse("accounts:register")
 EXPLORE = reverse("explore:search")
 LOGGER = "apps.accounts.views.auth"
 
@@ -25,6 +30,7 @@ class LoginTests(TestCase):
         response = self.client.get(LOGIN)
         self.assertContains(response, 'name="identifier"')
         self.assertContains(response, 'name="password"')
+        self.assertContains(response, f'href="{REGISTER}"')
         self.assertNotContains(response, "c-sidebar-nav")
 
     def test_correct_password_signs_in_and_goes_home(self):
@@ -90,3 +96,67 @@ class LoginTests(TestCase):
     def test_anonymous_logout_is_harmless(self):
         with self.assertNoLogs(LOGGER, "INFO"):
             self.assertRedirects(self.client.post(LOGOUT), HOME, fetch_redirect_response=False)
+
+
+class RegisterTests(TestCase):
+    def register(self, **overrides):
+        data = {
+            "username": "alice",
+            "email": "alice@example.com",
+            "first_name": "",
+            "last_name": "",
+            "password": PASSWORD,
+            "password_confirmation": PASSWORD,
+        }
+        return self.client.post(REGISTER, data | overrides)
+
+    def assert_refused(self, response, message):
+        self.assertContains(response, message)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_page_shows_the_form_without_the_sidebar(self):
+        response = self.client.get(REGISTER)
+        for field in ("username", "email", "first_name", "last_name", "password", "password_confirmation"):
+            self.assertContains(response, f'name="{field}"')
+        self.assertContains(response, f'href="{LOGIN}"')
+        self.assertNotContains(response, "c-sidebar-nav")
+
+    def test_new_user_is_saved_signed_in_and_sent_to_the_page_of_the_role(self):
+        with self.assertLogs("apps.accounts.services", "INFO") as logs:
+            response = self.register(username="Alice", first_name="Alice")
+        user = User.objects.get()
+        self.assertEqual((user.username, user.email, user.first_name), ("alice", "alice@example.com", "Alice"))
+        self.assertEqual(user.role, Role.USER)
+        self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
+        self.assertEqual([record.getMessage() for record in logs.records], ["User registered"])
+        self.assertRedirects(response, HOME, fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(HOME), reverse("repositories:mine"))
+
+    def test_registered_user_can_log_out_and_back_in_with_the_email(self):
+        self.register()
+        self.client.post(LOGOUT)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.client.post(LOGIN, {"identifier": "Alice@Example.com", "password": PASSWORD})
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_duplicate_registration_is_refused(self):
+        UserFactory(username="alice", email="alice@example.com")
+        response = self.register()
+        self.assert_refused(response, "This username is already taken.")
+        self.assertContains(response, "An account with this email already exists.")
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_error_of_the_service_is_shown_on_the_form(self):
+        error = ValidationError({"username": ValidationError("Taken in the meantime.", code="name_taken")})
+        with patch("apps.accounts.views.auth.register_user", side_effect=error):
+            self.assert_refused(self.register(), "Taken in the meantime.")
+
+    def test_passwords_are_not_sent_back(self):
+        response = self.register(password_confirmation="An0ther-pass-word")
+        self.assert_refused(response, "The passwords do not match.")
+        self.assertNotContains(response, PASSWORD)
+
+    def test_signed_in_user_cannot_register_another_account(self):
+        self.client.force_login(UserFactory(username="bobby"))
+        self.assertRedirects(self.register(), HOME, fetch_redirect_response=False)
+        self.assertFalse(User.objects.filter(username="alice").exists())
