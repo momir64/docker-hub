@@ -1,9 +1,8 @@
 from django.shortcuts import redirect
+from django.views.generic import TemplateView
 
-from apps.core.placeholders import PlaceholderView
 
-
-class HomeView(PlaceholderView):
+class HomeView(TemplateView):
     template_name = "core/home/home.html"
 
     def dispatch(self, request, *args, **kwargs):

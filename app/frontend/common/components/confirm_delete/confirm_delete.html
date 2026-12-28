@@ -1,3 +1,24 @@
+{% comment %}
+text: optional warning, "This cannot be undone." by default
+confirm_name: optional name the user has to type, sent as confirm_name. The view checks it again with confirm_name_error of apps.core.dialogs.
+error: optional error under the field
+submit_label: optional text of the button, Delete by default
+cancel_url: optional address of the Cancel link
+{% endcomment %}
 {% load static %}
 <script type="module" src="{% static 'common/components/confirm_delete/confirm_delete.js' %}"></script>
-<div class="c-confirm-delete placeholder">Hello world: component <code>common/components/confirm_delete</code>.</div>
+<form class="c-confirm-delete" method="post"{% if confirm_name %} data-confirm-name="{{ confirm_name }}"{% endif %}>
+  {% csrf_token %}
+  <p>{{ text|default:"This cannot be undone." }}</p>
+  {% if confirm_name %}
+  <div class="mb-3">
+    <label class="form-label" for="confirm-name">Type <strong class="text-break">{{ confirm_name }}</strong> to confirm</label>
+    <input class="form-control{% if error %} is-invalid{% endif %}" id="confirm-name" type="text" name="confirm_name" autocomplete="off" autocapitalize="none" spellcheck="false" required{% if error %} aria-invalid="true" aria-describedby="confirm-name-error"{% endif %}>
+    {% if error %}<div class="invalid-feedback" id="confirm-name-error">{{ error }}</div>{% endif %}
+  </div>
+  {% elif error %}
+  <div class="alert alert-danger" role="alert">{{ error }}</div>
+  {% endif %}
+  <button class="btn btn-outline-danger" type="submit">{{ submit_label|default:"Delete" }}</button>
+  {% if cancel_url %}<a class="btn btn-link" href="{{ cancel_url }}" data-dialog-cancel>Cancel</a>{% endif %}
+</form>

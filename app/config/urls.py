@@ -3,6 +3,8 @@ from django.conf.urls.static import static
 from django.urls import include, path
 
 handler403 = "apps.core.views.errors.handler403"
+handler404 = "apps.core.views.errors.handler404"
+handler500 = "apps.core.views.errors.handler500"
 
 urlpatterns = [
     path("", include("apps.core.urls")),
