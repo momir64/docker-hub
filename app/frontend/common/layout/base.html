@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static ui %}<!doctype html>
 <html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
@@ -20,7 +20,12 @@
   <div class="app-shell">
     {% block sidebar %}{% include "common/components/sidebar/sidebar.html" %}{% endblock %}
     <main class="app-content">
-      {% include "common/components/messages/messages.html" %}
+      <div class="message-corner">
+        {% include "common/components/messages/messages.html" %}
+        {% if form.errors %}
+        <div class="alert alert-danger" role="alert">{% icon "error" %}<span>That did not work. Check the errors in the form.</span><button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        {% endif %}
+      </div>
       {% block page_title %}{% endblock %}
       {% block content %}{% endblock %}
     </main>
