@@ -16,7 +16,7 @@ The root has one folder for every container whose files we write, named like its
 | Stack | `docker-compose.yml`, `.env.example`, `secrets/` | services, networks, volumes, configuration of all containers | Student 3 (INF-02) |
 | Pipelines | `.github/` | CI and CD workflows, issue and pull request templates (GitHub requires them at the root). | Student 3 (SKL-01, INF-00, INF-03) |
 | Scripts | `scripts/` | stand-alone helpers that drive the whole stack from outside (the registry spike) | Student 2 |
-| Documentation | `docs/` | the specification, this document, the frontend plan, the diagrams in `uml/` and the documents the tasks write (REGISTRY, TESTING, ARCHITECTURE, DEFENSE, DEMO) | Student 3 (DOC-01), each task for its own document |
+| Documentation | `docs/` | the specification, this document, the frontend plan, the diagrams in `uml/` and the documents the tasks write (REGISTRY, TESTING, ARCHITECTURE, DEMO) | Student 3 (DOC-01), each task for its own document |
 | Runtime data | `secrets/`, `logs/`, `registry_keys/`, `media/`, `staticfiles/` | generated at run time, git-ignored (only `secrets/.gitkeep` is committed so the bind mount exists) | - |
 
 Why it is split this way:
@@ -126,7 +126,7 @@ docker-hub/
   nginx/               the nginx container: nginx.conf
   registry/            the registry container: config.yml (REG-02)
   scripts/             registry_spike/(registry_spike.py, docker-compose.yml from REG-01)
-  docs/                SPECIFICATION.md  STRUCTURE.md  FRONTEND.md  uml/  and, once their tasks write them, TESTING.md REGISTRY.md ARCHITECTURE.md DEFENSE.md DEMO.md
+  docs/                SPECIFICATION.md  STRUCTURE.md  FRONTEND.md  uml/  and, once their tasks write them, TESTING.md REGISTRY.md ARCHITECTURE.md DEMO.md
   .github/             workflows/(ci.yml cd.yml)  ISSUE_TEMPLATE/task.md  pull_request_template.md
   docker-compose.yml  .env.example  .gitignore  .gitattributes  README.md
   secrets/             git-ignored contents, bind-mounted into app
@@ -266,7 +266,7 @@ Repositories, tags, stars, official repositories, access rules, repository servi
 | `views/stars.py` | views `RepositoryStarView` | STAR-01 |
 | `enums.py` | Visibility and AccessLevel, imported by models.py and access.py so the two never import each other | SKL-01 |
 | `models.py` | Repository, Tag, Star, TeamRepositoryPermission | SKL-01 |
-| `managers.py` | RepositoryQuerySet | SKL-01 |
+| `managers.py` | RepositoryQuerySet, TagQuerySet | SKL-01, REP-04 |
 | `access.py` | AccessLevel, get_access, visible_to, require_access | REP-01 |
 | `lookups.py` | repository lookup from URL arguments | REP-03 |
 | `commands.py` | Docker CLI commands shown on the repository page | REP-03 |
@@ -289,7 +289,7 @@ Registry client, token endpoint, events webhook, tag sync, signing keys.
 | `client.py` | RegistryClient and TagInfo (the contract), get_registry_client | REG-01 |
 | `mock_client.py` | MockRegistryClient for tests and demo data | REG-01 |
 | `http_client.py` | HttpRegistryClient | REG-01 |
-| `keys.py` | signing key, certificate, libtrust kid | REG-02 |
+| `keys.py` | signing key, certificate, key ID (`kid`) | REG-02 |
 | `scopes.py` | scope parser and name resolution | REG-03 |
 | `tokens.py` | RS256 token signer and internal token | REG-03 |
 | `sync.py` | sync_repository | REG-04 |

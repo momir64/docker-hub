@@ -28,6 +28,10 @@ class RegistryClient(ABC):
         """Return digest, size and media type of a tag. Raises `RegistryNotFound` when the tag does not exist."""
 
     @abstractmethod
+    def delete_tag(self, path: str, tag: str) -> None:
+        """Delete only this tag, and its image when no other tag uses it. A missing tag is not an error."""
+
+    @abstractmethod
     def delete_manifest(self, path: str, digest: str) -> None:
         """Delete a manifest and with it every tag that points to it. A missing digest is not an error."""
 

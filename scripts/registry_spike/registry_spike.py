@@ -43,12 +43,11 @@ def write_certificate():
     pathlib.Path("/keys/registry.crt").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
 
 
-def libtrust_kid():
-    der = KEY.public_key().public_bytes(
-        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
-    )
-    text = base64.b32encode(hashlib.sha256(der).digest()[:30]).decode()
-    return ":".join(text[i:i + 4] for i in range(0, 48, 4))
+def key_id():
+    """RFC 7638 thumbprint of the public key, as registry v3 computes it from the certificate."""
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(KEY.public_key()))
+    members = json.dumps({name: jwk[name] for name in ("e", "kty", "n")}, separators=(",", ":"), sort_keys=True)
+    return base64.urlsafe_b64encode(hashlib.sha256(members.encode()).digest()).rstrip(b"=").decode()
 
 
 def make_token(user, scopes):
@@ -62,7 +61,7 @@ def make_token(user, scopes):
     now = int(time.time())
     claims = {"iss": ISSUER, "sub": user, "aud": SERVICE, "iat": now, "nbf": now - 10, "exp": now + 300,
               "jti": str(uuid.uuid4()), "access": access}
-    return jwt.encode(claims, KEY, algorithm="RS256", headers={"kid": libtrust_kid()})
+    return jwt.encode(claims, KEY, algorithm="RS256", headers={"kid": key_id()})
 
 
 class Handler(BaseHTTPRequestHandler):

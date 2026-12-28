@@ -29,7 +29,31 @@
     <dd>{{ repo.updated_at|date:"Y-m-d H:i" }} UTC</dd>
   </dl>
   <h2>Latest tags</h2>
+  {% if latest_tags %}
+  <div class="card mb-3">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Tag</th>
+          <th scope="col">Size</th>
+          <th scope="col">Pushed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tag in latest_tags %}
+        <tr>
+          <td>{{ tag.name }}</td>
+          <td>{{ tag.size_bytes|filesizeformat }}</td>
+          <td>{{ tag.pushed_at|date:"Y-m-d H:i" }} UTC</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p><a href="{{ tags_url }}">See all tags ({{ tag_count }})</a></p>
+  {% else %}
   <p>No tags yet, push an image</p>
+  {% endif %}
   <h2>Commands</h2>
   <dl>
     {% for label, command in commands %}

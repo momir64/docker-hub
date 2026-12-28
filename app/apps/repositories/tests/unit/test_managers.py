@@ -1,10 +1,12 @@
+from datetime import UTC, datetime, timedelta
+
 from django.test import TestCase
 
 from apps.accounts.tests.factories import UserFactory
 from apps.core.badges import Badge
 from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory
 from apps.repositories.models import Repository
-from apps.repositories.tests.factories import RepositoryFactory, StarFactory
+from apps.repositories.tests.factories import RepositoryFactory, StarFactory, TagFactory
 
 
 class RepositoryQuerySetTests(TestCase):
@@ -73,3 +75,44 @@ class RepositoryFilterTests(TestCase):
         for filters, expected in cases:
             with self.subTest(**filters):
                 self.assertCountEqual(Repository.objects.belonging_to(self.alice).filtered(**filters), expected)
+
+
+class TagQuerySetTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.repo = RepositoryFactory()
+        now = datetime(2026, 12, 27, 10, 30, tzinfo=UTC)
+        # "v1" and "V1-slim" are equal in time and size, so the last field of the order decides.
+        for name, size, age in (("v2", 3000, 2), ("v1", 2000, 1), ("V1-slim", 2000, 1), ("latest", 1000, 0)):
+            TagFactory(repository=cls.repo, name=name, size_bytes=size, pushed_at=now - timedelta(days=age))
+
+    def names(self, tags):
+        return [tag.name for tag in tags]
+
+    def test_filtered(self):
+        cases = (("", ["V1-slim", "latest", "v1", "v2"]), ("V1", ["V1-slim", "v1"]), ("test", ["latest"]), ("x", []))
+        for q, expected in cases:
+            with self.subTest(q=q):
+                self.assertCountEqual(self.names(self.repo.tags.filtered(q=q)), expected)
+        self.assertEqual(self.repo.tags.filtered().count(), 4)
+
+    def test_sorted_by(self):
+        cases = (
+            ("newest", ["latest", "V1-slim", "v1", "v2"]),
+            ("oldest", ["v2", "v1", "V1-slim", "latest"]),
+        )
+        for sort, expected in cases:
+            with self.subTest(sort=sort):
+                self.assertEqual(self.names(self.repo.tags.sorted_by(sort)), expected)
+        self.assertEqual(self.names(self.repo.tags.sorted_by()), cases[0][1])
+
+    def test_sorted_by_name_and_size(self):
+        # Upper and lower case sort differently in SQLite and PostgreSQL.
+        tags = self.repo.tags.exclude(name="V1-slim")
+        self.assertEqual(self.names(tags.sorted_by("name")), ["latest", "v1", "v2"])
+        self.assertEqual(self.names(tags.sorted_by("size")), ["v2", "v1", "latest"])
+        TagFactory(repository=self.repo, name="a", size_bytes=2000)
+        self.assertEqual(self.names(tags.sorted_by("size")), ["v2", "a", "v1", "latest"])
+
+    def test_filter_and_sort_together(self):
+        self.assertEqual(self.names(self.repo.tags.filtered(q="v").sorted_by("oldest")), ["v2", "v1", "V1-slim"])

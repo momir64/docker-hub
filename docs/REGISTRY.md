@@ -1,6 +1,6 @@
 # Registry: spike results and decisions
 
-Results of the registry spike (REG-01). The spike is a small stand-alone stack in `scripts/registry_spike/`: `registry:2.8.3` behind nginx, with a throw-away token endpoint and event listener. It is not part of the product stack.
+Results of the registry spike (REG-01). The spike is a small stand-alone stack in `scripts/registry_spike/`: `registry:3.1.5` behind nginx, with a throw-away token endpoint and event listener. It is not part of the product stack.
 
 ```
 docker compose -f scripts/registry_spike/docker-compose.yml up -d --wait
@@ -14,7 +14,7 @@ docker compose -f scripts/registry_spike/docker-compose.yml down -v
 
 | Point | Decision |
 |---|---|
-| Registry image | `registry:2.8.3`, pinned. v3 breaks libtrust key ids |
+| Registry image | `registry:3.1.5`, pinned. Unlike 2.8.3 it deletes a single tag with one call. The `kid` of a token is the RFC 7638 thumbprint of the key, not the libtrust format of version 2 |
 | Realm | `http://localhost:8080/registry/token/`. It works on every engine tested below, the `host.docker.internal` fallback was not needed |
 | Config values | `registry/config.yml` is a template with `${NAME}` placeholders, a small entrypoint fills it from the environment with `sed` and starts the registry. `generate_registry_keys` only writes keys. Values must not contain `\|`, `&` or `\` |
 | Healthcheck | `wget -q -O /dev/null http://127.0.0.1:5001/debug/health`, with `http.debug.addr: :5001`. The port is not published. `/v2/` is not usable, it answers 401 |
@@ -34,7 +34,7 @@ Each row was checked by pushing an image with a 5 MB layer without that setting.
 
 ## Docker CLI compatibility
 
-Row numbers are those of spec 6.5. Checked on 2026-12-26 and 2026-12-27.
+Row numbers are those of spec 6.5. Checked on 2026-12-26 and 2026-12-27 with `registry:2.8.3`. Repeated with `registry:3.1.5` on 2026-12-28, on Docker Desktop on macOS (29.10.2, containerd store on), on a Linux engine with the store off (29.10.2), on Docker Desktop on Windows (29.10.2, containerd store on) and on native Linux (29.10.2, store off): every row passes.
 
 | Row | Docker Desktop on macOS, containerd store on (29.6.2, arm64) | Linux engine, containerd store on (29.10.2, arm64) | Linux engine, containerd store off (29.10.2, arm64) | Docker Desktop on Windows, containerd store on and off (29.10.2) |
 |---|---|---|---|---|
@@ -73,13 +73,14 @@ For REG-03.
 Real events are in `app/apps/registry/tests/fixtures/`, for REG-04.
 
 - One multi-arch push sends one event per platform manifest without `tag` (`event_push_index_child.json`) and one for the index with `tag` (`event_push_index.json`).
-- One `DELETE` by digest sends an event with `digest` and no `tag`, and one more for each removed tag with `tag` and no `digest`. Neither has a `mediaType`, so the handler must not require these fields.
+- `DELETE` of a tag sends one event with `tag` and an empty `digest` (`event_delete_tag.json`). `DELETE` by digest sends one event with `digest` and no `tag` (`event_delete_digest.json`), and one more for each tag it removed. `mediaType` is an empty string in all of them, so the handler must not rely on these fields.
 
 ## What the registry API answers
 
 `HttpRegistryClient` was run against the spike registry as well, not only against mocked HTTP.
 
-- `GET /v2/<name>/tags/list` of 2.8.3 ignores `n` and `last`, sends all tags at once and does not sort them. The client asks for another page only when a `Link: rel="next"` header announces one.
+- `GET /v2/<name>/tags/list` sends pages of `n` tags. A `Link: rel="next"` header announces another page, the client follows it.
+- `DELETE /v2/<name>/manifests/<tag>` removes only that tag and answers 202, or 404 when it does not exist. The manifest stays, also when it was the last tag. `DELETE` by digest removes the manifest and every tag that points to it.
 - When every tag of a repository was deleted the answer is 200 with `"tags": null`. A repository that was never pushed answers `404 NAME_UNKNOWN`. Both mean an empty list.
 - A token without the needed action answers 401, not 403.
 
@@ -91,5 +92,4 @@ Real events are in `app/apps/registry/tests/fixtures/`, for REG-04.
 | A push without WRITE reports success | The tag already has the same digest and the user may pull. The CLI finds it and uploads nothing, so nothing was written. Test denied pushes with a tag that does not exist |
 | `Multi-platform build is not supported for the docker driver` | The containerd store is off. `docker buildx create --name multi --driver docker-container --driver-opt network=host`, then build with `--builder multi` |
 | Login still works after deleting `config.json` | With an empty config the CLI stores passwords in the macOS Keychain or another OS store. Use `docker logout localhost:8080` |
-| The events secret is visible in `docker compose logs registry` | Registry 2.8.3 logs the endpoint headers at `info` when it starts. Do not share that log, or use `log.level: warn` |
 | `Ignoring unrecognized environment variable REGISTRY_...` at start | The registry reads every `REGISTRY_*` variable as configuration. Harmless |

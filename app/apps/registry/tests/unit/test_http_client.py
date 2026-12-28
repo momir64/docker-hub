@@ -94,6 +94,8 @@ class HttpRegistryClientContractTests(RegistryClientContract, HttpClientTestCase
         path, _, reference = route.partition("/manifests/")
         tags = self.repositories.get(path, {})
         if request.method == "DELETE":
+            if tags.pop(reference, None):
+                return 202, {}, ""
             if reference not in tags.values():
                 return 404, {}, json.dumps(error_body("MANIFEST_UNKNOWN"))
             self.repositories[path] = {tag: digest for tag, digest in tags.items() if digest != reference}
@@ -209,6 +211,67 @@ class GetTagInfoTests(HttpClientTestCase):
         self.add_manifest("v1", {"schemaVersion": 1})
         with self.assertRaises(RegistryError):
             self.client.get_tag_info("alice/app", "v1")
+
+
+class DeleteTagTests(HttpClientTestCase):
+    """`latest` is deleted, the other tags decide whether its image goes too."""
+
+    def setUp(self):
+        super().setUp()
+        self.add_manifest("latest", image_manifest(1000))
+        for reference in ("latest", DIGEST):
+            self.http.delete(manifest_url(reference), status=202)
+
+    def delete(self, *others):
+        self.http.get(TAGS_URL, json={"tags": list(others) or None})
+        self.client.delete_tag("alice/app", "latest")
+
+    def deleted(self):
+        urls = [call.request.url for call in self.http.calls if call.request.method == "DELETE"]
+        return [url.rpartition("/")[2] for url in urls]
+
+    def test_only_tag_takes_the_image_along(self):
+        self.delete()
+        self.assertEqual(self.deleted(), ["latest", DIGEST])
+        self.assertEqual(self.scopes[0], ["repository:alice/app:pull,delete"])
+
+    def test_tag_of_another_image_does_not_keep_it(self):
+        self.add_manifest("v2", image_manifest(500), digest=OTHER_DIGEST)
+        self.delete("v2")
+        self.assertEqual(self.deleted(), ["latest", DIGEST])
+
+    def test_image_stays_when_another_tag_uses_it(self):
+        self.add_manifest("v1", image_manifest(1000))
+        self.delete("v1")
+        self.assertEqual(self.deleted(), ["latest"])
+
+    def test_image_stays_when_it_is_a_platform_of_another_tag(self):
+        self.add_manifest("multi", {"manifests": [index_child(DIGEST)]}, OCI_INDEX, OTHER_DIGEST)
+        self.delete("multi")
+        self.assertEqual(self.deleted(), ["latest"])
+
+    def test_tag_without_a_manifest_does_not_stop_the_check(self):
+        self.http.get(manifest_url("broken"), status=404)
+        self.delete("broken")
+        self.assertEqual(self.deleted(), ["latest", DIGEST])
+
+    def test_tag_with_a_missing_manifest_can_be_deleted(self):
+        self.http.replace("GET", manifest_url("latest"), status=404)
+        self.delete()
+        self.assertEqual(self.deleted(), ["latest"])
+
+    def test_failure_before_the_tag_is_deleted_is_raised(self):
+        self.http.replace("DELETE", manifest_url("latest"), status=500)
+        with self.assertLogs(LOGGER, "ERROR"), self.assertRaises(RegistryUnavailable):
+            self.delete()
+        self.assertEqual(self.deleted(), ["latest"])
+
+    def test_failed_cleanup_only_warns(self):
+        self.http.replace("DELETE", manifest_url(DIGEST), status=500)
+        with self.assertLogs(LOGGER, "WARNING") as logs:
+            self.delete()
+        self.assertEqual([record.levelname for record in logs.records], ["ERROR", "WARNING"])
+        self.assertIn("was not cleaned up", logs.records[1].getMessage())
 
 
 class DeleteManifestTests(HttpClientTestCase):
