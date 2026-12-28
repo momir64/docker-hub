@@ -94,12 +94,15 @@ docker-hub/
         search/
       repositories/
         detail/
+          detail_badges/
           settings/
             delete/  (dialog)
           tags/
             tag_delete/  (dialog)
+            tags_list/
         mine/
           create/
+          mine_list/
         official_list/
           official_create/
       organizations/
