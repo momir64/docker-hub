@@ -8,6 +8,7 @@ from django.utils import timezone
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory
 from apps.registry.client import get_registry_client, reset_registry_client
+from apps.registry.exceptions import RegistryError
 from apps.repositories import access, services
 from apps.repositories.enums import AccessLevel, Visibility
 from apps.repositories.models import Repository, Star, Tag
@@ -463,6 +464,15 @@ class RepositoryDeleteTests(RepositoryPageTestCase):
     def test_registry_down_shows_the_error_and_keeps_everything(self):
         self.registry.simulate_down()
         with self.assertLogs(services.logger, "ERROR"):
+            response = self.client.post(self.path, {"name": "web"})
+        self.assertContains(response, "The registry is not available right now", status_code=503)
+        self.assert_kept()
+
+    def test_refused_request_shows_the_error_and_keeps_everything(self):
+        with (
+            patch.object(self.registry, "delete_manifest", side_effect=RegistryError("refused")),
+            self.assertLogs(services.logger, "ERROR"),
+        ):
             response = self.client.post(self.path, {"name": "web"})
         self.assertContains(response, "The registry is not available right now", status_code=503)
         self.assert_kept()

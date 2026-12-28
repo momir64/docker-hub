@@ -165,11 +165,9 @@ class RepositoryDeleteView(LoginRequiredMixin, RepositoryAccessMixin, FormView):
         return super().get_context_data(**kwargs) | {"settings_url": self.page_url("settings")}
 
     def form_valid(self, form):
-        # The row is gone after the deletion, the texts and the redirect still need these.
-        path, is_official = self.repo.registry_path, self.repo.is_official
         try:
             delete_repository(self.repo)
         except RegistryError:
             return self.render_to_response(self.get_context_data(form=form, registry_failed=True), status=503)
-        messages.success(self.request, f"Repository {path} has been deleted.")
-        return redirect("repositories:official_list" if is_official else "repositories:mine")
+        messages.success(self.request, f"Repository {self.repo} has been deleted.")
+        return redirect("repositories:official_list" if self.repo.is_official else "repositories:mine")
