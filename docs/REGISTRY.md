@@ -34,7 +34,7 @@ Each row was checked by pushing an image with a 5 MB layer without that setting.
 
 ## Docker CLI compatibility
 
-Row numbers are those of spec 6.5. Checked on 2026-12-26 and 2026-12-27 with `registry:2.8.3`. Repeated with `registry:3.1.5` on 2026-12-28, on Docker Desktop on macOS (29.10.2, containerd store on) and on a Linux engine with the store off (29.10.2): every row passes. Windows and native Linux are not repeated yet.
+Row numbers are those of spec 6.5. Checked on 2026-12-26 and 2026-12-27 with `registry:2.8.3`. Repeated with `registry:3.1.5` on 2026-12-28, on Docker Desktop on macOS (29.10.2, containerd store on), on a Linux engine with the store off (29.10.2), on Docker Desktop on Windows (29.10.2, containerd store on) and on native Linux (29.10.2, store off): every row passes.
 
 | Row | Docker Desktop on macOS, containerd store on (29.6.2, arm64) | Linux engine, containerd store on (29.10.2, arm64) | Linux engine, containerd store off (29.10.2, arm64) | Docker Desktop on Windows, containerd store on and off (29.10.2) |
 |---|---|---|---|---|

@@ -394,7 +394,7 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 - Tag sync (`sync_repository`) lists tags, reads each tag's digest, media type and size (config + layers, summed over the platforms of a multi-arch index, attestation manifests skipped), upserts rows and deletes rows that no longer exist. Idempotent, so every push or delete event simply resyncs the whole repository. A sync runs in one transaction per repository and upserts, the unique constraint stops duplicate rows.
 - `pushed_at` = event time or time of the first sync that saw the digest. A sync that changes any tag also updates `Repository.updated_at` (used by Explore and the repository lists).
 - Deleting a tag (`DELETE /v2/<name>/manifests/<tag>`) leaves other tags of the image alone. When no other tag points to the image, directly or as a platform of a multi-arch index, its manifest is deleted by digest too. If only this second step fails, the tag is still deleted and a warning is logged. Blobs stay until garbage collection:
-  `docker compose exec registry registry garbage-collect <config file>` (run when nobody pushes).
+  `docker compose exec registry registry garbage-collect --delete-untagged <config file>` (run when nobody pushes). Without `--delete-untagged` untagged images stay, such as the old image of a tag that was pushed again. The platforms of a tagged multi-arch image are kept.
 - Deleting a repository lists its tags from the registry (not from the database), deletes every distinct manifest digest, and only then deletes the rows. Layer links of a deleted repository stay in registry storage until garbage collection, which is acceptable here.
 - Registry config: `storage.delete.enabled: true`, `auth.token.{realm,service,issuer,rootcertbundle}`, `notifications.endpoints` (URL `http://app:8000/registry/events/`, header `Authorization: Bearer <REGISTRY_EVENTS_TOKEN>`, `ignore` for `pull` actions and the `application/octet-stream` blob media type). Only manifest push and delete events should arrive, the handler skips anything else.
 
@@ -424,7 +424,7 @@ The unmodified `docker` CLI is the only client. Compatible means that each comma
 | 6 | `docker buildx build --platform linux/amd64,linux/arm64 --push` | The multi-arch index is stored, the tag appears in the app with the summed size | REG-04 |
 | 7 | `docker manifest inspect`, `docker buildx imagetools inspect` | Work with pull access, nothing to build | - |
 | 8 | Push an existing tag again, push a second tag of one image | The tag rows follow (new digest, shared digest) | REG-04 |
-| 9 | Delete a tag or a repository in the app, then `docker pull` it | The pull fails because the manifest is gone | REP-04, REP-05 |
+| 9 | Delete a tag or a repository in the app, then `docker pull` it | The pull of the deleted tag or repository fails, other tags of the same image still work | REP-04, REP-05 |
 | 10 | Docker Desktop with the containerd image store on and off, Linux engine | Login and push work in all three (the token endpoint serves GET and the POST grant) | REG-01, REG-03 |
 | 11 | A host name other than `localhost` (second laptop) | The stack sets `HTTP_BIND=0.0.0.0`, the daemon needs `insecure-registries` in its configuration, no TLS in this project. Documented step by step | REG-05, DOC-01 |
 
