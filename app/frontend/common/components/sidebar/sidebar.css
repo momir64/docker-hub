@@ -92,6 +92,9 @@
 
 /* Without JavaScript the drawer cannot open, so the menu stays above the content */
 @media (max-width: 767.98px) and (scripting: none) {
+  .app-shell {
+    height: auto;
+  }
   .c-sidebar-toggle,
   .c-sidebar-head .btn-close {
     display: none;

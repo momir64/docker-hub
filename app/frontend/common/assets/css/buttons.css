@@ -33,7 +33,7 @@
 
 .btn-outline-secondary {
   --bs-btn-color: var(--uks-ink);
-  --bs-btn-border-color: var(--uks-border);
+  --bs-btn-border-color: var(--uks-border-control);
   --bs-btn-hover-color: var(--uks-ink);
   --bs-btn-hover-bg: var(--uks-primary-soft);
   --bs-btn-hover-border-color: var(--uks-primary-soft);

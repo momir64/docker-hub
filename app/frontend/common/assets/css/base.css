@@ -51,6 +51,9 @@
   .app-content {
     padding: 1rem;
   }
+  .app-content:has(.btn-fab) {
+    padding-bottom: 5.5rem;
+  }
 }
 
 .icon {
