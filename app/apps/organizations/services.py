@@ -41,13 +41,14 @@ def create_organization(*, owner, namespace, name, description="", image=None):
     return organization
 
 
-def update_organization(organization, *, description, image=None, remove_image=False):
-    """A new `image` replaces the current one. The namespace and the name never change."""
+def update_organization(organization, *, name, description, image=None, remove_image=False):
+    """A new `image` replaces the current one. The namespace never changes."""
+    organization.name = name
     organization.description = description
     organization.full_clean(validate_unique=False)
     extension = _check("image", validate_image, image) if image else None
     storage, old_image = organization.image.storage, organization.image.name
-    changed = ["description"]
+    changed = ["name", "description"]
     with transaction.atomic():
         if image:
             organization.image.save(f"image.{extension}", image, save=False)

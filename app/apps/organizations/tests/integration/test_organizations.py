@@ -237,31 +237,31 @@ class OrganizationSettingsTests(TemporaryMediaMixin, TestCase):
 
     def post(self, **data):
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post(self.url, {"description": "New"} | data)
+            response = self.client.post(self.url, {"name": "Acme Inc.", "description": "New"} | data)
         self.organization.refresh_from_db()
         return response
 
-    def test_form_shows_the_current_values_and_no_field_for_the_name(self):
+    def test_form_shows_the_current_values_and_no_field_for_the_namespace(self):
         response = self.client.get(self.url)
         self.assertContains(response, "Old</textarea>")
         self.assertContains(response, 'name="remove_image"')
-        self.assertNotContains(response, 'name="name"')
+        self.assertContains(response, 'value="Acme Corporation"')
         self.assertNotContains(response, 'name="namespace"')
 
-    def test_owner_replaces_the_description_and_the_image(self):
+    def test_owner_replaces_the_name_the_description_and_the_image(self):
         with self.assertLogs(SERVICES_LOGGER, "INFO") as logs:
             response = self.post(image=image_file("new.png"))
         self.assertRedirects(response, reverse("organizations:detail", kwargs={"namespace": "acme"}))
-        self.assertEqual(self.organization.description, "New")
+        self.assertEqual((self.organization.name, self.organization.description), ("Acme Inc.", "New"))
         self.assertTrue(self.storage.exists(self.organization.image.name))
         self.assertFalse(self.storage.exists(self.old_image))
         self.assertEqual([record.getMessage() for record in logs.records], ["Organization updated"])
 
     def test_success_is_shown_once_in_the_corner(self):
         corner = '<div class="message-corner">'
-        response = self.client.post(self.url, {"description": "New"}, follow=True)
+        response = self.client.post(self.url, {"name": "Acme Inc.", "description": "New"}, follow=True)
         html = response.content.decode().split(corner)[1].split("<section")[0]
-        self.assertIn("Organization Acme Corporation has been updated.", html)
+        self.assertIn("Organization Acme Inc. has been updated.", html)
         self.assertIn("messages.js", html)
         self.assertNotContains(self.client.get(self.url), "has been updated")
 
@@ -271,9 +271,13 @@ class OrganizationSettingsTests(TemporaryMediaMixin, TestCase):
         self.assertFalse(self.storage.exists(self.old_image))
         self.assertNotContains(self.client.get(self.url), 'name="remove_image"')
 
-    def test_the_namespace_and_the_name_never_change(self):
-        self.post(namespace="other", name="Other")
-        self.assertEqual((self.organization.namespace, self.organization.name), ("acme", "Acme Corporation"))
+    def test_the_namespace_never_changes(self):
+        self.post(namespace="other")
+        self.assertEqual((self.organization.namespace, self.organization.name), ("acme", "Acme Inc."))
+
+    def test_name_is_required(self):
+        self.assertContains(self.post(name=""), "This field is required.")
+        self.assertEqual(self.organization.name, "Acme Corporation")
 
     def test_invalid_form_is_shown_again_and_changes_nothing(self):
         response = self.post(description="a" * 201, image=image_file("logo.png", "GIF"))
@@ -283,4 +287,4 @@ class OrganizationSettingsTests(TemporaryMediaMixin, TestCase):
     def test_member_cannot_change_anything(self):
         self.client.force_login(MembershipFactory(organization=self.organization).user)
         self.assertEqual(self.post().status_code, 403)
-        self.assertEqual(self.organization.description, "Old")
+        self.assertEqual((self.organization.name, self.organization.description), ("Acme Corporation", "Old"))

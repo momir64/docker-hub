@@ -105,7 +105,7 @@ class OrganizationSettingsView(OrganizationOwnerMixin, OrganizationPageMixin, Fo
     tab = "settings"
 
     def get_initial(self):
-        return {"description": self.organization.description}
+        return {"name": self.organization.name, "description": self.organization.description}
 
     def get_form_kwargs(self):
         return super().get_form_kwargs() | {"has_image": bool(self.organization.image)}

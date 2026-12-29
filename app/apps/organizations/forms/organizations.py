@@ -4,6 +4,13 @@ from apps.organizations.services import IMAGE_EXTENSIONS, validate_image, valida
 
 
 class OrganizationForm(forms.Form):
+    name = forms.CharField(
+        label="Organization name",
+        min_length=2,
+        max_length=50,
+        help_text="The name people see, for example Acme Corporation.",
+        widget=forms.TextInput(attrs={"autocomplete": "organization"}),
+    )
     description = forms.CharField(max_length=200, required=False, widget=forms.Textarea(attrs={"rows": 3}))
     # Called a logo on the pages, an image is a Docker image there.
     # Not an ImageField, it would open the file with Pillow before the size is checked.
@@ -32,13 +39,6 @@ class OrganizationCreateForm(OrganizationForm):
             "All images you push will appear within this namespace. This cannot be changed later."
         ),
         widget=forms.TextInput(attrs={"autocapitalize": "none", "autocomplete": "off", "autofocus": True}),
-    )
-    name = forms.CharField(
-        label="Organization name",
-        min_length=2,
-        max_length=50,
-        help_text="The name people see, for example Acme Corporation.",
-        widget=forms.TextInput(attrs={"autocomplete": "organization"}),
     )
     field_order = ["namespace", "name", "description", "image"]
 

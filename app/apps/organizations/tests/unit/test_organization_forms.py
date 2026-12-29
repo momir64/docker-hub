@@ -54,11 +54,11 @@ class OrganizationCreateFormTests(TestCase):
 
 class OrganizationSettingsFormTests(SimpleTestCase):
     def test_the_checkbox_is_shown_only_with_an_image(self):
-        fields = ["description", "image"]
+        fields = ["name", "description", "image"]
         self.assertEqual(list(OrganizationSettingsForm(has_image=False).fields), fields)
         self.assertEqual(list(OrganizationSettingsForm(has_image=True).fields), [*fields, "remove_image"])
 
     def test_new_image_and_removal_together_are_refused(self):
-        form = OrganizationSettingsForm({"remove_image": "on"}, {"image": image_file()}, has_image=True)
+        form = OrganizationSettingsForm({"name": "Acme", "remove_image": "on"}, {"image": image_file()}, has_image=True)
         self.assertEqual([error.code for error in form.errors.as_data()["remove_image"]], ["both"])
         self.assertEqual(list(form.errors), ["remove_image"])

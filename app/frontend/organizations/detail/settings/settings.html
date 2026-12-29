@@ -6,7 +6,7 @@
 {% block organization_tab %}
 <section class="page page-organizations-settings row">
   <div class="col-12 col-lg-8">
-    <p class="text-body-secondary text-break">The namespace <strong>{{ organization.namespace }}</strong> and the name <strong>{{ organization.name }}</strong> cannot be changed.</p>
+    <p class="text-body-secondary text-break">The namespace <strong>{{ organization.namespace }}</strong> cannot be changed.</p>
     {% url 'organizations:detail' namespace=organization.namespace as detail_url %}
     {% include "common/components/card/card.html" with template="organizations/detail/settings/settings_form/settings_form.html" cancel_url=detail_url %}
   </div>

@@ -121,13 +121,14 @@ class UpdateOrganizationTests(TemporaryMediaMixin, TestCase):
 
     def update(self, **values):
         with self.captureOnCommitCallbacks(execute=True):
-            services.update_organization(self.organization, **({"description": "New"} | values))
+            services.update_organization(self.organization, **({"name": "New name", "description": "New"} | values))
         self.organization.refresh_from_db()
 
-    def test_description_changes_and_the_image_stays(self):
+    def test_name_and_description_change_and_the_namespace_and_the_image_stay(self):
         with self.assertLogs(services.logger, "INFO") as logs:
             self.update()
-        self.assertEqual((self.organization.description, self.organization.image.name), ("New", self.old_image))
+        self.assertEqual((self.organization.name, self.organization.description), ("New name", "New"))
+        self.assertEqual((self.organization.namespace, self.organization.image.name), ("acme", self.old_image))
         self.assertEqual(len(stored_files()), 1)
         record = logs.records[0]
         self.assertEqual((record.getMessage(), record.org), ("Organization updated", "acme"))
@@ -150,11 +151,13 @@ class UpdateOrganizationTests(TemporaryMediaMixin, TestCase):
 
     def test_old_file_stays_until_the_commit(self):
         with self.captureOnCommitCallbacks():
-            services.update_organization(self.organization, description="New", remove_image=True)
+            services.update_organization(self.organization, name="Acme", description="New", remove_image=True)
         self.assertEqual(len(stored_files()), 1)
 
     def test_invalid_values_change_nothing(self):
         cases = (
+            ({"name": ["min_length"]}, {"name": "a"}),
+            ({"name": ["max_length"]}, {"name": "a" * 51}),
             ({"description": ["max_length"]}, {"description": "a" * 201}),
             ({"image": ["invalid_image"]}, {"image": image_file("logo.png", "GIF")}),
         )

@@ -2,6 +2,7 @@
 <form method="post" enctype="multipart/form-data" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
+  {{ form.name|as_crispy_field }}
   {{ form.description|as_crispy_field }}
   <div class="d-flex gap-3 mb-4">
     <div class="logo-preview" data-letter="{{ organization.name|first|upper }}">{% include "common/components/org_avatar/org_avatar.html" %}</div>
