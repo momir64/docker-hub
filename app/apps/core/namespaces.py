@@ -31,6 +31,6 @@ def is_name_taken(name):
     name = name.lower()
     return (
         apps.get_model("accounts", "User").objects.filter(username=name).exists()
-        or apps.get_model("organizations", "Organization").objects.filter(name=name).exists()
+        or apps.get_model("organizations", "Organization").objects.filter(namespace=name).exists()
         or apps.get_model("repositories", "Repository").objects.filter(is_official=True, name=name).exists()
     )

@@ -1,0 +1,145 @@
+from pathlib import Path
+from unittest.mock import patch
+
+from django.conf import settings
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError
+from django.test import SimpleTestCase, TestCase
+from PIL import Image
+
+from apps.accounts.tests.factories import UserFactory
+from apps.organizations import services
+from apps.organizations.models import Organization
+from apps.organizations.tests.factories import OrganizationFactory, TemporaryMediaMixin, image_file
+from apps.repositories.tests.factories import RepositoryFactory
+
+
+def error_codes(error):
+    return {field: [item.code for item in errors] for field, errors in error.error_dict.items()}
+
+
+def stored_files():
+    return [path for path in Path(settings.MEDIA_ROOT).rglob("*") if path.is_file()]
+
+
+class CreateOrganizationTests(TemporaryMediaMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.owner = UserFactory(username="alice")
+
+    def create(self, **overrides):
+        values = {"owner": self.owner, "namespace": "acme", "name": "Acme Corporation"}
+        return services.create_organization(**(values | overrides))
+
+    def assert_refused(self, codes, **overrides):
+        count = Organization.objects.count()
+        with self.assertNoLogs(services.logger, "INFO"), self.assertRaises(ValidationError) as caught:
+            self.create(**overrides)
+        self.assertEqual(error_codes(caught.exception), codes)
+        self.assertEqual(Organization.objects.count(), count)
+        self.assertEqual(stored_files(), [])
+
+    def test_creates_the_organization_with_its_owner_as_member_and_logs_it(self):
+        with self.assertLogs(services.logger, "INFO") as logs:
+            self.create(namespace="ACME", description="Rockets")
+        organization = Organization.objects.get(namespace="acme")
+        self.assertEqual(
+            (organization.owner, organization.name, organization.description),
+            (self.owner, "Acme Corporation", "Rockets"),
+        )
+        self.assertFalse(organization.image)
+        self.assertEqual([membership.user for membership in organization.memberships.all()], [self.owner])
+        record = logs.records[0]
+        self.assertEqual(
+            (record.levelname, record.getMessage(), record.user, record.org),
+            ("INFO", "Organization created", "alice", "acme"),
+        )
+
+    def test_image_is_stored_under_a_random_name(self):
+        image = image_file("my logo.png")
+        self.create(image=image)
+        organization = Organization.objects.get(namespace="acme")
+        self.assertRegex(organization.image.name, r"^orgs/[0-9a-f]{32}\.png$")
+        self.assertEqual([path.read_bytes() for path in stored_files()], [image.file.getvalue()])
+
+    def test_extension_of_the_stored_file_follows_the_content(self):
+        organization = self.create(image=image_file("logo.png", "WEBP"))
+        self.assertTrue(organization.image.name.endswith(".webp"))
+
+    def test_invalid_values_are_refused(self):
+        self.assert_refused({"namespace": ["invalid_name"]}, namespace="abc", image=image_file())
+        self.assert_refused({"namespace": ["reserved_name"]}, namespace="Library", image=image_file())
+        self.assert_refused({"name": ["min_length"]}, name="A", image=image_file())
+        self.assert_refused({"name": ["max_length"]}, name="A" * 51, image=image_file())
+        self.assert_refused({"description": ["max_length"]}, description="a" * 201, image=image_file())
+        self.assert_refused({"image": ["invalid_image"]}, image=image_file("logo.png", "GIF"))
+
+    def test_namespace_of_an_organization_a_user_or_an_official_repository_is_taken(self):
+        OrganizationFactory(namespace="umbrella")
+        UserFactory(username="bobby")
+        RepositoryFactory(official=True, name="nginx")
+        for namespace in ("umbrella", "BOBBY", "nginx"):
+            with self.subTest(namespace=namespace):
+                self.assert_refused({"namespace": ["name_taken"]}, namespace=namespace)
+
+    def test_two_organizations_may_have_the_same_name(self):
+        OrganizationFactory(namespace="umbrella", name="Acme Corporation")
+        self.create()
+        self.assertEqual(Organization.objects.filter(name="Acme Corporation").count(), 2)
+
+    def test_namespace_taken_after_the_check_is_refused_and_leaves_no_file(self):
+        OrganizationFactory(namespace="acme")
+        with patch.object(services, "is_name_taken", side_effect=[False, True]):
+            self.assert_refused({"namespace": ["name_taken"]}, image=image_file())
+
+    def test_other_database_errors_are_not_hidden(self):
+        with (
+            patch.object(Organization.objects, "create_with_owner", side_effect=IntegrityError),
+            self.assertRaises(IntegrityError),
+        ):
+            self.create()
+
+    def test_admins_cannot_own_an_organization(self):
+        for role in ("admin", "super_admin"):
+            admin = UserFactory(**{role: True})
+            with (
+                self.subTest(role=role),
+                self.assertLogs(services.logger, "WARNING") as logs,
+                self.assertRaises(PermissionDenied),
+            ):
+                self.create(owner=admin)
+            self.assertEqual(logs.records[0].user, admin.username)
+        self.assertFalse(Organization.objects.exists())
+
+
+class ValidateImageTests(SimpleTestCase):
+    def assert_refused(self, code, image):
+        with self.assertRaises(ValidationError) as caught:
+            services.validate_image(image)
+        self.assertEqual(caught.exception.code, code)
+
+    def test_allowed_formats_give_the_extension_of_the_content(self):
+        for image_format, extension in (("PNG", "png"), ("JPEG", "jpg"), ("WEBP", "webp")):
+            with self.subTest(format=image_format):
+                self.assertEqual(services.validate_image(image_file("logo.png", image_format)), extension)
+
+    def test_other_formats_are_refused_whatever_the_name_says(self):
+        for image_format in ("GIF", "BMP", "TIFF"):
+            with self.subTest(format=image_format):
+                self.assert_refused("invalid_image", image_file("logo.png", image_format))
+
+    def test_files_that_are_not_images_are_refused(self):
+        png = image_file().file.getvalue()
+        for content in (b"", b"<script>alert(1)</script>", png[: len(png) // 2]):
+            with self.subTest(content=content[:10]):
+                self.assert_refused("invalid_image", SimpleUploadedFile("logo.png", content))
+
+    def test_size_limit_is_two_megabytes(self):
+        image = image_file()
+        image.size = services.MAX_IMAGE_SIZE
+        services.validate_image(image)
+        image.size += 1
+        with patch.object(Image, "open") as opened:
+            self.assert_refused("image_too_large", image)
+        opened.assert_not_called()
