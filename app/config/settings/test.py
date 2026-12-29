@@ -18,3 +18,6 @@ CACHES = {
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 REGISTRY_USE_MOCK = True
+
+# Without nginx Django sends the files itself
+MEDIA_ACCEL_REDIRECT = False

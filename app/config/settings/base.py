@@ -93,6 +93,8 @@ STATICFILES_DIRS = [BASE_DIR / "frontend"]
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# nginx sends the files after Django has checked the access (the internal location /protected-media/ of nginx.conf)
+MEDIA_ACCEL_REDIRECT = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

@@ -1,15 +1,126 @@
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.db import connection
+from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations.models import Organization
-from apps.organizations.tests.factories import OrganizationFactory, TemporaryMediaMixin, image_file
+from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory, TemporaryMediaMixin, image_file
 
+LIST = reverse("organizations:list")
 CREATE = reverse("organizations:create")
 SERVICES_LOGGER = "apps.organizations.services"
+
+
+def image_url(organization):
+    return reverse("organizations:image", kwargs={"namespace": organization.namespace})
+
+
+class OrganizationListTests(TemporaryMediaMixin, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = UserFactory(username="alice")
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.user)
+
+    def test_shows_only_the_organizations_of_the_user_by_name(self):
+        OrganizationFactory(namespace="zeta", name="Beta", owner=self.user)
+        MembershipFactory(user=self.user, organization=OrganizationFactory(namespace="acme", name="acme corporation"))
+        OrganizationFactory(namespace="other", name="Somebody else")
+        response = self.client.get(LIST)
+        shown = [organization.namespace for organization in response.context["organizations"]]
+        self.assertEqual(shown, ["acme", "zeta"])
+        self.assertContains(response, reverse("organizations:detail", kwargs={"namespace": "acme"}))
+        self.assertContains(response, "acme corporation")
+        self.assertNotContains(response, "Somebody else")
+
+    def test_card_shows_the_image_the_description_and_the_badges(self):
+        organization = OrganizationFactory(
+            owner=self.user, description="Rockets & more", image=image_file(), verified_publisher=True
+        )
+        response = self.client.get(LIST)
+        self.assertContains(response, f'src="{image_url(organization)}"')
+        self.assertContains(response, "Rockets &amp; more")
+        self.assertContains(response, "badge-verified")
+
+    def test_number_of_queries_does_not_grow_with_the_list(self):
+        OrganizationFactory(owner=self.user)
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get(LIST)
+        OrganizationFactory.create_batch(3, owner=self.user)
+        with self.assertNumQueries(len(queries)):
+            self.client.get(LIST)
+
+    def test_empty_list_has_the_create_button(self):
+        response = self.client.get(LIST)
+        self.assertContains(response, "No organizations yet")
+        self.assertContains(response, f'href="{CREATE}"')
+
+    def test_admins_go_to_the_admin_list_and_anonymous_visitors_to_login(self):
+        for role in ("admin", "super_admin"):
+            self.client.force_login(UserFactory(**{role: True}))
+            with self.subTest(role=role):
+                self.assertRedirects(
+                    self.client.get(LIST), reverse("organizations:admin_list"), fetch_redirect_response=False
+                )
+        self.client.logout()
+        self.assertRedirects(self.client.get(LIST), f"{reverse('accounts:login')}?next={LIST}")
+
+
+class OrganizationImageTests(TemporaryMediaMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.image = image_file()
+        self.organization = OrganizationFactory(namespace="acme", image=self.image)
+        self.member = MembershipFactory(organization=self.organization).user
+        self.url = image_url(self.organization)
+
+    def test_owner_and_members_get_the_file(self):
+        for user in (self.organization.owner, self.member):
+            self.client.force_login(user)
+            with self.subTest(user=user.username):
+                response = self.client.get(self.url)
+                self.assertEqual(b"".join(response.streaming_content), self.image.file.getvalue())
+                self.assertEqual(response["Content-Type"], "image/png")
+                self.assertEqual(response["Cache-Control"], "private, no-cache")
+
+    @override_settings(MEDIA_ACCEL_REDIRECT=True)
+    def test_nginx_gets_the_path_of_the_file(self):
+        self.client.force_login(self.member)
+        response = self.client.get(self.url)
+        self.assertEqual(response["X-Accel-Redirect"], f"/protected-media/{self.organization.image.name}")
+        self.assertEqual(response.content, b"")
+        self.assertNotIn("Content-Type", response)
+
+    def test_everybody_else_gets_404_and_anonymous_visitors_go_to_login(self):
+        for user in (UserFactory(), UserFactory(admin=True), UserFactory(super_admin=True)):
+            for accelerated in (True, False):
+                self.client.force_login(user)
+                with (
+                    self.subTest(role=user.role, accelerated=accelerated),
+                    self.settings(MEDIA_ACCEL_REDIRECT=accelerated),
+                ):
+                    response = self.client.get(self.url)
+                    self.assertEqual(response.status_code, 404)
+                    self.assertNotIn("X-Accel-Redirect", response)
+        self.client.logout()
+        self.assertRedirects(self.client.get(self.url), f"{reverse('accounts:login')}?next={self.url}")
+
+    def test_organization_without_an_image_and_a_lost_file_give_404(self):
+        self.client.force_login(self.organization.owner)
+        self.organization.image.storage.delete(self.organization.image.name)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        without_image = OrganizationFactory(owner=self.organization.owner)
+        self.assertEqual(self.client.get(image_url(without_image)).status_code, 404)
+
+    def test_file_has_no_public_address(self):
+        self.client.force_login(self.organization.owner)
+        self.assertEqual(self.client.get(self.organization.image.url).status_code, 404)
 
 
 class OrganizationCreateTests(TemporaryMediaMixin, TestCase):

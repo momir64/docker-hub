@@ -12,7 +12,8 @@ urlpatterns = [
 
     path("<str:namespace>/", organizations.OrganizationDetailView.as_view(), name="detail"),
     # Only for the link on the repository page, which still passes `name`. Remove it when that link passes `namespace`.
-    #path("<str:name>/", organizations.OrganizationDetailView.as_view(), name="detail"),
+    path("<str:name>/", organizations.OrganizationDetailView.as_view(), name="detail"),
+    path("<str:namespace>/image/", organizations.OrganizationImageView.as_view(), name="image"),
     path("<str:namespace>/settings/", organizations.OrganizationSettingsView.as_view(), name="settings"),
 
     path("<str:namespace>/deactivate/", organizations.OrganizationDeactivateView.as_view(), name="deactivate"),

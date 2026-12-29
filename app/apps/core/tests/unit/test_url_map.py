@@ -36,6 +36,7 @@ URL_MAP = {
     "organizations:create": ("/orgs/new/", {}),
     "organizations:admin_list": ("/orgs/admin/", {}),
     "organizations:detail": ("/orgs/app/", {"namespace": "app"}),
+    "organizations:image": ("/orgs/app/image/", {"namespace": "app"}),
     "organizations:settings": ("/orgs/app/settings/", {"namespace": "app"}),
     "organizations:deactivate": ("/orgs/app/deactivate/", {"namespace": "app"}),
     "organizations:badges": ("/orgs/app/badges/", {"namespace": "app"}),

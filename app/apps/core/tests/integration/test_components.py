@@ -82,6 +82,24 @@ class PageTitleAndCardTests(SimpleTestCase):
         self.assertIn("badge-visibility", html)
 
 
+class OrgAvatarTests(SimpleTestCase):
+    def avatar(self, **values):
+        organization = SimpleNamespace(**({"namespace": "acme", "name": "acme <b>", "image": None} | values))
+        return component("org_avatar", organization=organization)
+
+    def test_first_letter_without_an_image(self):
+        self.assertInHTML('<span class="c-org-avatar" aria-hidden="true">A</span>', self.avatar())
+        self.assertIn("&lt;", self.avatar(name="<b>"))
+
+    def test_image(self):
+        html = self.avatar(image="orgs/a.png")
+        self.assertInHTML('<img class="c-org-avatar" src="/orgs/acme/image/" alt="">', html)
+
+    def test_large_size(self):
+        html = component("org_avatar", organization=SimpleNamespace(name="acme", image=None), size="lg")
+        self.assertIn("c-org-avatar-lg", html)
+
+
 class EmptyStateTests(SimpleTestCase):
     def test_all_parameters(self):
         html = component(
