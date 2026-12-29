@@ -121,7 +121,7 @@ docker-hub/
       common/
         layout/  base.html  dialog_page.html  dialog_fragment.html
         errors/  403.html  404.html  500.html  503.html
-        components/  sidebar  messages  page_title  card  form  pagination  empty_state  badge  repo_card  confirm_delete  copy_command  table_toolbar  badge_switches
+        components/  sidebar  messages  page_title  card  form  pagination  empty_state  badge  org_avatar  repo_card  confirm_delete  copy_command  table_toolbar  badge_switches
         assets/  css/(tokens.css base.css buttons.css tables.css messages.css)  js/(app.js dialogs.js)  vendor/  img/
   nginx/               the nginx container: nginx.conf
   registry/            the registry container: config.yml (REG-02)

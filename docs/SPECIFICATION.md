@@ -45,7 +45,7 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 
 | Service | Image | Role | Networks | Persistent data |
 |---|---|---|---|---|
-| `nginx` | `nginx:1.30-alpine` | Reverse proxy, static and media files. Routes `/v2/` to registry, everything else to app | `frontend` | mounts `static` and `media` read-only |
+| `nginx` | `nginx:1.30-alpine` | Reverse proxy, static files, and media files only when Django allows it (`X-Accel-Redirect`). Routes `/v2/` to registry, everything else to app | `frontend` | mounts `static` and `media` read-only |
 | `app` | built from `app/Dockerfile` | Django + gunicorn | `frontend`, `backend` | volumes `static`, `media`, `app_logs`, `registry_keys`, bind `./secrets` |
 | `db` | `postgres:18-alpine` | Main database | `backend` | `pg_data` |
 | `cache` | `redis:8-alpine` | Cache and sessions | `backend` | none (LRU, 128 MB) |
@@ -178,11 +178,11 @@ get_or_set_versioned(namespace, key, ttl, builder); bump_version(namespace)
 | repositories | `/r/<owner>/<name>/` and its `tags/`, `tags/<tag>/delete/`, `settings/`, `delete/`, `star/` (POST) | `detail`, `tags`, `tag_delete`, `settings`, `delete`, `star` | by access level |
 | repositories | `/_/<name>/` and the same suffixes | `official_detail`, `official_tags`, `official_tag_delete`, `official_settings`, `official_delete`, `official_star` | official repos |
 | organizations | `/orgs/`, `/orgs/new/` | `list`, `create` | regular users |
-| organizations | `/orgs/admin/`, `/orgs/<name>/badges/` (POST) | `admin_list`, `badges` | admins |
-| organizations | `/orgs/<name>/` (Repositories section), `members/`, `members/add/` (POST), `members/<username>/remove/` (POST), `teams/`, `teams/new/`, `teams/<id>/` (members and repository permissions), `teams/<id>/members/add/` (POST), `teams/<id>/members/<username>/remove/` (POST), `teams/<id>/edit/`, `teams/<id>/delete/`, `teams/<id>/permissions/` (POST), `settings/`, `deactivate/` | `detail`, `members`, `member_add`, `member_remove`, `teams`, `team_create`, `team_detail`, `team_member_add`, `team_member_remove`, `team_edit`, `team_delete`, `team_permission_set`, `settings`, `deactivate` | members (non-members get 404), owner for changes |
+| organizations | `/orgs/admin/`, `/orgs/<namespace>/badges/` (POST) | `admin_list`, `badges` | admins |
+| organizations | `/orgs/<namespace>/` (Repositories section), `image/`, `members/`, `members/add/` (POST), `members/<username>/remove/` (POST), `teams/`, `teams/new/`, `teams/<id>/` (members and repository permissions), `teams/<id>/members/add/` (POST), `teams/<id>/members/<username>/remove/` (POST), `teams/<id>/edit/`, `teams/<id>/delete/`, `teams/<id>/permissions/` (POST), `settings/`, `deactivate/` | `detail`, `image`, `members`, `member_add`, `member_remove`, `teams`, `team_create`, `team_detail`, `team_member_add`, `team_member_remove`, `team_edit`, `team_delete`, `team_permission_set`, `settings`, `deactivate` | members (non-members get 404), owner for changes |
 | registry | `/registry/token/`, `/registry/events/` | `token`, `events` | Docker CLI, registry |
 | analytics | `/analytics/` | `search` | admins |
-| nginx | `/v2/`, `/static/`, `/media/` | - | Docker CLI, browsers |
+| nginx | `/v2/`, `/static/` | - | Docker CLI, browsers |
 
 ### 3.7 Project layout
 
@@ -215,7 +215,7 @@ The root has one folder for every container whose files we write, named like its
 | Entity | Fields | Constraints |
 |---|---|---|
 | `User` | username, email, password, first_name, last_name, bio (<=200), role (`Role`), verified_publisher (bool), sponsored_oss (bool), must_change_password, date_joined | username and email are stored lowercased and unique. Username is a namespace name (4.2). Exactly one `SUPER_ADMIN`: the setup command creates it, and a partial unique constraint on `role` prevents a second. The model extends `AbstractBaseUser`, so there are no `is_staff`, `is_superuser`, groups or permissions, `role` is the only authority |
-| `Organization` | name, description, image (optional), owner -> User, verified_publisher (bool), sponsored_oss (bool), created_at | name unique, namespace name (4.2). Deleting removes members, teams, repositories |
+| `Organization` | namespace, name, description, image (optional), owner -> User, verified_publisher (bool), sponsored_oss (bool), created_at | namespace unique, never changes, namespace name (4.2). The name is only the shown text (4.2). Deleting removes members, teams, repositories |
 | `Membership` | user, organization, joined_at | unique (user, organization). The owner always has one and cannot be removed |
 | `Team` | organization, name, description | unique (organization, name). Name rule in 4.2 |
 | `TeamMembership` | team, user | unique (team, user). The user must be a member of the team's organization. Removing an org member removes team memberships |
@@ -232,10 +232,11 @@ The table holds structural constraints, the database enforces them. Role rules (
 
 ### 4.2 Name rules
 
-- Namespace names (username, organization name): 4-30 characters, `[a-z0-9]` only, input lowercased.
+- Namespace names (username, organization namespace): 4-30 characters, `[a-z0-9]` only, input lowercased.
 - One global name space: a name cannot be used by a user, an organization and an official repository at the same time (the name is the prefix of `prefix/repository`, an official repository is just a name). Checked by `app/apps/core/namespaces.py` (`is_name_taken(name)`), used by every create form.
 - Reserved (to prevent impersonation): `library`, `admin`, `administrator`, `official`, `root`, `superadmin` (only the setup command may create it).
 - Repository name: 2-100 characters, `[a-z0-9]+([._-][a-z0-9]+)*`, unique per owner. Official repository names follow the same pattern and also live in the global name space.
+- Organization name: 2-50 characters, any text, not unique. URLs and image paths use the namespace, so renaming changes nothing else.
 - Team name: 2-50 characters, any text, unique per organization. URLs use the team id, so renaming changes nothing else.
 - Tag names are whatever the registry accepts.
 - The cross-table check `is_name_taken` runs inside the create service. Two simultaneous sign-ups with the same new name could in theory both pass it, the per-table unique constraints still hold. The race is accepted.
@@ -292,7 +293,7 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 ### FR-ADM - Admin works with users
 - FR-ADM-1 Any admin searches regular users (username or email contains), paginated.
 - FR-ADM-2 Any admin switches each badge (Verified Publisher, Sponsored OSS) of a user on or off independently. The badge appears on the user's profile, on their repositories in Explore and on repository pages. Changes are logged.
-- FR-ADM-3 Any admin searches organizations (name contains), paginated, and switches the same two badges of an organization independently (A8). The badge appears on the organization page, on its repositories in Explore and on repository pages. Changes are logged.
+- FR-ADM-3 Any admin searches organizations (name or namespace contains), paginated, and switches the same two badges of an organization independently (A8). The badge appears on the organization page, on its repositories in Explore and on repository pages. Changes are logged.
 
 ### FR-EXP - Explore
 - FR-EXP-1 Anyone, including anonymous users, searches public repositories. Private ones never appear.
@@ -314,10 +315,10 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 
 ### FR-ORG - Organizations
 - FR-ORG-1 List of organizations the user belongs to, link to details, create button.
-- FR-ORG-2 Create: name (4.2), description, optional image (png/jpg/webp, <= 2 MB, verified with Pillow). Creator becomes owner and member. Admins get 403.
-- FR-ORG-3 Detail page with the organization's image, description and badges and the sections Repositories, Members, Teams, Settings (owner only). Non-members (admins included) get 404, the public face of an organization is its public repositories in Explore.
-- FR-ORG-4 Owner edits description and image. The name never changes.
-- FR-ORG-5 Owner deactivates the organization (type the name to confirm): members, teams, all repositories (with registry images) and the organization are removed.
+- FR-ORG-2 Create: namespace and name (4.2), description, optional image (png/jpg/webp, <= 2 MB, verified with Pillow). Creator becomes owner and member. Admins get 403.
+- FR-ORG-3 Detail page with the organization's image, description and badges and the sections Repositories, Members, Teams, Settings (owner only). Non-members (admins included) get 404, this includes the image. The public face of an organization is its public repositories in Explore.
+- FR-ORG-4 Owner edits name, description and image. The namespace never changes.
+- FR-ORG-5 Owner deactivates the organization (type the namespace to confirm): members, teams, all repositories (with registry images) and the organization are removed.
 - FR-ORG-6 Members: every member sees all members. The owner searches users (regular users only, username contains, existing members excluded) and adds them, and removes members (also from teams). The owner cannot be removed.
 - FR-ORG-7 Teams: every member sees all teams and their members. The owner creates, renames and edits teams, adds or removes org members to a team, deletes a team.
 - FR-ORG-8 Team permissions: the owner sets, per team and per org repository, `READ` (read-only), `WRITE` (read+write) or `ADMIN`, or removes the grant. Semantics in 4.3.
@@ -501,7 +502,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 - **Badges**: Official = blue filled, Verified Publisher = green outline, Sponsored OSS = purple outline, Private = grey outline.
 - **Icons**: `{% icon "name" %}` tag (Material Symbols Outlined, vendored), filled for the active sidebar item. The icon set can be swapped in that one tag.
 - **Layout**: every page extends `common/layout/base.html` (blocks `title`, `page_title`, `content`, `page_css`, `page_js`). Login, registration and password change have no sidebar: UI-01 wraps the sidebar in a `sidebar` block, those pages override it with only the logo in the top left corner and centre their form. The shell is a fixed vertical sidebar on the left, darker than the page, with the two-tone logo, the items of the role as in FR-CORE-2 (muted, the active one white) and the account block and logout at the bottom, and the scrolling content next to it, a centred column. There is no top header and no footer. Spacing uses Bootstrap utilities only, no inline styles.
-- **Components** in `app/frontend/common/components/<name>/<name>.html`, used through `{% include %}` with the documented parameters: `sidebar`, `messages`, `page_title.html` (title, subtitle, actions), `card.html` (title, template), `form.html` (form, submit_label, cancel_url, crispy), `pagination.html` (page_obj), `empty_state.html` (icon, title, text, action_url, action_label), `badge.html` (kind), `repo_card.html` (repo), `confirm_delete.html` (text, confirm_name, error, submit_label, cancel_url: typed-name or plain confirmation), `copy_command.html` (command), `table_toolbar.html` (filter_form, template, is_filtered, clear_url: search field above the list, filters in a card on the right), `badge_switches.html` (target, badge).
+- **Components** in `app/frontend/common/components/<name>/<name>.html`, used through `{% include %}` with the documented parameters: `sidebar`, `messages`, `page_title.html` (title, subtitle, actions), `card.html` (title, template), `form.html` (form, submit_label, cancel_url, crispy), `pagination.html` (page_obj), `empty_state.html` (icon, title, text, action_url, action_label), `badge.html` (kind), `org_avatar.html` (organization, size), `repo_card.html` (repo), `confirm_delete.html` (text, confirm_name, error, submit_label, cancel_url: typed-name or plain confirmation), `copy_command.html` (command), `table_toolbar.html` (filter_form, template, is_filtered, clear_url: search field above the list, filters in a card on the right), `badge_switches.html` (target, badge).
 - **Pages and dialogs**: one folder per page and per dialog under `app/frontend/<feature>/`, named after the URL name, holding `<name>.html` and, only when needed, `<name>.css` and `<name>.js`. A subpage or a dialog is a folder inside the page it belongs to, and the repository and organization pages extend their parent page (the shell with the tabs). FRONTEND.md lists all pages, dialogs and components with their tasks. A dialog is a confirmation: a page without JavaScript, a Bootstrap modal with JavaScript.
 - **Rules**: one filled blue primary button per page, fixed in the bottom right corner (`btn-fab`) when it creates something, inside the card when it submits a form. List pages have no title, the sidebar already says where you are, pages of one object or form have a heading. Destructive actions are red outline and always go through a confirmation dialog (a page without JS). Lists use `table table-hover align-middle` inside a card, with icon buttons for row actions, or `repo_card`. Empty lists show `empty_state`. Success and error messages use Django messages rendered by the base template. 403, 404 and 500 have styled templates.
 - **Style guide page** `/ui/` (DEBUG only) renders every component. A PR that touches UI is checked against it. PR descriptions of UI changes include a screenshot.
