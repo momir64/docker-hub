@@ -41,6 +41,28 @@ def create_organization(*, owner, namespace, name, description="", image=None):
     return organization
 
 
+def update_organization(organization, *, description, image=None, remove_image=False):
+    """A new `image` replaces the current one. The namespace and the name never change."""
+    organization.description = description
+    organization.full_clean(validate_unique=False)
+    extension = _check("image", validate_image, image) if image else None
+    storage, old_image = organization.image.storage, organization.image.name
+    changed = ["description"]
+    with transaction.atomic():
+        if image:
+            organization.image.save(f"image.{extension}", image, save=False)
+            changed.append("image")
+        elif remove_image:
+            organization.image = ""
+            changed.append("image")
+        organization.save(update_fields=changed)
+        if old_image and "image" in changed:
+            # Only after the commit, a rollback still needs the file. A failed deletion is logged and stops nothing.
+            transaction.on_commit(lambda: storage.delete(old_image), robust=True)
+    logger.info("Organization updated", extra={"org": organization.namespace})
+    return organization
+
+
 def validate_new_namespace(namespace):
     validate_namespace_name(namespace)
     if is_name_taken(namespace):
@@ -50,14 +72,14 @@ def validate_new_namespace(namespace):
 def validate_image(image):
     """Returns the extension for the stored file. It follows from the content, the name of the upload is not trusted."""
     if image.size > MAX_IMAGE_SIZE:
-        raise ValidationError("The image can have at most 2 MB.", code="image_too_large")
+        raise ValidationError("The logo can have at most 2 MB.", code="image_too_large")
     try:
         image.seek(0)
         picture = Image.open(image, formats=tuple(IMAGE_EXTENSIONS))
         picture.verify()
     except Exception as error:
         # Pillow raises many different exceptions for a broken file, Django catches them the same way.
-        raise ValidationError("Upload a valid PNG, JPG or WebP image.", code="invalid_image") from error
+        raise ValidationError("Upload a valid PNG, JPG or WebP file.", code="invalid_image") from error
     finally:
         image.seek(0)
     return IMAGE_EXTENSIONS[picture.format]

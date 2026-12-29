@@ -159,7 +159,7 @@ class OrganizationCreateTests(TemporaryMediaMixin, TestCase):
         data = {"namespace": "acme", "name": "Acme", "description": "Rockets", "image": image_file("logo.png", "GIF")}
         response = self.client.post(CREATE, data)
         self.assertContains(response, "This namespace is already taken.")
-        self.assertContains(response, "Upload a valid PNG, JPG or WebP image.")
+        self.assertContains(response, "Upload a valid PNG, JPG or WebP file.")
         self.assertContains(response, "Rockets")
         self.assertEqual(Organization.objects.count(), 1)
 
@@ -178,3 +178,109 @@ class OrganizationCreateTests(TemporaryMediaMixin, TestCase):
         self.client.logout()
         self.assertRedirects(self.client.post(CREATE), f"{reverse('accounts:login')}?next={CREATE}")
         self.assertFalse(Organization.objects.exists())
+
+
+class OrganizationPageTests(TemporaryMediaMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.organization = OrganizationFactory(
+            namespace="acme",
+            name="Acme Corporation",
+            description="Rockets & more",
+            image=image_file(),
+            verified_publisher=True,
+        )
+        self.member = MembershipFactory(organization=self.organization).user
+
+    def url(self, page):
+        return reverse(f"organizations:{page}", kwargs={"namespace": "acme"})
+
+    def tabs(self, response):
+        return [(tab["label"], tab["active"]) for tab in response.context["tabs"]]
+
+    def test_header_shows_the_image_the_name_the_description_and_the_badges(self):
+        self.client.force_login(self.member)
+        response = self.client.get(self.url("detail"))
+        for text in ("Acme Corporation", "Rockets &amp; more", "badge-verified", f'src="{self.url("image")}"'):
+            self.assertContains(response, text)
+
+    def test_only_the_owner_sees_the_settings_tab(self):
+        tabs = [("Repositories", True), ("Members", False), ("Teams", False)]
+        self.client.force_login(self.member)
+        self.assertEqual(self.tabs(self.client.get(self.url("detail"))), tabs)
+        self.client.force_login(self.organization.owner)
+        response = self.client.get(self.url("detail"))
+        self.assertEqual(self.tabs(response), [*tabs, ("Settings", False)])
+        self.assertContains(response, f'href="{self.url("settings")}"')
+
+    def test_other_tabs_keep_the_header_and_hide_the_repositories(self):
+        repositories = "The repositories of the organization"
+        self.client.force_login(self.organization.owner)
+        self.assertContains(self.client.get(self.url("detail")), repositories)
+        for page, label in (("members", "Members"), ("teams", "Teams"), ("settings", "Settings")):
+            with self.subTest(page=page):
+                response = self.client.get(self.url(page))
+                self.assertContains(response, "Rockets &amp; more")
+                self.assertNotContains(response, repositories)
+                self.assertEqual([name for name, active in self.tabs(response) if active], [label])
+
+
+class OrganizationSettingsTests(TemporaryMediaMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.organization = OrganizationFactory(
+            namespace="acme", name="Acme Corporation", description="Old", image=image_file()
+        )
+        self.storage, self.old_image = self.organization.image.storage, self.organization.image.name
+        self.url = reverse("organizations:settings", kwargs={"namespace": "acme"})
+        self.client.force_login(self.organization.owner)
+
+    def post(self, **data):
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(self.url, {"description": "New"} | data)
+        self.organization.refresh_from_db()
+        return response
+
+    def test_form_shows_the_current_values_and_no_field_for_the_name(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, "Old</textarea>")
+        self.assertContains(response, 'name="remove_image"')
+        self.assertNotContains(response, 'name="name"')
+        self.assertNotContains(response, 'name="namespace"')
+
+    def test_owner_replaces_the_description_and_the_image(self):
+        with self.assertLogs(SERVICES_LOGGER, "INFO") as logs:
+            response = self.post(image=image_file("new.png"))
+        self.assertRedirects(response, reverse("organizations:detail", kwargs={"namespace": "acme"}))
+        self.assertEqual(self.organization.description, "New")
+        self.assertTrue(self.storage.exists(self.organization.image.name))
+        self.assertFalse(self.storage.exists(self.old_image))
+        self.assertEqual([record.getMessage() for record in logs.records], ["Organization updated"])
+
+    def test_success_is_shown_once_in_the_corner(self):
+        corner = '<div class="message-corner">'
+        response = self.client.post(self.url, {"description": "New"}, follow=True)
+        html = response.content.decode().split(corner)[1].split("<section")[0]
+        self.assertIn("Organization Acme Corporation has been updated.", html)
+        self.assertIn("messages.js", html)
+        self.assertNotContains(self.client.get(self.url), "has been updated")
+
+    def test_owner_removes_the_image(self):
+        self.post(remove_image="on")
+        self.assertFalse(self.organization.image)
+        self.assertFalse(self.storage.exists(self.old_image))
+        self.assertNotContains(self.client.get(self.url), 'name="remove_image"')
+
+    def test_the_namespace_and_the_name_never_change(self):
+        self.post(namespace="other", name="Other")
+        self.assertEqual((self.organization.namespace, self.organization.name), ("acme", "Acme Corporation"))
+
+    def test_invalid_form_is_shown_again_and_changes_nothing(self):
+        response = self.post(description="a" * 201, image=image_file("logo.png", "GIF"))
+        self.assertContains(response, "Upload a valid PNG, JPG or WebP file.")
+        self.assertEqual((self.organization.description, self.organization.image.name), ("Old", self.old_image))
+
+    def test_member_cannot_change_anything(self):
+        self.client.force_login(MembershipFactory(organization=self.organization).user)
+        self.assertEqual(self.post().status_code, 403)
+        self.assertEqual(self.organization.description, "Old")

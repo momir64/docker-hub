@@ -113,6 +113,61 @@ class CreateOrganizationTests(TemporaryMediaMixin, TestCase):
         self.assertFalse(Organization.objects.exists())
 
 
+class UpdateOrganizationTests(TemporaryMediaMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.organization = OrganizationFactory(namespace="acme", description="Old", image=image_file())
+        self.old_image = self.organization.image.name
+
+    def update(self, **values):
+        with self.captureOnCommitCallbacks(execute=True):
+            services.update_organization(self.organization, **({"description": "New"} | values))
+        self.organization.refresh_from_db()
+
+    def test_description_changes_and_the_image_stays(self):
+        with self.assertLogs(services.logger, "INFO") as logs:
+            self.update()
+        self.assertEqual((self.organization.description, self.organization.image.name), ("New", self.old_image))
+        self.assertEqual(len(stored_files()), 1)
+        record = logs.records[0]
+        self.assertEqual((record.getMessage(), record.org), ("Organization updated", "acme"))
+
+    def test_new_image_replaces_the_old_file(self):
+        image = image_file("new.webp", "WEBP")
+        self.update(image=image)
+        self.assertNotEqual(self.organization.image.name, self.old_image)
+        self.assertEqual([path.read_bytes() for path in stored_files()], [image.file.getvalue()])
+
+    def test_removed_image_is_deleted(self):
+        self.update(remove_image=True)
+        self.assertFalse(self.organization.image)
+        self.assertEqual(stored_files(), [])
+
+    def test_removing_without_an_image_does_nothing(self):
+        self.update(remove_image=True)
+        self.update(remove_image=True)
+        self.assertFalse(self.organization.image)
+
+    def test_old_file_stays_until_the_commit(self):
+        with self.captureOnCommitCallbacks():
+            services.update_organization(self.organization, description="New", remove_image=True)
+        self.assertEqual(len(stored_files()), 1)
+
+    def test_invalid_values_change_nothing(self):
+        cases = (
+            ({"description": ["max_length"]}, {"description": "a" * 201}),
+            ({"image": ["invalid_image"]}, {"image": image_file("logo.png", "GIF")}),
+        )
+        for codes, values in cases:
+            with self.subTest(codes=codes):
+                with self.assertNoLogs(services.logger, "INFO"), self.assertRaises(ValidationError) as caught:
+                    self.update(**values)
+                self.assertEqual(error_codes(caught.exception), codes)
+                self.organization.refresh_from_db()
+                self.assertEqual((self.organization.description, self.organization.image.name), ("Old", self.old_image))
+                self.assertEqual(len(stored_files()), 1)
+
+
 class ValidateImageTests(SimpleTestCase):
     def assert_refused(self, code, image):
         with self.assertRaises(ValidationError) as caught:

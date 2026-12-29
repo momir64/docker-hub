@@ -1,8 +1,8 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from apps.accounts.tests.factories import UserFactory
-from apps.organizations.forms.organizations import OrganizationCreateForm
+from apps.organizations.forms.organizations import OrganizationCreateForm, OrganizationSettingsForm
 from apps.organizations.tests.factories import image_file
 
 
@@ -50,3 +50,15 @@ class OrganizationCreateFormTests(TestCase):
 
     def test_file_input_offers_only_the_allowed_types(self):
         self.assertIn('accept=".png,.jpg,.webp"', str(self.form()["image"]))
+
+
+class OrganizationSettingsFormTests(SimpleTestCase):
+    def test_the_checkbox_is_shown_only_with_an_image(self):
+        fields = ["description", "image"]
+        self.assertEqual(list(OrganizationSettingsForm(has_image=False).fields), fields)
+        self.assertEqual(list(OrganizationSettingsForm(has_image=True).fields), [*fields, "remove_image"])
+
+    def test_new_image_and_removal_together_are_refused(self):
+        form = OrganizationSettingsForm({"remove_image": "on"}, {"image": image_file()}, has_image=True)
+        self.assertEqual([error.code for error in form.errors.as_data()["remove_image"]], ["both"])
+        self.assertEqual(list(form.errors), ["remove_image"])
