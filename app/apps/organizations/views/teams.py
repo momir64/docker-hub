@@ -1,33 +1,34 @@
 from apps.core.placeholders import PlaceholderView
+from apps.organizations.permissions import OrganizationMemberMixin, OrganizationOwnerMixin
 
 
-class TeamListView(PlaceholderView):
+class TeamListView(OrganizationMemberMixin, PlaceholderView):
     template_name = "organizations/detail/teams/teams.html"
 
 
-class TeamCreateView(PlaceholderView):
+class TeamCreateView(OrganizationOwnerMixin, PlaceholderView):
     template_name = "organizations/detail/teams/team_create/team_create.html"
 
 
-class TeamDetailView(PlaceholderView):
+class TeamDetailView(OrganizationMemberMixin, PlaceholderView):
     template_name = "organizations/detail/teams/team_detail/team_detail.html"
 
 
-class TeamEditView(PlaceholderView):
+class TeamEditView(OrganizationOwnerMixin, PlaceholderView):
     template_name = "organizations/detail/teams/team_detail/team_edit/team_edit.html"
 
 
-class TeamDeleteView(PlaceholderView):
+class TeamDeleteView(OrganizationOwnerMixin, PlaceholderView):
     template_name = "organizations/detail/teams/team_detail/team_delete/team_delete.html"
 
 
-class TeamMemberAddView(PlaceholderView):
+class TeamMemberAddView(OrganizationOwnerMixin, PlaceholderView):
     pass
 
 
-class TeamMemberRemoveView(PlaceholderView):
+class TeamMemberRemoveView(OrganizationOwnerMixin, PlaceholderView):
     pass
 
 
-class TeamPermissionSetView(PlaceholderView):
+class TeamPermissionSetView(OrganizationOwnerMixin, PlaceholderView):
     pass
