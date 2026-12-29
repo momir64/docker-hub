@@ -9,6 +9,8 @@ from apps.accounts.services import validate_new_email, validate_new_username
 class RegistrationForm(forms.Form):
     """After validation `cleaned_data` holds exactly the arguments of `services.register_user`."""
 
+    allow_reserved = False
+
     username = forms.CharField(
         help_text="4 to 30 letters and digits. It cannot be changed later.",
         widget=forms.TextInput(attrs={"autocomplete": "username", "autocapitalize": "none", "autofocus": True}),
@@ -31,7 +33,7 @@ class RegistrationForm(forms.Form):
 
     def clean_username(self):
         username = self.cleaned_data["username"].lower()
-        validate_new_username(username)
+        validate_new_username(username, allow_reserved=self.allow_reserved)
         return username
 
     def clean_email(self):
