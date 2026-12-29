@@ -1,4 +1,4 @@
-{% load static ui %}
+{% load static %}
 <!doctype html>
 <html lang="en" data-bs-theme="dark">
 
@@ -25,11 +25,6 @@
     <main class="app-content">
       <div class="message-corner">
         {% include "common/components/messages/messages.html" %}
-        {% comment %} Off, the errors are already shown in the form. Turn it on if a page needs both.
-        {% if form.errors %}
-        <div class="alert alert-danger" role="alert">{% icon "error" %}<span>That did not work. Check the errors in the form.</span><button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button></div>
-        {% endif %}
-        {% endcomment %}
       </div>
       {% block page_title %}{% endblock %}
       {% block content %}{% endblock %}
