@@ -46,6 +46,7 @@ app/frontend/
       create/
       mine_list/
     official_list/
+      official_cards/
       official_create/
   organizations/
     admin_list/
@@ -209,7 +210,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 |---|---|---|---|---|---|
 | Repositories | `repositories/mine/` | `repositories:mine` `/repositories/` | part `mine_list/` | regular users, admins are redirected | REP-02 (S2) |
 | New repository | `repositories/mine/create/` | `repositories:create` `/repositories/new/` | - | regular users | REP-02 (S2) |
-| Official repositories | `repositories/official_list/` | `repositories:official_list` `/repositories/official/` | - | admins | REP-06 (S2) |
+| Official repositories | `repositories/official_list/` | `repositories:official_list` `/repositories/official/` | part `official_cards/` | admins | REP-06 (S2) |
 | New official repository | `repositories/official_list/official_create/` | `repositories:official_create` `/repositories/official/new/` | - | admins | REP-06 (S2) |
 | Repository | `repositories/detail/` | `repositories:detail` `/r/<str:owner>/<str:name>/`<br>`repositories:official_detail` `/_/<str:name>/` | part `detail_badges/` | by access level | REP-03 (S2) |
 | Tags | `repositories/detail/tags/` | `repositories:tags` `/r/<str:owner>/<str:name>/tags/`<br>`repositories:official_tags` `/_/<str:name>/tags/` | `tags.css`, part `tags_list/` | READ | REP-04 (S2) |

@@ -48,7 +48,20 @@ class RepositoryHomeView(RegularUserPageMixin, ListView):
         }
 
 
-class RepositoryCreateView(RegularUserRequiredMixin, FormView):
+class RepositoryCreateMixin:
+    """Creates the repository of a valid form. One without the field `owner` is official."""
+
+    def form_valid(self, form):
+        try:
+            repo = create_repository(creator=self.request.user, **({"owner": None} | form.cleaned_data))
+        except ValidationError as error:
+            form.add_error(None, error)
+            return self.form_invalid(form)
+        messages.success(self.request, f"Repository {repo} has been created.")
+        return redirect(repo)
+
+
+class RepositoryCreateView(RegularUserRequiredMixin, RepositoryCreateMixin, FormView):
     template_name = "repositories/mine/create/create.html"
     form_class = RepositoryCreateForm
 
@@ -57,15 +70,6 @@ class RepositoryCreateView(RegularUserRequiredMixin, FormView):
 
     def get_form_kwargs(self):
         return super().get_form_kwargs() | {"user": self.request.user}
-
-    def form_valid(self, form):
-        try:
-            repo = create_repository(creator=self.request.user, **form.cleaned_data)
-        except ValidationError as error:
-            form.add_error(None, error)
-            return self.form_invalid(form)
-        messages.success(self.request, f"Repository {repo} has been created.")
-        return redirect(repo)
 
 
 class RepositoryAccessMixin:

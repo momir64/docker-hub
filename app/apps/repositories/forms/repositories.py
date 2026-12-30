@@ -19,13 +19,18 @@ class RepositorySettingsForm(forms.Form):
     visibility = forms.ChoiceField(choices=Visibility.choices, initial=Visibility.PUBLIC, widget=forms.RadioSelect)
 
 
-class RepositoryCreateForm(RepositorySettingsForm):
+class OfficialCreateForm(RepositorySettingsForm):
     """The rules of a repository live in `services.create_repository`, the view adds its errors to this form."""
 
-    owner = forms.ChoiceField()
     name = forms.CharField(
         max_length=100, help_text="Lowercase letters and digits, optionally separated by a dot, underscore or hyphen."
     )
+
+
+class RepositoryCreateForm(OfficialCreateForm):
+    """An official repository has no owner, every other one belongs to the user or to an organization."""
+
+    owner = forms.ChoiceField()
     field_order = ["owner", "name", "description", "visibility"]
 
     def __init__(self, *args, user, **kwargs):
@@ -38,8 +43,17 @@ class RepositoryCreateForm(RepositorySettingsForm):
         return self.user if owner == OWNER_ME else Organization.objects.get(name=owner)
 
 
-class RepositoryFilterForm(forms.Form):
+class OfficialFilterForm(forms.Form):
     q = forms.CharField(label="Name", required=False)
+
+    @property
+    def filters(self):
+        """The filters that are set, an unknown value in the URL is ignored."""
+        self.is_valid()
+        return {name: value for name, value in self.cleaned_data.items() if value}
+
+
+class RepositoryFilterForm(OfficialFilterForm):
     owner = forms.ChoiceField(required=False)
     visibility = forms.ChoiceField(choices=[("", "All"), *Visibility.choices], required=False)
 
@@ -51,9 +65,3 @@ class RepositoryFilterForm(forms.Form):
     def clean_owner(self):
         owner = self.cleaned_data["owner"]
         return self.user.username if owner == OWNER_ME else owner
-
-    @property
-    def filters(self):
-        """The filters that are set, an unknown owner or visibility in the URL is ignored."""
-        self.is_valid()
-        return {name: value for name, value in self.cleaned_data.items() if value}
