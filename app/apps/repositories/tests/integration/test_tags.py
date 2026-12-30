@@ -51,7 +51,7 @@ class RepositoryTagsTests(RepositoryPageTestCase):
         for repo in (self.web, self.nginx):
             with self.subTest(repo=str(repo)):
                 response = self.client.get(f"{repo.get_absolute_url()}tags/")
-                self.assertContains(response, f"<h1>{repo}</h1>")
+                self.assertContains(response, f">{repo}</h1>")
                 self.assertEqual([tab["label"] for tab in response.context["tabs"] if tab["active"]], ["Tags"])
                 self.assertNotContains(response, "docker login")
 
@@ -87,7 +87,8 @@ class RepositoryTagsTests(RepositoryPageTestCase):
     def test_row_and_shell(self):
         TagFactory(repository=self.web, name="v1", digest=DIGEST, size_bytes=5 * 1024 * 1024, pushed_at=NOW)
         response = self.client.get("/r/alice/web/tags/")
-        for text in ("<h1>alice/web</h1>", "<td>v1</td>", f'title="{DIGEST}"', "5.0\xa0MB", "2026-12-27 10:30 UTC"):
+        name = '<span class="tag-name">v1</span>'
+        for text in (">alice/web</h1>", name, f'title="{DIGEST}"', "5.0\xa0MB", "2026-12-27 10:30 UTC"):
             with self.subTest(text=text):
                 self.assertContains(response, text)
         self.assertEqual([tab["label"] for tab in response.context["tabs"] if tab["active"]], ["Tags"])
@@ -225,9 +226,18 @@ class TagDeleteTests(RepositoryPageTestCase):
                 self.assertEqual(method("/r/alice/web/tags/other/delete/").status_code, 404)
 
     def test_confirmation_deletes_nothing(self):
-        self.assertContains(self.client.get(self.path), "Delete the tag <strong>latest</strong>")
+        self.assertContains(self.client.get(self.path), "Delete the tag latest of alice/web? This cannot be undone.")
         self.assertEqual(self.names(), ["latest", "v1", "v2"])
         self.assertEqual(self.registry.calls, [])
+
+    def test_opens_as_a_page_and_as_a_dialog(self):
+        self.assertContains(self.client.get("/r/alice/web/tags/"), "data-dialog", count=3)
+        page = self.client.get(self.path)
+        self.assertTemplateUsed(page, "common/layout/dialog_page.html")
+        dialog = self.client.get(self.path, headers={"X-Requested-With": "XMLHttpRequest"})
+        self.assertTemplateUsed(dialog, "common/layout/dialog_fragment.html")
+        self.assertNotContains(dialog, "<html")
+        self.assertContains(dialog, "Delete the tag latest of alice/web?")
 
     def test_post_deletes_only_the_chosen_tag(self):
         with self.assertLogs(services.logger, "INFO") as logs:

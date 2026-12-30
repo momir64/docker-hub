@@ -1,14 +1,11 @@
 {% extends "common/layout/base.html" %}
-{% load crispy_forms_filters %}
 {% block title %}New repository{% endblock %}
 {% block content %}
-<section class="page page-repositories-create">
-  <h1>New repository</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form|crispy }}
-    <button class="btn btn-primary" type="submit">Create</button>
-    <a class="btn btn-link" href="{% url 'repositories:mine' %}">Cancel</a>
-  </form>
+<section class="page page-repositories-create row justify-content-center">
+  <div class="col-12 col-md-10 col-lg-8">
+    {% include "common/components/page_title/page_title.html" with title="New repository" %}
+    {% url 'repositories:mine' as mine_url %}
+    {% include "common/components/card/card.html" with template="common/components/form/form.html" submit_label="Create" cancel_url=mine_url %}
+  </div>
 </section>
 {% endblock %}

@@ -10,7 +10,7 @@ Companion of [SPECIFICATION.md](SPECIFICATION.md) (section 9) and [STRUCTURE.md]
 - **One folder per page, dialog and component.** The folder holds `<name>.html` and, only when needed, `<name>.css` and `<name>.js` with the same name. The folder name is the URL name.
 - **Server-rendered Django templates, Bootstrap 5 and plain CSS and JavaScript.** No Node, no npm, no TypeScript, no Sass, no bundler, no build step. A build chain would add a Node stage to the Dockerfile and to CI for about ten small scripts. If the team wants them later, the layout stays and `.ts` or `.scss` files sit next to the `.html`.
 - **Every page works without JavaScript.** JavaScript only improves it (copy button, modal dialogs, the query builder, the sidebar drawer). HTMX is optional and, if used, vendored in `common/assets/vendor/htmx/`.
-- **`app/frontend/` is both the template directory and the static directory** (`TEMPLATES['DIRS']` and `STATICFILES_DIRS` point at it). A template name is the path under `frontend/` (`repositories/detail/detail.html`), the URL of a file is `/static/` plus the same path (`/static/repositories/detail/detail.css`). `collectstatic` leaves the `.html` files out. Apps have no `templates/` and no `static/` folders.
+- **`app/frontend/` is both the template directory and the static directory** (`TEMPLATES['DIRS']` and `STATICFILES_DIRS` point at it). A template name is the path under `frontend/` (`repositories/detail/detail.html`), the URL of a file is `/static/` plus the same path (`/static/repositories/detail/tags/tags.css`). `collectstatic` leaves the `.html` files out. Apps have no `templates/` and no `static/` folders.
 
 Why features and not roles: Explore, the repository pages and the style of every list are shared by anonymous visitors, users and admins, and a role folder would either duplicate them or push them into `common/`. The role decides what the sidebar shows and what a view allows, the access column of the page tables says who may open a page.
 
@@ -36,12 +36,15 @@ app/frontend/
     search/
   repositories/
     detail/
+      detail_badges/
       settings/
         delete/  (dialog)
       tags/
         tag_delete/  (dialog)
+        tags_list/
     mine/
       create/
+      mine_list/
     official_list/
       official_create/
   organizations/
@@ -142,7 +145,7 @@ Used through `{% include "common/components/<name>/<name>.html" with ... %}` wit
 | Component | Extra files | Purpose | Task |
 |---|---|---|---|
 | `sidebar` | `sidebar.css` | Left vertical navigation built from the role (FR-CORE-2), account block and logout at the bottom, drawer on narrow screens | UI-01 (S1) |
-| `messages` | - | Django messages as alerts | UI-01 (S1) |
+| `messages` | `messages.js` | Django messages as alerts, shown in the top right corner. The errors of a form are shown only in the form | UI-01 (S1) |
 | `page_title` | - | Heading of an object page: title, subtitle, actions | UI-01 (S1) |
 | `card` | - | Bordered content block | UI-01 (S1) |
 | `form` | - | Crispy form with submit and cancel | UI-01 (S1) |
@@ -205,12 +208,12 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 
 | Page | Folder | URL name and path | Extra files | Access | Task |
 |---|---|---|---|---|---|
-| Repositories | `repositories/mine/` | `repositories:mine` `/repositories/` | - | regular users, admins are redirected | REP-02 (S2) |
+| Repositories | `repositories/mine/` | `repositories:mine` `/repositories/` | part `mine_list/` | regular users, admins are redirected | REP-02 (S2) |
 | New repository | `repositories/mine/create/` | `repositories:create` `/repositories/new/` | - | regular users | REP-02 (S2) |
 | Official repositories | `repositories/official_list/` | `repositories:official_list` `/repositories/official/` | - | admins | REP-06 (S2) |
 | New official repository | `repositories/official_list/official_create/` | `repositories:official_create` `/repositories/official/new/` | - | admins | REP-06 (S2) |
-| Repository | `repositories/detail/` | `repositories:detail` `/r/<str:owner>/<str:name>/`<br>`repositories:official_detail` `/_/<str:name>/` | `detail.css` | by access level | REP-03 (S2) |
-| Tags | `repositories/detail/tags/` | `repositories:tags` `/r/<str:owner>/<str:name>/tags/`<br>`repositories:official_tags` `/_/<str:name>/tags/` | - | READ | REP-04 (S2) |
+| Repository | `repositories/detail/` | `repositories:detail` `/r/<str:owner>/<str:name>/`<br>`repositories:official_detail` `/_/<str:name>/` | part `detail_badges/` | by access level | REP-03 (S2) |
+| Tags | `repositories/detail/tags/` | `repositories:tags` `/r/<str:owner>/<str:name>/tags/`<br>`repositories:official_tags` `/_/<str:name>/tags/` | `tags.css`, part `tags_list/` | READ | REP-04 (S2) |
 | Repository settings | `repositories/detail/settings/` | `repositories:settings` `/r/<str:owner>/<str:name>/settings/`<br>`repositories:official_settings` `/_/<str:name>/settings/` | - | ADMIN | REP-03 (S2) |
 
 ### organizations
@@ -240,7 +243,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 
 | Dialog | Folder (inside the page that opens it) | URL name and path | Access | Asks | Task |
 |---|---|---|---|---|---|
-| Delete tag | `repositories/detail/tags/tag_delete/` | `repositories:tag_delete` `/r/<str:owner>/<str:name>/tags/<str:tag>/delete/`<br>`repositories:official_tag_delete` `/_/<str:name>/tags/<str:tag>/delete/` | WRITE | names the other tags that share the digest, plain confirmation | REP-04 (S2) |
+| Delete tag | `repositories/detail/tags/tag_delete/` | `repositories:tag_delete` `/r/<str:owner>/<str:name>/tags/<str:tag>/delete/`<br>`repositories:official_tag_delete` `/_/<str:name>/tags/<str:tag>/delete/` | WRITE | plain confirmation | REP-04 (S2) |
 | Delete repository | `repositories/detail/settings/delete/` | `repositories:delete` `/r/<str:owner>/<str:name>/delete/`<br>`repositories:official_delete` `/_/<str:name>/delete/` | ADMIN | typed repository name | REP-05 (S2) |
 | Deactivate organization | `organizations/detail/settings/deactivate/` | `organizations:deactivate` `/orgs/<str:namespace>/deactivate/` | owner | typed namespace | ORG-05 (S1) |
 | Delete team | `organizations/detail/teams/team_detail/team_delete/` | `organizations:team_delete` `/orgs/<str:namespace>/teams/<int:team_id>/delete/` | owner | plain confirmation, states how many members and grants go with it | ORG-03 (S1) |

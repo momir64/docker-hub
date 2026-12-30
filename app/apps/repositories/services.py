@@ -6,7 +6,7 @@ from django.db import IntegrityError, transaction
 from apps.accounts.models import Role, User
 from apps.core.namespaces import RESERVED_NAMES, is_name_taken
 from apps.registry.client import get_registry_client
-from apps.registry.exceptions import RegistryError
+from apps.registry.exceptions import RegistryError, RegistryNotFound
 from apps.repositories.models import Repository
 
 logger = logging.getLogger(__name__)
@@ -48,6 +48,22 @@ def update_repository(repo, *, description, visibility):
     return repo
 
 
+def delete_repository(repo):
+    """Delete every image of the repository from the registry, then the row with its tags, stars and team permissions.
+
+    The registry goes first: when it fails, its `RegistryError` is raised and no row is changed. Manifests that were
+    deleted before the failure stay deleted. This is intended, the next attempt continues with the ones that are left.
+    """
+    path = repo.registry_path
+    try:
+        manifests = _delete_images(path)
+    except RegistryError:
+        logger.exception("Repository deletion failed", extra={"repo": path})
+        raise
+    repo.delete()
+    logger.info("Repository deleted", extra={"repo": path, "manifests": manifests})
+
+
 def delete_tag(tag):
     """Delete only this tag, other tags of the same image stay.
 
@@ -64,6 +80,21 @@ def delete_tag(tag):
         tag.delete()
         repo.save(update_fields=["updated_at"])
     logger.info("Tag deleted", extra=extra)
+
+
+def _delete_images(path):
+    """Return the number of deleted manifests. The registry is asked for the tags, the database may be behind it."""
+    client = get_registry_client()
+    digests = set()
+    for tag in client.list_tags(path):
+        try:
+            digests.add(client.get_tag_info(path, tag).digest)
+        except RegistryNotFound:
+            # Somebody deleted the tag after it was listed.
+            continue
+    for digest in sorted(digests):
+        client.delete_manifest(path, digest)
+    return len(digests)
 
 
 def _require_may_create_for(owner, creator):

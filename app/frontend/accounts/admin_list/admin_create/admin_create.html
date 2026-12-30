@@ -3,6 +3,8 @@
 {% block content %}
 <section class="page page-accounts-admin-create">
   <h1>New administrator</h1>
-  <p class="placeholder">Hello world: the new administrator page (<code>accounts:admin_create</code>), template <code>accounts/admin_list/admin_create/admin_create.html</code>.</p>
+  <p>Give the initial password to the new administrator yourself, it is not shown again. They must change it at the first login.</p>
+  {% url 'accounts:admin_list' as list_url %}
+  {% include "common/components/form/form.html" with submit_label="Create" cancel_url=list_url %}
 </section>
 {% endblock %}

@@ -2,15 +2,5 @@
 {% block dialog_title %}Delete tag{% endblock %}
 {% block dialog_heading %}Delete tag{% endblock %}
 {% block dialog_body %}
-<div class="dialog-repositories-tag-delete">
-  {% if registry_failed %}
-  <div class="alert alert-danger" role="alert">The registry is not available right now, so nothing was deleted. Try again in a few minutes.</div>
-  {% endif %}
-  <p>Delete the tag <strong>{{ tag.name }}</strong> of <strong>{{ repo }}</strong>? This cannot be undone.</p>
-  <form method="post">
-    {% csrf_token %}
-    <button class="btn btn-outline-danger" type="submit">Delete</button>
-    <a class="btn btn-link" href="{{ tags_url }}">Cancel</a>
-  </form>
-</div>
+{% include "common/components/confirm_delete/confirm_delete.html" with text=warning cancel_url=tags_url %}
 {% endblock %}

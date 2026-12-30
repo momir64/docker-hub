@@ -1,57 +1,9 @@
 {% extends "repositories/detail/detail.html" %}
-{% load crispy_forms_filters static %}
+{% load static %}
 {% block title %}Tags of {{ repo }}{% endblock %}
 {% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'repositories/detail/tags/tags.css' %}">{% endblock %}
 {% block repository_tab %}
 <section class="page page-repositories-tags">
-  <h2>Tags</h2>
-  <form class="mb-4" method="get">
-    {{ filter_form|crispy }}
-    <button class="btn btn-secondary" type="submit">Apply</button>
-    {% if is_filtered %}<a class="btn btn-link" href="{{ tags_url }}">Clear</a>{% endif %}
-  </form>
-  {% if rows %}
-  <div class="card">
-    <table class="table table-hover align-middle mb-0">
-      <thead>
-        <tr>
-          <th scope="col">Tag</th>
-          <th scope="col">Digest</th>
-          <th scope="col">Size</th>
-          <th scope="col">Pushed</th>
-          {% if can_delete %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for tag, delete_url in rows %}
-        <tr>
-          <td>{{ tag.name }}</td>
-          <td><code class="digest" title="{{ tag.digest }}">{{ tag.digest }}</code></td>
-          <td>{{ tag.size_bytes|filesizeformat }}</td>
-          <td>{{ tag.pushed_at|date:"Y-m-d H:i" }} UTC</td>
-          {% if can_delete %}<td><a class="btn btn-outline-danger btn-sm" href="{{ delete_url }}" aria-label="Delete tag {{ tag.name }}">Delete</a></td>{% endif %}
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% if is_paginated %}
-  <nav class="mt-3" aria-label="Pages">
-    <ul class="pagination">
-      {% if page_obj.has_previous %}
-      <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Previous</a></li>
-      {% endif %}
-      <li class="page-item active" aria-current="page"><span class="page-link">{{ page_obj.number }} of {{ paginator.num_pages }}</span></li>
-      {% if page_obj.has_next %}
-      <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Next</a></li>
-      {% endif %}
-    </ul>
-  </nav>
-  {% endif %}
-  {% elif is_filtered %}
-  <p>No tags match the filter.</p>
-  {% else %}
-  <p>No tags yet, push an image</p>
-  {% endif %}
+  {% include "common/components/table_toolbar/table_toolbar.html" with template="repositories/detail/tags/tags_list/tags_list.html" clear_url=tags_url %}
 </section>
 {% endblock %}

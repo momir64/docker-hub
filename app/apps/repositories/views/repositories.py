@@ -6,8 +6,8 @@ from django.urls import reverse
 from django.views.generic import FormView, ListView, TemplateView
 
 from apps.accounts.permissions import RegularUserPageMixin, RegularUserRequiredMixin
-from apps.core.badges import badges_for
-from apps.core.placeholders import PlaceholderView
+from apps.core.dialogs import DialogMixin, confirm_name_error
+from apps.registry.exceptions import RegistryError
 from apps.repositories.access import AccessLevel, require_access, visible_to
 from apps.repositories.commands import docker_commands
 from apps.repositories.forms.repositories import (
@@ -17,7 +17,7 @@ from apps.repositories.forms.repositories import (
     RepositorySettingsForm,
 )
 from apps.repositories.lookups import get_repository
-from apps.repositories.services import create_repository, update_repository
+from apps.repositories.services import create_repository, delete_repository, update_repository
 
 # URL name, label and the access that shows the tab.
 TABS = (
@@ -39,12 +39,13 @@ class RepositoryHomeView(RegularUserPageMixin, ListView):
         self.filter_form = RepositoryFilterForm(self.request.GET, user=user)
         self.filters = self.filter_form.filters
         repos = visible_to(user).belonging_to(user).filtered(**self.filters)
-        return repos.select_related("owner_user", "owner_org").order_by("-updated_at", "-pk")
+        return repos.select_related("owner_user", "owner_org").with_star_count().order_by("-updated_at", "-pk")
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        rows = [(repo, badges_for(repo)) for repo in context["page_obj"]]
-        return context | {"rows": rows, "filter_form": self.filter_form, "is_filtered": bool(self.filters)}
+        return super().get_context_data(**kwargs) | {
+            "filter_form": self.filter_form,
+            "is_filtered": bool(self.filters),
+        }
 
 
 class RepositoryCreateView(RegularUserRequiredMixin, FormView):
@@ -105,7 +106,7 @@ class RepositoryPageMixin(RepositoryAccessMixin):
             for name, label, level in TABS
             if self.access >= level
         ]
-        return super().get_context_data(**kwargs) | {"badges": badges_for(self.repo), "tabs": tabs}
+        return super().get_context_data(**kwargs) | {"tabs": tabs}
 
 
 class RepositoryDetailView(RepositoryPageMixin, TemplateView):
@@ -141,13 +142,34 @@ class RepositorySettingsView(LoginRequiredMixin, RepositoryPageMixin, FormView):
     tab = "settings"
 
     def get_initial(self):
-        return {"description": self.repo.description, "visibility": self.repo.visibility}
+        return {"name": self.repo.name, "description": self.repo.description, "visibility": self.repo.visibility}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs) | {"delete_url": self.page_url("delete")}
 
     def form_valid(self, form):
-        update_repository(self.repo, **form.cleaned_data)
+        data = form.cleaned_data
+        update_repository(self.repo, description=data["description"], visibility=data["visibility"])
         messages.success(self.request, f"Repository {self.repo} has been updated.")
         return redirect(self.repo)
 
 
-class RepositoryDeleteView(PlaceholderView):
+class RepositoryDeleteView(DialogMixin, LoginRequiredMixin, RepositoryAccessMixin, TemplateView):
     template_name = "repositories/detail/settings/delete/delete.html"
+    required_access = AccessLevel.ADMIN
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs) | {
+            "warning": f"Delete {self.repo} with all its images, tags and stars? This cannot be undone.",
+            "settings_url": self.page_url("settings"),
+        }
+
+    def post(self, request, *args, **kwargs):
+        if error := confirm_name_error(request, self.repo.name):
+            return self.render_to_response(self.get_context_data(error=error))
+        try:
+            delete_repository(self.repo)
+        except RegistryError:
+            return self.render_to_response(self.get_context_data(registry_failed=True), status=503)
+        messages.success(request, f"Repository {self.repo} has been deleted.")
+        return redirect("repositories:official_list" if self.repo.is_official else "repositories:mine")

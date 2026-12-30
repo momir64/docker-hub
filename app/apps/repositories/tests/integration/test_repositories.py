@@ -7,10 +7,17 @@ from django.utils import timezone
 
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory
+from apps.registry.client import get_registry_client, reset_registry_client
+from apps.registry.exceptions import RegistryError
 from apps.repositories import access, services
 from apps.repositories.enums import AccessLevel, Visibility
-from apps.repositories.models import Repository
-from apps.repositories.tests.factories import RepositoryFactory, StarFactory, TeamRepositoryPermissionFactory
+from apps.repositories.models import Repository, Star, Tag
+from apps.repositories.tests.factories import (
+    RepositoryFactory,
+    StarFactory,
+    TagFactory,
+    TeamRepositoryPermissionFactory,
+)
 
 MINE = reverse("repositories:mine")
 CREATE = reverse("repositories:create")
@@ -137,7 +144,7 @@ class RepositoryHomeTests(RepositoryTestCase):
             with self.subTest(query=query):
                 self.assertCountEqual(self.listed(query), expected)
 
-    def test_row_shows_owner_visibility_badge_and_last_update(self):
+    def test_card_shows_visibility_badge_stars_and_last_update(self):
         self.acme.verified_publisher = True
         self.acme.save()
         moment = datetime(2026, 12, 27, 10, 30, tzinfo=UTC)
@@ -145,7 +152,7 @@ class RepositoryHomeTests(RepositoryTestCase):
             repo = self.add("api", self.acme, description="<b>Api</b>")
         response = self.client.get(MINE)
         self.assertContains(response, f'<a href="{repo.get_absolute_url()}">acme/api</a>', html=True)
-        for text in ("<td>acme</td>", "<td>Public</td>", "Verified Publisher", "2026-12-27 10:30 UTC", "&lt;b&gt;Api"):
+        for text in ("</span> Public</span>", "0 stars", "Verified Publisher", "2026-12-27 10:30 UTC", "&lt;b&gt;Api"):
             with self.subTest(text=text):
                 self.assertContains(response, text)
 
@@ -257,18 +264,18 @@ class RepositoryDetailTests(RepositoryPageTestCase):
         StarFactory(repository=self.web)
         response = self.client.get(self.web.get_absolute_url())
         for text in (
-            "<h1>alice/web</h1>",
+            ">alice/web</h1>",
             "Sponsored OSS",
             "Public",
             "&lt;b&gt;Site&lt;/b&gt;",
-            "<dd>alice</dd>",
-            "<dd>1</dd>",
+            '<dd class="mb-0">alice</dd>',
+            '<dd class="mb-0">1</dd>',
             "2026-12-27 10:30 UTC",
             "No tags yet, push an image",
-            "docker login localhost:8080<",
-            "docker tag local-image localhost:8080/alice/web:latest<",
-            "docker push localhost:8080/alice/web:latest<",
-            "docker pull localhost:8080/alice/web:latest<",
+            'value="docker login localhost:8080"',
+            'value="docker tag local-image localhost:8080/alice/web:latest"',
+            'value="docker push localhost:8080/alice/web:latest"',
+            'value="docker pull localhost:8080/alice/web:latest"',
         ):
             with self.subTest(text=text):
                 self.assertContains(response, text)
@@ -279,7 +286,7 @@ class RepositoryDetailTests(RepositoryPageTestCase):
             with self.subTest(user=str(user)):
                 self.sign_in(user)
                 response = self.client.get(self.api.get_absolute_url())
-                self.assertContains(response, link if linked else "<dd>acme</dd>")
+                self.assertContains(response, link if linked else '<dd class="mb-0">acme</dd>')
                 self.assertEqual(link in response.content.decode(), linked)
 
     def test_tabs_follow_the_access(self):
@@ -355,10 +362,13 @@ class RepositorySettingsTests(RepositoryPageTestCase):
 
     def test_page_shows_the_current_values_inside_the_shell(self):
         response = self.client.get(self.path)
-        self.assertEqual(response.context["form"].initial, {"description": "<b>Site</b>", "visibility": "PUBLIC"})
-        self.assertContains(response, "<h1>alice/web</h1>")
+        self.assertEqual(
+            response.context["form"].initial, {"name": "web", "description": "<b>Site</b>", "visibility": "PUBLIC"}
+        )
+        self.assertContains(response, ">alice/web</h1>")
         self.assertContains(response, "The name cannot be changed.")
         self.assertContains(response, "Danger zone")
+        self.assertContains(response, 'href="/r/alice/web/delete/"')
         self.assertNotContains(response, "docker login")
 
     def test_invalid_input_shows_the_errors(self):
@@ -369,3 +379,110 @@ class RepositorySettingsTests(RepositoryPageTestCase):
                 self.assertEqual(list(response.context["form"].errors), list(overrides))
         self.web.refresh_from_db()
         self.assertEqual(self.web.description, "<b>Site</b>")
+
+
+class RepositoryDeleteTests(RepositoryPageTestCase):
+    path = "/r/alice/web/delete/"
+
+    def setUp(self):
+        super().setUp()
+        reset_registry_client()
+        self.addCleanup(reset_registry_client)
+        self.registry = get_registry_client()
+        self.registry.push("alice/web", "v1")
+        TagFactory(repository=self.web, name="v1")
+        StarFactory(repository=self.web, user=self.bobby)
+
+    def assert_kept(self):
+        self.assertTrue(Repository.objects.filter(pk=self.web.pk).exists())
+        self.assertEqual((self.web.tags.count(), self.web.stars.count()), (1, 1))
+        self.assertEqual(self.registry.repositories["alice/web"].keys(), {"v1"})
+
+    def test_access_matrix(self):
+        self.assert_statuses(
+            "delete/",
+            (
+                ("owner", self.alice, self.web, 200),
+                ("other user", self.bobby, self.web, 403),
+                ("other user", self.bobby, self.secret, 404),
+                ("member without a grant", self.alice, self.hidden, 404),
+                ("team READ", self.reader, self.hidden, 403),
+                ("team WRITE", self.writer, self.hidden, 403),
+                ("team ADMIN", self.manager, self.hidden, 200),
+                ("organization owner", self.acme.owner, self.hidden, 200),
+                ("regular user", self.alice, self.nginx, 403),
+                *(("admin", admin, self.nginx, 200) for admin in self.admins),
+                *(("admin", admin, self.web, 403) for admin in self.admins),
+            ),
+        )
+
+    def test_anonymous_is_sent_to_login_whether_or_not_the_repository_exists(self):
+        self.client.logout()
+        for path in (self.path, "/r/alice/secret/delete/", "/r/alice/nothing/delete/"):
+            for method in (self.client.get, self.client.post):
+                with self.subTest(path=path, method=method.__name__):
+                    self.assertRedirects(method(path), f"{LOGIN}?next={path}", fetch_redirect_response=False)
+        self.assert_kept()
+
+    def test_forbidden_post_changes_nothing(self):
+        self.sign_in(self.writer)
+        self.assertEqual(self.client.post("/r/acme/hidden/delete/", {"confirm_name": "hidden"}).status_code, 403)
+        self.assertTrue(Repository.objects.filter(pk=self.hidden.pk).exists())
+        self.assertEqual(self.registry.calls, [])
+
+    def test_confirmation_page_deletes_nothing(self):
+        response = self.client.get(self.path)
+        self.assertContains(response, 'data-confirm-name="web"')
+        self.assertContains(response, 'href="/r/alice/web/settings/"')
+        self.assert_kept()
+
+    def test_opens_as_a_page_and_as_a_dialog(self):
+        settings = self.client.get("/r/alice/web/settings/")
+        self.assertContains(settings, f'href="{self.path}" data-dialog>')
+        self.assertTemplateUsed(self.client.get(self.path), "common/layout/dialog_page.html")
+        dialog = self.client.get(self.path, headers={"X-Requested-With": "XMLHttpRequest"})
+        self.assertTemplateUsed(dialog, "common/layout/dialog_fragment.html")
+        self.assertNotContains(dialog, "<html")
+        self.assertContains(dialog, 'data-confirm-name="web"')
+
+    def test_wrong_name_is_rejected(self):
+        for name in ("", "Web", "alice/web", "secret"):
+            with self.subTest(name=name):
+                response = self.client.post(self.path, {"confirm_name": name})
+                self.assertContains(response, "The name does not match.")
+        self.assertEqual(self.registry.calls, [])
+        self.assert_kept()
+
+    def test_typed_name_deletes_the_repository_with_everything(self):
+        with self.assertLogs(services.logger, "INFO") as logs:
+            response = self.client.post(self.path, {"confirm_name": "web"})
+        self.assertRedirects(response, MINE, fetch_redirect_response=False)
+        self.assertFalse(Repository.objects.filter(pk=self.web.pk).exists())
+        self.assertFalse(Tag.objects.exists() or Star.objects.exists())
+        self.assertEqual(self.registry.list_tags("alice/web"), [])
+        record = logs.records[0]
+        self.assertEqual((record.getMessage(), record.repo, record.manifests), ("Repository deleted", "alice/web", 1))
+        self.assertContains(self.client.get(MINE), "Repository alice/web has been deleted.")
+        self.assertEqual(self.client.get("/r/alice/web/").status_code, 404)
+
+    def test_official_repository_returns_to_the_official_list(self):
+        self.sign_in(self.admins[0])
+        response = self.client.post("/_/nginx/delete/", {"confirm_name": "nginx"})
+        self.assertRedirects(response, reverse("repositories:official_list"), fetch_redirect_response=False)
+        self.assertFalse(Repository.objects.filter(pk=self.nginx.pk).exists())
+
+    def test_registry_down_shows_the_error_and_keeps_everything(self):
+        self.registry.simulate_down()
+        with self.assertLogs(services.logger, "ERROR"):
+            response = self.client.post(self.path, {"confirm_name": "web"})
+        self.assertContains(response, "The registry is not available right now", status_code=503)
+        self.assert_kept()
+
+    def test_refused_request_shows_the_error_and_keeps_everything(self):
+        with (
+            patch.object(self.registry, "delete_manifest", side_effect=RegistryError("refused")),
+            self.assertLogs(services.logger, "ERROR"),
+        ):
+            response = self.client.post(self.path, {"confirm_name": "web"})
+        self.assertContains(response, "The registry is not available right now", status_code=503)
+        self.assert_kept()

@@ -1,5 +1,0 @@
-/* One click selects the whole command, Safari needs the prefix. */
-.page-repositories-detail .command {
-  -webkit-user-select: all;
-  user-select: all;
-}
