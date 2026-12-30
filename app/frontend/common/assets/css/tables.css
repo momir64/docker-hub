@@ -9,6 +9,14 @@
   color: var(--uks-muted);
 }
 
+/* A long tag name wraps onto more lines, so it does not make the table too wide. */
+.tag-name {
+  display: inline-block;
+  width: max-content;
+  max-width: 20ch;
+  overflow-wrap: anywhere;
+}
+
 /* List with the search above it and the filters on the right, from the component table_toolbar.
    The form takes no part in the layout, so the list stays outside of it and can have forms of its own. */
 .list-layout {
@@ -25,7 +33,7 @@
   min-width: 0;
 }
 
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
   .list-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

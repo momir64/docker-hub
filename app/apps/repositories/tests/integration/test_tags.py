@@ -87,7 +87,8 @@ class RepositoryTagsTests(RepositoryPageTestCase):
     def test_row_and_shell(self):
         TagFactory(repository=self.web, name="v1", digest=DIGEST, size_bytes=5 * 1024 * 1024, pushed_at=NOW)
         response = self.client.get("/r/alice/web/tags/")
-        for text in (">alice/web</h1>", "<td>v1</td>", f'title="{DIGEST}"', "5.0\xa0MB", "2026-12-27 10:30 UTC"):
+        name = '<span class="tag-name">v1</span>'
+        for text in (">alice/web</h1>", name, f'title="{DIGEST}"', "5.0\xa0MB", "2026-12-27 10:30 UTC"):
             with self.subTest(text=text):
                 self.assertContains(response, text)
         self.assertEqual([tab["label"] for tab in response.context["tabs"] if tab["active"]], ["Tags"])
