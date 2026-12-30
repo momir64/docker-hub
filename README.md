@@ -32,6 +32,7 @@ This runs the application with PostgreSQL, Redis and nginx, migrates the databas
 To run the released image instead of building it, pull it first:
 
 ```
+git checkout main
 cp .env.example .env
 docker compose pull
 docker compose up --no-build
