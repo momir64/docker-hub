@@ -76,6 +76,10 @@ class PageTitleAndCardTests(SimpleTestCase):
         self.assertIn("Web server", html)
         self.assertIn("500 Server error", html)
 
+    def test_page_title_shows_the_template_beside_it(self):
+        html = component("page_title", title="alice/web", beside="common/components/badge/badge.html", kind="private")
+        self.assertIn("badge-visibility", html)
+
     def test_card_shows_the_given_template(self):
         html = component("card", title="Tags", template="common/components/badge/badge.html", kind="private")
         self.assertIn("Tags</h2>", html)

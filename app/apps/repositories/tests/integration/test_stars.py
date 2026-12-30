@@ -36,7 +36,8 @@ class RepositoryStarTests(TestCase):
                         response = self.client.post(star_url(repo), follow=True)
                     self.assertRedirects(response, repo.get_absolute_url())
                     self.assertContains(response, f"Repository {repo} has been {message}.")
-                    self.assertContains(response, f'<dd class="mb-0">{count}</dd>', html=True)
+                    self.assertEqual(response.context["star_count"], count)
+                    self.assertContains(response, "Unstar, 1 star" if count else "Star, 0 stars")
                     self.assertEqual(repo.stars.filter(user=self.alice).count(), count)
                     self.assertEqual(logs.records[0].getMessage(), f"Repository {message}")
 
@@ -45,6 +46,33 @@ class RepositoryStarTests(TestCase):
         kept = StarFactory(repository=self.web)
         self.client.post(star_url(self.web))
         self.assertEqual(list(Star.objects.all()), [kept])
+
+    def test_button_is_shown_only_to_those_who_may_use_it(self):
+        cases = (
+            ("other user", self.alice, self.web, True),
+            ("official repository", self.alice, self.nginx, True),
+            ("owner", self.bobby, self.web, False),
+            ("organization member", self.alice, self.api, False),
+            ("admin", UserFactory(admin=True), self.nginx, False),
+            ("anonymous", None, self.web, False),
+        )
+        for label, user, repo, shown in cases:
+            with self.subTest(label):
+                self.client.logout()
+                if user:
+                    self.client.force_login(user)
+                response = self.client.get(repo.get_absolute_url())
+                self.assertContains(response, f'action="{star_url(repo)}"', count=int(shown))
+                self.assertContains(response, '<span class="visually-hidden"> stars</span>', count=int(not shown))
+
+    def test_star_is_only_on_the_overview(self):
+        for page in ("tags/", "settings/"):
+            with self.subTest(page=page):
+                self.client.force_login(self.bobby)
+                response = self.client.get(f"{self.web.get_absolute_url()}{page}")
+                self.assertContains(response, "bobby/web</h1>")
+                self.assertNotContains(response, 'visually-hidden"> star')
+                self.assertNotContains(response, "btn-star")
 
     def test_own_and_organization_repositories_are_forbidden(self):
         for user, repo in ((self.bobby, self.web), (self.bobby, self.secret), (self.alice, self.api)):

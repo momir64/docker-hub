@@ -1,0 +1,7 @@
+<h2 class="h5 mt-5 mb-3">Starred repositories</h2>
+{% for repo in page_obj %}
+{% include "common/components/repo_card/repo_card.html" %}
+{% empty %}
+{% include "common/components/empty_state/empty_state.html" with icon="star" title="You have no starred repositories yet." text="Open a public repository and star it to find it here." %}
+{% endfor %}
+{% include "common/components/pagination/pagination.html" %}

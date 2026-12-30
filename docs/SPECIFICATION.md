@@ -151,6 +151,9 @@ create_repository(*, owner, name, description, visibility, creator) -> Repositor
 update_repository(repo, *, description, visibility) -> Repository
 delete_repository(repo) -> None              # registry first, then DB. Raises RegistryError
 delete_tag(tag) -> None
+can_star(user, repo) -> bool                 # user may be anonymous
+toggle_star(user, repo) -> bool              # True when starred now. Raises PermissionDenied
+remove_organization_stars(user, organization) -> None   # called when the user joins the organization (ORG-02)
 
 # app/apps/registry/client.py
 class RegistryClient(ABC): list_tags(path) -> list[str], get_tag_info(path, tag) -> TagInfo(digest, size_bytes, media_type),
@@ -305,7 +308,7 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 ### FR-REPO - Repositories
 - FR-REPO-1 "Repositories" home lists repositories owned by the user and those of organizations the user belongs to that the user may see (public ones, private ones with access). Filter by name text, owner (me / each org) and visibility. Sorted by last update, 12 per page, links to details. Admins who open this page are redirected to Official repositories.
 - FR-REPO-2 Create: name, description (optional), visibility (default public), owner = self or one of the user's organizations. Admins get 403. In an organization the creator gets ADMIN on the new repository (A7). The registry needs no action, the repository is created there on first push.
-- FR-REPO-3 Detail page (public repos visible to all): description, owner (plain text, a link to the organization page for its members only), badges, star count (0 until the bonus is built), 5 newest tags with link to all, last updated, copyable commands (`docker login`, `docker tag`, `docker push`, `docker pull`). Management links depend on access level.
+- FR-REPO-3 Detail page (public repos visible to all): description, owner (plain text, a link to the organization page for its members only), badges, star count with a button to star or unstar (FR-STAR-1), 5 newest tags with link to all, last updated, copyable commands (`docker login`, `docker tag`, `docker push`, `docker pull`). Management links depend on access level.
 - FR-REPO-4 Settings (ADMIN access): change description and visibility. Name is immutable.
 - FR-REPO-5 Tags page: all tags (name, digest, size, pushed at), sort by newest / oldest / name / size, filter by name text, 25 per page.
 - FR-REPO-6 Delete tag (WRITE or above): a confirmation page, then only the chosen tag is removed, other tags of the same image stay. The tag is deleted in the registry first, then its row. The image is deleted too when no other tag uses it.
@@ -329,9 +332,9 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 - FR-OFF-3 Admin list at `/repositories/official/`. Public official repositories show the "Docker Official Image" badge, appear in Explore and can be filtered.
 
 ### FR-STAR - Bonus
-- FR-STAR-1 A regular user stars or unstars (POST toggle) a public repository that is not theirs and does not belong to one of their organizations.
+- FR-STAR-1 A regular user stars or unstars (POST toggle) a public repository that is not theirs and does not belong to one of their organizations. The rules apply to a new star, an existing one can always be removed. Joining an organization removes the stars the user gave to its repositories.
 - FR-STAR-2 Star count is shown on repository detail and Explore cards (count of distinct users).
-- FR-STAR-3 The profile lists starred repositories the user can still see (a repository turned private disappears from the list).
+- FR-STAR-3 The profile lists starred repositories the user can still see (a repository turned private disappears from the list), last updated first, 12 per page.
 
 ### FR-REG - Registry integration (details in section 6)
 - FR-REG-1 Distribution registry reachable through nginx at `/v2/`, token auth, delete enabled, notifications configured.

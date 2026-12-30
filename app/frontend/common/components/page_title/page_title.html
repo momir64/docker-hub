@@ -1,11 +1,15 @@
 {% comment %}
 title: heading of the page
+beside: optional path of a template shown right after the title
 subtitle: optional line under it
 actions: optional path of a template with the buttons on the right
 {% endcomment %}
 <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
   <div class="text-break">
-    <h1 class="h2 mb-1">{{ title }}</h1>
+    <div class="d-flex flex-wrap align-items-center column-gap-2 mb-1">
+      <h1 class="h2 mb-0">{{ title }}</h1>
+      {% if beside %}{% include beside %}{% endif %}
+    </div>
     {% if subtitle %}<p class="text-body-secondary mb-0">{{ subtitle }}</p>{% endif %}
   </div>
   {% if actions %}<div class="d-flex flex-wrap gap-2">{% include actions %}</div>{% endif %}

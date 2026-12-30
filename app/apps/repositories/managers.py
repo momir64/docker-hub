@@ -47,6 +47,10 @@ class RepositoryQuerySet(models.QuerySet):
     def with_badge(self, *badges):
         return self.filter(reduce(or_, (BADGE_CONDITIONS[badge] for badge in badges), Q()))
 
+    def starred_by(self, user):
+        # A subquery instead of a join, so with_star_count still counts the stars of everybody.
+        return self.filter(pk__in=user.stars.values("repository"))
+
     def with_star_count(self):
         return self.annotate(star_count=Count("stars", distinct=True))
 
