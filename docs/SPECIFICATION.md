@@ -565,7 +565,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 | `cd.yml` | push to `main`, tags `v*.*.*` | calls `ci.yml`, then `publish`: log in to Docker Hub, push `<user>/<APP_NAME>` tagged `latest` (from `main`), `sha-<short>`, and `X.Y.Z` on version tags. Tag commit must be on `main` |
 
 - Python steps run with `working-directory: app`, the image is built with the context `./app`.
-- Repository settings: variable `DOCKERHUB_USERNAME`, secret `DOCKERHUB_TOKEN`. Required status checks on `develop`: `lint`, `test`, `docker-build`, `branch-name`. Same for `main`.
+- Repository settings: variable `DOCKERHUB_USERNAME`, secret `DOCKERHUB_TOKEN`. Required status checks on `develop`: `lint`, `test`, `docker-build`, `branch-name`, `stack`. Same for `main`. Dependabot alerts are on, automatic security updates stay off.
 - Tests need no containers (SQLite and fakes), as the course material allows.
 
 ---

@@ -29,6 +29,15 @@ docker compose up --build
 
 This runs the application with PostgreSQL, Redis and nginx, migrates the database and creates the super admin. The application is available at http://localhost:8080. Only this computer can reach it, to open it to the network set `HTTP_BIND=0.0.0.0` in `.env`. On Linux, if `id -u` is not 1000, run `sudo chown 1000 secrets` first, so the container can write there.
 
+To run the released image instead of building it, pull it first. While the Docker Hub repository is private, this needs a login:
+
+```
+cp .env.example .env
+docker login
+docker compose pull
+docker compose up --no-build
+```
+
 ## Super admin
 
 With `docker compose up` the only super admin is created on start. For a local run, create it after the migrations from the `app` directory:
@@ -74,3 +83,44 @@ ruff check .
 ## Contributing
 
 Branch from `develop` (for example `feature/acc-01-super-admin-setup`) and open a pull request back into it. Branch names start with `feature/`, `bugfix/`, `hotfix/` or `release/` followed by lowercase letters and digits, optionally separated by `-`, `.` or `_`. CI rejects other names. One review is required. `main` holds releases only. Commit messages follow `type: subject`, for example `fix: handle empty tag list`.
+
+## Releasing
+
+A push to `main` or of a `vX.Y.Z` tag runs the checks and then publishes the image to Docker Hub as `<user>/dockerhub`. A push to `main` tags it `latest` and `sha-<short>`, a version tag tags it `X.Y.Z` and `sha-<short>`. A tag on a commit that is not on `main` publishes nothing.
+
+### Setup, once
+
+1. In Docker Home, open Account settings from your avatar, then Personal access tokens, and generate a token with the Repo Read & Write permission.
+2. In the GitHub repository, open Settings, Secrets and variables, Actions. Add the variable `DOCKERHUB_USERNAME` (the Docker Hub account) and the secret `DOCKERHUB_TOKEN` (the token).
+
+Compose runs `uksuks/dockerhub` by default. With another account, set `APP_IMAGE` in `.env`.
+
+### Cutting a release
+
+1. Close every issue of the milestone.
+2. Open a pull request from `develop` to `main` titled `Release vX.Y.Z` and merge it with a merge commit once it is approved and green. This publishes `latest`.
+3. When that `cd` run has passed, tag the merged commit and push the tag, which publishes `X.Y.Z`:
+
+```
+git fetch origin
+git tag -a vX.Y.Z -m "Release vX.Y.Z" origin/main
+git push origin vX.Y.Z
+```
+
+4. When the run of the tag has passed, create the GitHub Release with notes:
+
+```
+gh release create vX.Y.Z --verify-tag --generate-notes
+```
+
+### Rolling back
+
+To run an earlier release, check out its tag, so Compose and nginx match the image, and set `APP_IMAGE=uksuks/dockerhub:X.Y.Z` in `.env`:
+
+```
+git checkout vX.Y.Z
+docker compose pull app
+docker compose up -d --no-build
+```
+
+Database migrations of the newer release stay applied. If the older one cannot work with them, first reverse them with `docker compose exec app python manage.py migrate <app> <number>` while the newer image still runs. To repair `latest`, fix the problem on a `hotfix/` branch from `main`, release it as the next patch version and merge `main` back into `develop`.
