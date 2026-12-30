@@ -160,7 +160,10 @@ class HttpRegistryClient(RegistryClient):
         for digest in children:
             try:
                 total += self._size(path, self._get_manifest(path, digest, token), token)
-            except RegistryError:
+            except RegistryError as error:
+                # `RegistryUnavailable` has a cause only when no answer came. The size would be wrong, so the call fails.
+                if isinstance(error, RegistryUnavailable) and error.__cause__:
+                    raise
                 # The tag itself exists, so a missing platform must not look like a missing tag. The registry also
                 # accepts an entry that points to a plain blob and answers 500 when it is read.
                 logger.warning(

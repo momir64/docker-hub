@@ -207,6 +207,13 @@ class GetTagInfoTests(HttpClientTestCase):
                 self.assertIn(blob, logs.output[-1])
                 self.assertEqual(logs.records[-1].repo, "alice/app")
 
+    def test_unreachable_registry_is_not_a_bad_platform(self):
+        arm = "sha256:" + "d" * 64
+        self.add_manifest("v1", {"manifests": [index_child(arm)]}, OCI_INDEX)
+        self.http.add("GET", manifest_url(arm), body=requests.ConnectionError())
+        with self.assertLogs(LOGGER, "ERROR"), self.assertRaises(RegistryUnavailable):
+            self.client.get_tag_info("alice/app", "v1")
+
     def test_child_without_platform_counts(self):
         self.add_manifest("v1", {"manifests": [{"digest": OTHER_DIGEST}]}, OCI_INDEX)
         self.add_manifest(OTHER_DIGEST, image_manifest(1000), digest=OTHER_DIGEST)
