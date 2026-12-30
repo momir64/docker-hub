@@ -14,9 +14,9 @@
   {% if repo.description %}<p class="text-break">{{ repo.description }}</p>{% endif %}
   <dl class="d-flex flex-wrap column-gap-5 row-gap-3 mb-4">
     {% if not repo.is_official %}
-    <div>
+    <div class="text-break">
       <dt>Owner</dt>
-      <dd class="mb-0">{% if repo.owner_org %}<a href="{% url 'organizations:detail' namespace=repo.owner_org.namespace %}">{{ repo.owner_org.name }}</a>{% else %}{{ repo.owner_user.username }}{% endif %}</dd>
+      <dd class="mb-0">{% if repo.owner_org %}<a href="{% url 'organizations:detail' namespace=repo.owner_org.namespace %}">{{ repo.owner_org.name }}</a>{% else %}<a href="{% url 'repositories:user' username=repo.owner_user.username %}">{{ repo.owner_user.username }}</a>{% endif %}</dd>
     </div>
     {% endif %}
     <div>
@@ -53,8 +53,10 @@
     </div>
   </div>
   <p class="mb-4"><a href="{{ tags_url }}">See all tags ({{ tag_count }})</a></p>
-  {% else %}
+  {% elif can_push %}
   {% include "common/components/empty_state/empty_state.html" with icon="sell" title="No tags yet, push an image" text="The commands are below." %}
+  {% else %}
+  {% include "common/components/empty_state/empty_state.html" with icon="sell" title="No tags yet" %}
   {% endif %}
   <h2 class="h5">Commands</h2>
   {% for label, command in commands %}
