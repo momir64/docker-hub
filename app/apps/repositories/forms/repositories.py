@@ -13,6 +13,8 @@ def owner_choices(user):
 
 
 class RepositorySettingsForm(forms.Form):
+    # Only shown, a disabled field ignores what the browser sends.
+    name = forms.CharField(required=False, disabled=True, help_text="The name cannot be changed.")
     description = forms.CharField(max_length=100, required=False)
     visibility = forms.ChoiceField(choices=Visibility.choices, initial=Visibility.PUBLIC, widget=forms.RadioSelect)
 

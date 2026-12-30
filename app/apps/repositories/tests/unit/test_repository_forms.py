@@ -69,9 +69,10 @@ class RepositoryFilterFormTests(RepositoryFormTestCase):
 
 class RepositorySettingsFormTests(SimpleTestCase):
     def test_only_description_and_visibility_can_be_sent(self):
-        form = RepositorySettingsForm({"name": "other", "description": " My site ", "visibility": "PRIVATE"})
+        data = {"name": "other", "description": " My site ", "visibility": "PRIVATE"}
+        form = RepositorySettingsForm(data, initial={"name": "web"})
         self.assertTrue(form.is_valid())
-        self.assertEqual(form.cleaned_data, {"description": "My site", "visibility": "PRIVATE"})
+        self.assertEqual(form.cleaned_data, {"name": "web", "description": "My site", "visibility": "PRIVATE"})
 
     def test_invalid_values(self):
         for overrides in ({"description": "x" * 101}, {"visibility": "SECRET"}, {"visibility": ""}):
