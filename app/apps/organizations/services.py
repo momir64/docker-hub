@@ -83,7 +83,8 @@ def validate_image(image):
         raise ValidationError("Upload a valid PNG, JPG or WebP file.", code="invalid_image") from error
     finally:
         image.seek(0)
-    return IMAGE_EXTENSIONS[picture.format]
+    # MPO is a JPEG with more pictures behind the main one, for example a portrait photo of a phone.
+    return IMAGE_EXTENSIONS["JPEG" if picture.format == "MPO" else picture.format]
 
 
 def _check(field, validate, value):

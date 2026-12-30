@@ -49,7 +49,7 @@ class OrganizationCreateFormTests(TestCase):
         self.assert_refused({"image": ["empty"]}, image=SimpleUploadedFile("logo.png", b""))
 
     def test_file_input_offers_only_the_allowed_types(self):
-        self.assertIn('accept=".png,.jpg,.webp"', str(self.form()["image"]))
+        self.assertIn('accept="image/png,image/jpeg,image/webp"', str(self.form()["image"]))
 
 
 class OrganizationSettingsFormTests(SimpleTestCase):

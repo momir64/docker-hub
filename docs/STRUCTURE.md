@@ -37,7 +37,7 @@ docker-hub/
     config/  settings/(base.py test.py prod.py)  urls.py  wsgi.py  wiring.py  staticfiles.py
     apps/
       core/
-        apps.py  badges.py  cache.py  context_processors.py  dialogs.py  json_logging.py  middleware.py  namespaces.py  placeholders.py  urls.py
+        apps.py  badges.py  cache.py  context_processors.py  dialogs.py  fields.py  json_logging.py  middleware.py  namespaces.py  placeholders.py  urls.py
         management/commands/  seed_demo.py  wait_for_db.py
         templatetags/  ui.py
         views/  errors.py  health.py  home.py  style_guide.py
@@ -201,6 +201,7 @@ Shared base: placeholders, health, name-space rules, badges helper, cache helper
 | `middleware.py` | RequestLoggingMiddleware | LOG-01 |
 | `context_processors.py` | REGISTRY_PUBLIC_HOST for templates | SKL-01 |
 | `dialogs.py` | DialogMixin: full page or modal fragment | UI-01 |
+| `fields.py` | MultilineField: a form field for text of several lines | ORG-01 |
 | `templatetags/ui.py` | icon and badges template tags | UI-01 |
 | `views/errors.py` | handler403, handler404, handler500 | UI-01 |
 | `management/commands/wait_for_db.py` | wait until the database answers | INF-01 |

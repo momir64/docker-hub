@@ -67,6 +67,12 @@ class CreateOrganizationTests(TemporaryMediaMixin, TestCase):
         organization = self.create(image=image_file("logo.png", "WEBP"))
         self.assertTrue(organization.image.name.endswith(".webp"))
 
+    def test_photo_with_more_pictures_is_stored_as_a_jpg(self):
+        image = image_file("photo.jpeg", "MPO")
+        self.assertEqual(Image.open(image).format, "MPO")
+        organization = self.create(image=image)
+        self.assertTrue(organization.image.name.endswith(".jpg"))
+
     def test_invalid_values_are_refused(self):
         self.assert_refused({"namespace": ["invalid_name"]}, namespace="abc", image=image_file())
         self.assert_refused({"namespace": ["reserved_name"]}, namespace="Library", image=image_file())

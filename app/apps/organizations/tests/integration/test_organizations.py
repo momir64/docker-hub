@@ -110,6 +110,13 @@ class OrganizationCreateTests(TemporaryMediaMixin, TestCase):
         self.assertTrue(organization.image.storage.exists(organization.image.name))
         self.assertEqual([record.getMessage() for record in logs.records], ["Organization created"])
 
+    def test_photo_of_a_phone_and_a_full_description_with_a_line_break_are_accepted(self):
+        description = "a" * 100 + "\r\n" + "b" * 99
+        data = {"namespace": "acme", "name": "Acme", "description": description, "image": image_file("a.jpeg", "MPO")}
+        response = self.client.post(CREATE, data, follow=True)
+        self.assertContains(response, "a" * 100 + "<br>" + "b" * 99)
+        self.assertEqual(len(Organization.objects.get().description), 200)
+
     def test_invalid_form_is_shown_again_with_the_errors_and_the_typed_values(self):
         OrganizationFactory(namespace="acme")
         data = {"namespace": "acme", "name": "Acme", "description": "Rockets", "image": image_file("logo.png", "GIF")}
@@ -174,6 +181,11 @@ class OrganizationPageTests(TemporaryMediaMixin, TestCase):
                 for text in ("Acme Corporation", ">acme<", "Rockets &amp; more", "badge-verified", image):
                     self.assertContains(response, text)
 
+    def test_line_breaks_of_the_description_are_shown_and_html_is_escaped(self):
+        self.organization.description = "First\n<b>second</b>"
+        self.organization.save()
+        self.assertContains(self.client.get(self.url("detail")), "First<br>&lt;b&gt;second&lt;/b&gt;")
+
     def test_other_tabs_keep_the_header_and_hide_the_repositories(self):
         repositories = "The repositories of the organization"
         self.client.force_login(self.organization.owner)
@@ -201,6 +213,13 @@ class OrganizationSettingsTests(TemporaryMediaMixin, TestCase):
             response = self.client.post(self.url, {"name": "Acme Inc.", "description": "New"} | data)
         self.organization.refresh_from_db()
         return response
+
+    def test_photo_of_a_phone_replaces_the_logo(self):
+        self.client.force_login(self.organization.owner)
+        self.client.post(self.url, {"name": "Acme", "description": "", "image": image_file("a.jpeg", "MPO")})
+        self.organization.refresh_from_db()
+        self.assertNotEqual(self.organization.image.name, self.old_image)
+        self.assertTrue(self.organization.image.name.endswith(".jpg"))
 
     def test_form_shows_the_current_values_and_no_field_for_the_namespace(self):
         response = self.client.get(self.url)

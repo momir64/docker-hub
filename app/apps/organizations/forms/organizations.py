@@ -1,5 +1,6 @@
 from django import forms
 
+from apps.core.fields import MultilineField
 from apps.organizations.services import IMAGE_EXTENSIONS, validate_image, validate_new_namespace
 
 
@@ -11,14 +12,14 @@ class OrganizationForm(forms.Form):
         help_text="The name people see, for example Acme Corporation.",
         widget=forms.TextInput(attrs={"autocomplete": "organization"}),
     )
-    description = forms.CharField(max_length=200, required=False, widget=forms.Textarea(attrs={"rows": 3}))
+    description = MultilineField(max_length=200, required=False)
     # Called a logo on the pages, an image is a Docker image there.
     # Not an ImageField, it would open the file with Pillow before the size is checked.
     image = forms.FileField(
         label="Logo",
         required=False,
         help_text="PNG, JPG or WebP, at most 2 MB.",
-        widget=forms.FileInput(attrs={"accept": ",".join(f".{extension}" for extension in IMAGE_EXTENSIONS.values())}),
+        widget=forms.FileInput(attrs={"accept": ",".join(f"image/{name.lower()}" for name in IMAGE_EXTENSIONS)}),
     )
 
     def clean_image(self):

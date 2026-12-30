@@ -8,7 +8,7 @@
       {% include "common/components/page_title/page_title.html" with title=organization.name subtitle=organization.namespace actions="organizations/detail/detail_badges/detail_badges.html" %}
     </div>
   </div>
-  {% if organization.description %}<p class="text-break">{{ organization.description }}</p>{% endif %}
+  {% if organization.description %}<p class="text-break">{{ organization.description|linebreaksbr }}</p>{% endif %}
   <nav class="mb-4" aria-label="Organization">
     <ul class="nav nav-tabs">
       {% for tab in tabs %}

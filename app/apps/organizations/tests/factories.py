@@ -57,7 +57,10 @@ class TeamMembershipFactory(factory.django.DjangoModelFactory):
 def image_file(name="logo.png", image_format="PNG"):
     """An uploaded image. The name and the real format may differ."""
     content = BytesIO()
-    Image.new("RGB", (8, 8), "blue").save(content, image_format)
+    picture = Image.new("RGB", (8, 8), "blue")
+    # MPO is only an MPO with a second picture in it.
+    extra = {"save_all": True, "append_images": [picture]} if image_format == "MPO" else {}
+    picture.save(content, image_format, **extra)
     return SimpleUploadedFile(name, content.getvalue())
 
 
