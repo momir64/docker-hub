@@ -145,7 +145,7 @@ Used through `{% include "common/components/<name>/<name>.html" with ... %}` wit
 | Component | Extra files | Purpose | Task |
 |---|---|---|---|
 | `sidebar` | `sidebar.css` | Left vertical navigation built from the role (FR-CORE-2), account block and logout at the bottom, drawer on narrow screens | UI-01 (S1) |
-| `messages` | - | Django messages as alerts | UI-01 (S1) |
+| `messages` | `messages.js` | Django messages as alerts, shown in the top right corner. The errors of a form are shown only in the form | UI-01 (S1) |
 | `page_title` | - | Heading of an object page: title, subtitle, actions | UI-01 (S1) |
 | `card` | - | Bordered content block | UI-01 (S1) |
 | `form` | - | Crispy form with submit and cancel | UI-01 (S1) |

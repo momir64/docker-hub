@@ -1,5 +1,6 @@
 import logging
 
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.core.exceptions import ValidationError
@@ -35,6 +36,7 @@ class RegisterView(FormView):
             return self.form_invalid(form)
         # There are two login backends and the user did not go through either, so the session needs one by name.
         login(self.request, user, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(self.request, f"Welcome, {user.username}. Your account has been created.")
         return super().form_valid(form)
 
 

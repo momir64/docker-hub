@@ -1,5 +1,7 @@
-{% load static %}<!doctype html>
+{% load static %}
+<!doctype html>
 <html lang="en" data-bs-theme="dark">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,11 +18,14 @@
   <link rel="stylesheet" href="{% static 'common/components/sidebar/sidebar.css' %}">
   {% block page_css %}{% endblock %}
 </head>
+
 <body>
   <div class="app-shell">
     {% block sidebar %}{% include "common/components/sidebar/sidebar.html" %}{% endblock %}
     <main class="app-content">
-      {% include "common/components/messages/messages.html" %}
+      <div class="message-corner">
+        {% include "common/components/messages/messages.html" %}
+      </div>
       {% block page_title %}{% endblock %}
       {% block content %}{% endblock %}
     </main>
@@ -30,4 +35,5 @@
   <script type="module" src="{% static 'common/assets/js/dialogs.js' %}"></script>
   {% block page_js %}{% endblock %}
 </body>
+
 </html>
