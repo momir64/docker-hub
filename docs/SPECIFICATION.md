@@ -149,7 +149,7 @@ Repository.objects.public(), .with_badge(*badges)   # with_badge is any-of over 
 # app/apps/repositories/services.py
 create_repository(*, owner, name, description, visibility, creator) -> Repository   # owner: User, Organization, or None (official, admins only)
 update_repository(repo, *, description, visibility) -> Repository
-delete_repository(repo) -> None              # registry first, then DB. Raises RegistryUnavailable
+delete_repository(repo) -> None              # registry first, then DB. Raises RegistryError
 delete_tag(tag) -> None
 
 # app/apps/registry/client.py
@@ -309,7 +309,7 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 - FR-REPO-4 Settings (ADMIN access): change description and visibility. Name is immutable.
 - FR-REPO-5 Tags page: all tags (name, digest, size, pushed at), sort by newest / oldest / name / size, filter by name text, 25 per page.
 - FR-REPO-6 Delete tag (WRITE or above): a confirmation page, then only the chosen tag is removed, other tags of the same image stay. The tag is deleted in the registry first, then its row. The image is deleted too when no other tag uses it.
-- FR-REPO-7 Delete repository (ADMIN): confirmation by typing the name. Registry images are deleted first, then the repository with tags, stars and permissions. If the registry is unreachable nothing is deleted and an error is shown.
+- FR-REPO-7 Delete repository (ADMIN): confirmation by typing the name. Registry images are deleted first, then the repository with tags, stars and permissions. If the registry fails, an error is shown and the repository stays with its tags, stars and permissions. Images deleted before the failure stay deleted, the next attempt deletes the rest.
 - FR-REPO-8 Private repositories return 404 to users without READ.
 
 ### FR-ORG - Organizations
@@ -341,7 +341,7 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 - FR-REG-5 Webhook `/registry/events/` (bearer secret) keeps `Tag` rows in sync.
 - FR-REG-6 `manage.py sync_registry [--repository path]` resyncs everything.
 - FR-REG-7 `manage.py generate_registry_keys` creates key pair and certificate if missing.
-- FR-REG-8 Registry down means a friendly error page and no partial deletes.
+- FR-REG-8 Registry down means a friendly error page and no change in the database. Only deleting a whole repository can stop halfway in the registry (FR-REPO-7).
 - FR-REG-9 Verified by hand with the real Docker CLI on the final stack (login, push, pull, anonymous pull of public, private denied, tag delete). Garbage collection is documented in `docs/REGISTRY.md` (6.3), no tooling around it.
 - FR-REG-10 The unmodified Docker CLI works against the registry like against Docker Hub for the commands of 6.5 (login, logout, push, pull by tag and digest, multi-arch, manifest inspection), on Linux and on Docker Desktop (Windows) with the containerd image store on and off. Commands that cannot work are listed in 6.5.
 
@@ -395,7 +395,7 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 - `pushed_at` = event time or time of the first sync that saw the digest. A sync that changes any tag also updates `Repository.updated_at` (used by Explore and the repository lists).
 - Deleting a tag (`DELETE /v2/<name>/manifests/<tag>`) leaves other tags of the image alone. When no other tag points to the image, directly or as a platform of a multi-arch index, its manifest is deleted by digest too. If only this second step fails, the tag is still deleted and a warning is logged. Blobs stay until garbage collection:
   `docker compose exec registry registry garbage-collect --delete-untagged <config file>` (run when nobody pushes). Without `--delete-untagged` untagged images stay, such as the old image of a tag that was pushed again. The platforms of a tagged multi-arch image are kept.
-- Deleting a repository lists its tags from the registry (not from the database), deletes every distinct manifest digest, and only then deletes the rows. Layer links of a deleted repository stay in registry storage until garbage collection, which is acceptable here.
+- Deleting a repository lists its tags from the registry (not from the database), deletes every distinct manifest digest, and only then deletes the rows. Layer links of a deleted repository and the platform images of its multi-arch tags stay in registry storage until garbage collection, which is acceptable here.
 - Registry config: `storage.delete.enabled: true`, `auth.token.{realm,service,issuer,rootcertbundle}`, `notifications.endpoints` (URL `http://app:8000/registry/events/`, header `Authorization: Bearer <REGISTRY_EVENTS_TOKEN>`, `ignore` for `pull` actions and the `application/octet-stream` blob media type). Only manifest push and delete events should arrive, the handler skips anything else.
 
 ### 6.4 Known pitfalls (check them in the first days)

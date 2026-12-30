@@ -188,10 +188,51 @@ class GetTagInfoTests(HttpClientTestCase):
         self.assertIn(amd, logs.output[0])
         self.assertEqual(logs.records[0].repo, "alice/app")
 
+    def test_unreadable_platform_is_skipped_with_a_warning(self):
+        """An index entry can point to a plain blob, the registry then answers 500 for it every time."""
+        blob, arm = ("sha256:" + letter * 64 for letter in "cd")
+        self.add_manifest("v1", {"manifests": [index_child(blob), index_child(arm, architecture="arm64")]}, OCI_INDEX)
+        self.add_manifest(arm, image_manifest(2000), digest=arm)
+        for answer in (
+            {"json": error_body("UNKNOWN"), "status": 500},
+            {"body": "not a manifest"},
+            {"json": {"blob": True}, "content_type": OCI_MANIFEST},
+        ):
+            with self.subTest(answer=answer):
+                self.http.upsert("GET", manifest_url(blob), **answer)
+                with self.assertLogs(LOGGER, "WARNING") as logs:
+                    info = self.client.get_tag_info("alice/app", "v1")
+                self.assertEqual(info, TagInfo(DIGEST, 2000, OCI_INDEX))
+                self.assertEqual(logs.records[-1].levelname, "WARNING")
+                self.assertIn(blob, logs.output[-1])
+                self.assertEqual(logs.records[-1].repo, "alice/app")
+
+    def test_unreachable_registry_is_not_a_bad_platform(self):
+        arm = "sha256:" + "d" * 64
+        self.add_manifest("v1", {"manifests": [index_child(arm)]}, OCI_INDEX)
+        self.http.add("GET", manifest_url(arm), body=requests.ConnectionError())
+        with self.assertLogs(LOGGER, "ERROR"), self.assertRaises(RegistryUnavailable):
+            self.client.get_tag_info("alice/app", "v1")
+
     def test_child_without_platform_counts(self):
         self.add_manifest("v1", {"manifests": [{"digest": OTHER_DIGEST}]}, OCI_INDEX)
         self.add_manifest(OTHER_DIGEST, image_manifest(1000), digest=OTHER_DIGEST)
         self.assertEqual(self.client.get_tag_info("alice/app", "v1").size_bytes, 1000)
+
+    def test_missing_parts_count_as_empty(self):
+        """The registry accepts all of these, a tag that cannot be read would block deleting its repository."""
+        config = {"size": 100}
+        for media_type, body, size_bytes in (
+            (OCI_MANIFEST, {"config": config}, 100),
+            (DOCKER_MANIFEST, {"config": config, "layers": None}, 100),
+            (OCI_MANIFEST, {"config": {}, "layers": [{}, {"size": 200}]}, 200),
+            (OCI_INDEX, {"schemaVersion": 2}, 0),
+            (DOCKER_LIST, {"manifests": None}, 0),
+        ):
+            with self.subTest(media_type=media_type, body=body):
+                self.http.reset()
+                self.add_manifest("v1", body, media_type)
+                self.assertEqual(self.client.get_tag_info("alice/app", "v1"), TagInfo(DIGEST, size_bytes, media_type))
 
     def test_official_repository_has_one_path_component(self):
         self.add_manifest("v1", image_manifest(1000), path="official")
