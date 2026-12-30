@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 
@@ -322,3 +323,81 @@ class DeleteTagTests(RegistryTestCase):
                 self.assertEqual((logs.records[0].getMessage(), logs.records[0].tag), ("Tag deletion failed", "v1"))
                 self.assertEqual(self.names(), ["v1"])
                 self.assertEqual(Repository.objects.get(pk=self.repo.pk).updated_at, self.before)
+
+
+class StarTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.alice = UserFactory(username="alice")
+        cls.bobby = UserFactory(username="bobby")
+        cls.acme = MembershipFactory(user=cls.alice, organization__name="acme").organization
+        cls.foreign = RepositoryFactory(owner_user=cls.bobby, name="web")
+        cls.foreign_org = RepositoryFactory(organization=True)
+        cls.official = RepositoryFactory(official=True, name="nginx")
+        cls.org_repo = RepositoryFactory(owner_user=None, owner_org=cls.acme, name="api")
+
+    def star_count(self, repo):
+        return Repository.objects.with_star_count().get(pk=repo.pk).star_count
+
+    def test_public_repositories_of_others_are_starred_and_unstarred(self):
+        for repo in (self.foreign, self.foreign_org, self.official):
+            for starred, message in ((True, "Repository starred"), (False, "Repository unstarred")):
+                with self.subTest(repo=repo.registry_path, starred=starred):
+                    self.assertTrue(services.can_star(self.alice, repo))
+                    with self.assertLogs(services.logger, "INFO") as logs:
+                        self.assertIs(services.toggle_star(self.alice, repo), starred)
+                    self.assertEqual(self.star_count(repo), int(starred))
+                    record = logs.records[0]
+                    self.assertEqual((record.levelname, record.getMessage()), ("INFO", message))
+                    self.assertEqual((record.user, record.repo), ("alice", repo.registry_path))
+
+    def test_star_is_denied(self):
+        cases = (
+            ("own repository", self.bobby, self.foreign),
+            ("repository of an own organization", self.alice, self.org_repo),
+            ("repository of an owned organization", self.acme.owner, self.org_repo),
+            ("private repository", self.alice, RepositoryFactory(private=True)),
+            ("private official repository", self.alice, RepositoryFactory(official=True, private=True)),
+            ("admin", UserFactory(admin=True), self.foreign),
+            ("super admin", UserFactory(super_admin=True), self.official),
+        )
+        for label, user, repo in cases:
+            with self.subTest(label):
+                self.assertFalse(services.can_star(user, repo))
+                with self.assertLogs(services.logger, "WARNING") as logs, self.assertRaises(PermissionDenied):
+                    services.toggle_star(user, repo)
+                self.assertEqual(logs.records[0].getMessage(), "Repository star denied")
+                self.assertEqual((logs.records[0].user, logs.records[0].repo), (user.username, repo.registry_path))
+        self.assertFalse(Star.objects.exists())
+
+    def test_anonymous_visitor_cannot_star(self):
+        self.assertFalse(services.can_star(AnonymousUser(), self.foreign))
+
+    def test_count_is_the_number_of_users(self):
+        for user in (self.alice, UserFactory(), UserFactory()):
+            services.toggle_star(user, self.foreign)
+        self.assertEqual(self.star_count(self.foreign), 3)
+        services.toggle_star(self.alice, self.foreign)
+        self.assertEqual(self.star_count(self.foreign), 2)
+
+    def test_star_given_before_the_rules_changed_can_be_removed(self):
+        StarFactory(user=self.alice, repository=self.org_repo)
+        self.assertIs(services.toggle_star(self.alice, self.org_repo), False)
+        self.assertFalse(Star.objects.exists())
+
+    def test_new_member_loses_only_the_stars_of_the_organization(self):
+        dylan = UserFactory(username="dylan")
+        StarFactory(user=dylan, repository=self.org_repo)
+        kept = [
+            StarFactory(user=dylan, repository=self.foreign),
+            StarFactory(user=dylan, repository=self.foreign_org),
+            StarFactory(user=self.bobby, repository=self.org_repo),
+        ]
+        with self.assertLogs(services.logger, "INFO") as logs:
+            services.remove_organization_stars(dylan, self.acme)
+        self.assertCountEqual(Star.objects.all(), kept)
+        record = logs.records[0]
+        self.assertEqual(record.getMessage(), "Stars of a new member removed")
+        self.assertEqual((record.user, record.org, record.stars), ("dylan", "acme", 1))
+        with self.assertNoLogs(services.logger):
+            services.remove_organization_stars(dylan, self.acme)
