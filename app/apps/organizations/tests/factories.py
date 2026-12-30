@@ -14,9 +14,9 @@ class OrganizationFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Organization
 
-    name = factory.Sequence(lambda number: f"org{number}")
-    # Follows the name, the tests of the repositories app still pass only the name.
-    namespace = factory.LazyAttribute(lambda organization: organization.name.lower())
+    namespace = factory.Sequence(lambda number: f"org{number}")
+    # Never a valid namespace, so a test fails when the code mixes the two up.
+    name = factory.Sequence(lambda number: f"Organization {number}")
     owner = factory.SubFactory(UserFactory)
 
     @classmethod

@@ -14,9 +14,9 @@ class RepositoryFormTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.alice = UserFactory(username="alice")
-        cls.zeta = OrganizationFactory(name="zeta", owner=cls.alice)
-        cls.acme = MembershipFactory(user=cls.alice, organization__name="acme").organization
-        OrganizationFactory(name="other")
+        cls.zeta = OrganizationFactory(namespace="zeta", owner=cls.alice)
+        cls.acme = MembershipFactory(user=cls.alice, organization__namespace="acme").organization
+        OrganizationFactory(namespace="other")
 
 
 class RepositoryCreateFormTests(RepositoryFormTestCase):

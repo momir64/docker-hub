@@ -45,7 +45,7 @@ class AdminCreateFormTests(TestCase):
 
     def test_name_of_a_user_organization_or_official_repository_is_taken(self):
         UserFactory(username="bobby")
-        OrganizationFactory(name="acme")
+        OrganizationFactory(namespace="acme")
         RepositoryFactory(official=True, name="nginx")
         for username in ("bobby", "BOBBY", "acme", "nginx"):
             with self.subTest(username=username):

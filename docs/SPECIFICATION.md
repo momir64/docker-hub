@@ -45,7 +45,7 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 
 | Service | Image | Role | Networks | Persistent data |
 |---|---|---|---|---|
-| `nginx` | `nginx:1.30-alpine` | Reverse proxy, static files, and media files only when Django allows it (`X-Accel-Redirect`). Routes `/v2/` to registry, everything else to app | `frontend` | mounts `static` and `media` read-only |
+| `nginx` | `nginx:1.30-alpine` | Reverse proxy, static and media files. Routes `/v2/` to registry, everything else to app | `frontend` | mounts `static` and `media` read-only |
 | `app` | built from `app/Dockerfile` | Django + gunicorn | `frontend`, `backend` | volumes `static`, `media`, `app_logs`, `registry_keys`, bind `./secrets` |
 | `db` | `postgres:18-alpine` | Main database | `backend` | `pg_data` |
 | `cache` | `redis:8-alpine` | Cache and sessions | `backend` | none (LRU, 128 MB) |
@@ -179,10 +179,10 @@ get_or_set_versioned(namespace, key, ttl, builder); bump_version(namespace)
 | repositories | `/_/<name>/` and the same suffixes | `official_detail`, `official_tags`, `official_tag_delete`, `official_settings`, `official_delete`, `official_star` | official repos |
 | organizations | `/orgs/`, `/orgs/new/` | `list`, `create` | regular users |
 | organizations | `/orgs/admin/`, `/orgs/<namespace>/badges/` (POST) | `admin_list`, `badges` | admins |
-| organizations | `/orgs/<namespace>/` (Repositories section), `image/`, `members/`, `members/add/` (POST), `members/<username>/remove/` (POST), `teams/`, `teams/new/`, `teams/<id>/` (members and repository permissions), `teams/<id>/members/add/` (POST), `teams/<id>/members/<username>/remove/` (POST), `teams/<id>/edit/`, `teams/<id>/delete/`, `teams/<id>/permissions/` (POST), `settings/`, `deactivate/` | `detail`, `image`, `members`, `member_add`, `member_remove`, `teams`, `team_create`, `team_detail`, `team_member_add`, `team_member_remove`, `team_edit`, `team_delete`, `team_permission_set`, `settings`, `deactivate` | members (non-members get 404), owner for changes |
+| organizations | `/orgs/<namespace>/` (Repositories section), `members/`, `members/add/` (POST), `members/<username>/remove/` (POST), `teams/`, `teams/new/`, `teams/<id>/` (members and repository permissions), `teams/<id>/members/add/` (POST), `teams/<id>/members/<username>/remove/` (POST), `teams/<id>/edit/`, `teams/<id>/delete/`, `teams/<id>/permissions/` (POST), `settings/`, `deactivate/` | `detail`, `members`, `member_add`, `member_remove`, `teams`, `team_create`, `team_detail`, `team_member_add`, `team_member_remove`, `team_edit`, `team_delete`, `team_permission_set`, `settings`, `deactivate` | `detail` for all, the rest for members (everybody else gets 403), owner for changes |
 | registry | `/registry/token/`, `/registry/events/` | `token`, `events` | Docker CLI, registry |
 | analytics | `/analytics/` | `search` | admins |
-| nginx | `/v2/`, `/static/` | - | Docker CLI, browsers |
+| nginx | `/v2/`, `/static/`, `/media/` | - | Docker CLI, browsers |
 
 ### 3.7 Project layout
 
@@ -306,7 +306,7 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 ### FR-REPO - Repositories
 - FR-REPO-1 "Repositories" home lists repositories owned by the user and those of organizations the user belongs to that the user may see (public ones, private ones with access). Filter by name text, owner (me / each org) and visibility. Sorted by last update, 12 per page, links to details. Admins who open this page are redirected to Official repositories.
 - FR-REPO-2 Create: name, description (optional), visibility (default public), owner = self or one of the user's organizations. Admins get 403. In an organization the creator gets ADMIN on the new repository (A7). The registry needs no action, the repository is created there on first push.
-- FR-REPO-3 Detail page (public repos visible to all): description, owner (plain text, a link to the organization page for its members only), badges, star count (0 until the bonus is built), 5 newest tags with link to all, last updated, copyable commands (`docker login`, `docker tag`, `docker push`, `docker pull`). Management links depend on access level.
+- FR-REPO-3 Detail page (public repos visible to all): description, owner (a user as plain text, an organization as a link to its page), badges, star count (0 until the bonus is built), 5 newest tags with link to all, last updated, copyable commands (`docker login`, `docker tag`, `docker push`, `docker pull`). Management links depend on access level.
 - FR-REPO-4 Settings (ADMIN access): change description and visibility. Name is immutable.
 - FR-REPO-5 Tags page: all tags (name, digest, size, pushed at), sort by newest / oldest / name / size, filter by name text, 25 per page.
 - FR-REPO-6 Delete tag (WRITE or above): a confirmation page, then only the chosen tag is removed, other tags of the same image stay. The tag is deleted in the registry first, then its row. The image is deleted too when no other tag uses it.
@@ -316,13 +316,13 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 ### FR-ORG - Organizations
 - FR-ORG-1 List of organizations the user belongs to, link to details, create button.
 - FR-ORG-2 Create: namespace and name (4.2), description, optional image (png/jpg/webp, <= 2 MB, verified with Pillow). Creator becomes owner and member. Admins get 403.
-- FR-ORG-3 Detail page with the organization's image, description and badges and the sections Repositories, Members, Teams, Settings (owner only). Non-members (admins included) get 404, this includes the image. The public face of an organization is its public repositories in Explore.
+- FR-ORG-3 Detail page, visible to all (anonymous visitors included): the organization's image, name, namespace, description and badges and the section Repositories. The sections Members and Teams are for members only and Settings for the owner only: anonymous visitors are sent to login, everybody else (admins included) gets 403 and does not see these tabs.
 - FR-ORG-4 Owner edits name, description and image. The namespace never changes.
 - FR-ORG-5 Owner deactivates the organization (type the namespace to confirm): members, teams, all repositories (with registry images) and the organization are removed.
 - FR-ORG-6 Members: every member sees all members. The owner searches users (regular users only, username contains, existing members excluded) and adds them, and removes members (also from teams). The owner cannot be removed.
 - FR-ORG-7 Teams: every member sees all teams and their members. The owner creates, renames and edits teams, adds or removes org members to a team, deletes a team.
 - FR-ORG-8 Team permissions: the owner sets, per team and per org repository, `READ` (read-only), `WRITE` (read+write) or `ADMIN`, or removes the grant. Semantics in 4.3.
-- FR-ORG-9 Repositories section: every member lists and searches the org repositories they may see (public ones, private ones they have access to, the owner sees all). Any member can create a repository for the organization (FR-REPO-2).
+- FR-ORG-9 Repositories section: everyone lists and searches the org repositories they may see (visitors the public ones, members also the private ones they have access to, the owner sees all). Any member can create a repository for the organization (FR-REPO-2).
 
 ### FR-OFF - Official repositories
 - FR-OFF-1 Any admin creates an official repository: name without prefix (unique, also in the global name space), description, visibility.

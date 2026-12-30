@@ -1,10 +1,10 @@
 {% comment %}
-organization: organization, its image is shown or the first letter of its name. Show the name next to it, screen readers skip the avatar. Only members can load the image.
+organization: organization, its image is shown or the first letter of its name. Show the name next to it, screen readers skip the avatar.
 size: optional, lg for the heading of a page
 {% endcomment %}
 {% if organization %}
 {% if organization.image %}
-<img class="c-org-avatar{% if size == "lg" %} c-org-avatar-lg{% endif %}" src="{% url 'organizations:image' namespace=organization.namespace %}" alt="">
+<img class="c-org-avatar{% if size == "lg" %} c-org-avatar-lg{% endif %}" src="{{ organization.image.url }}" alt="">
 {% else %}
 <span class="c-org-avatar{% if size == "lg" %} c-org-avatar-lg{% endif %}" aria-hidden="true">{{ organization.name|first|upper }}</span>
 {% endif %}

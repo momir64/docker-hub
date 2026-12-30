@@ -92,8 +92,8 @@ class OrgAvatarTests(SimpleTestCase):
         self.assertIn("&lt;", self.avatar(name="<b>"))
 
     def test_image(self):
-        html = self.avatar(image="orgs/a.png")
-        self.assertInHTML('<img class="c-org-avatar" src="/orgs/acme/image/" alt="">', html)
+        html = self.avatar(image=SimpleNamespace(url="/media/orgs/a.png"))
+        self.assertInHTML('<img class="c-org-avatar" src="/media/orgs/a.png" alt="">', html)
 
     def test_large_size(self):
         html = component("org_avatar", organization=SimpleNamespace(name="acme", image=None), size="lg")

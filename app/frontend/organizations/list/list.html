@@ -23,6 +23,7 @@
     </div>
     {% endfor %}
   </div>
+  <div class="mt-3">{% include "common/components/pagination/pagination.html" %}</div>
   {% else %}
   {% include "common/components/empty_state/empty_state.html" with icon="domain" title="No organizations yet" text="Create one to share repositories with other people, or ask an owner to add you." %}
   {% endif %}

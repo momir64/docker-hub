@@ -1,25 +1,23 @@
-from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models.functions import Lower
-from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.views.generic import FormView, ListView, TemplateView, View
+from django.views.generic import FormView, ListView, TemplateView
 
 from apps.accounts.permissions import RegularUserPageMixin, RegularUserRequiredMixin
 from apps.core.placeholders import PlaceholderView
 from apps.organizations.forms.organizations import OrganizationCreateForm, OrganizationSettingsForm
 from apps.organizations.models import Organization
-from apps.organizations.permissions import OrganizationMemberMixin, OrganizationOwnerMixin
+from apps.organizations.permissions import OrganizationMixin, OrganizationOwnerMixin, is_member
 from apps.organizations.services import create_organization, update_organization
 
-# URL name, label and whether only the owner sees the tab.
+# URL name, label and who sees the tab.
 TABS = (
-    ("detail", "Repositories", False),
-    ("members", "Members", False),
-    ("teams", "Teams", False),
-    ("settings", "Settings", True),
+    ("detail", "Repositories", "everyone"),
+    ("members", "Members", "members"),
+    ("teams", "Teams", "members"),
+    ("settings", "Settings", "owner"),
 )
 
 
@@ -27,6 +25,7 @@ class OrganizationListView(RegularUserPageMixin, ListView):
     template_name = "organizations/list/list.html"
     admin_page = "organizations:admin_list"
     context_object_name = "organizations"
+    paginate_by = 12
 
     def get_queryset(self):
         return Organization.objects.filter(memberships__user=self.request.user).order_by(Lower("name"), "pk")
@@ -47,20 +46,21 @@ class OrganizationCreateView(RegularUserRequiredMixin, FormView):
 
 
 class OrganizationPageMixin:
-    """Fills the header and the tabs of `detail.html`. Goes after OrganizationMemberMixin or OrganizationOwnerMixin."""
+    """Fills the header and the tabs of `detail.html`. Goes after a mixin of `permissions.py`."""
 
     tab = None
 
     def get_context_data(self, **kwargs):
         is_owner = self.organization.owner_id == self.request.user.pk
+        shown = {"everyone": True, "members": is_member(self.request.user, self.organization), "owner": is_owner}
         tabs = [
             {
                 "label": label,
                 "url": reverse(f"organizations:{name}", kwargs={"namespace": self.organization.namespace}),
                 "active": name == self.tab,
             }
-            for name, label, owner_only in TABS
-            if is_owner or not owner_only
+            for name, label, viewers in TABS
+            if shown[viewers]
         ]
         return super().get_context_data(**kwargs) | {
             "organization": self.organization,
@@ -69,34 +69,9 @@ class OrganizationPageMixin:
         }
 
 
-class OrganizationDetailView(OrganizationMemberMixin, OrganizationPageMixin, TemplateView):
+class OrganizationDetailView(OrganizationMixin, OrganizationPageMixin, TemplateView):
     template_name = "organizations/detail/detail.html"
     tab = "detail"
-
-
-class OrganizationImageView(OrganizationMemberMixin, View):
-    """The image of an organization, for its members only. Django checks the membership and nginx sends the file."""
-
-    def get(self, request, *args, **kwargs):
-        if not self.organization.image:
-            raise Http404
-        send = self.accelerated if settings.MEDIA_ACCEL_REDIRECT else self.file
-        response = send(self.organization.image)
-        # The address stays the same when the image changes, so the browser must ask every time.
-        response["Cache-Control"] = "private, no-cache"
-        return response
-
-    def accelerated(self, image):
-        response = HttpResponse(headers={"X-Accel-Redirect": f"/protected-media/{image.name}"})
-        # nginx sets the type from the extension of the file.
-        del response["Content-Type"]
-        return response
-
-    def file(self, image):
-        try:
-            return FileResponse(image.open())
-        except FileNotFoundError as error:
-            raise Http404 from error
 
 
 class OrganizationSettingsView(OrganizationOwnerMixin, OrganizationPageMixin, FormView):

@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import include, path
 
 handler403 = "apps.core.views.errors.handler403"
@@ -13,3 +15,5 @@ urlpatterns = [
     path("registry/", include("apps.registry.urls")),
     path("analytics/", include("apps.analytics.urls")),
 ]
+
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

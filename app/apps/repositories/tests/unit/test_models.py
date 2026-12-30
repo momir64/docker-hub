@@ -42,7 +42,7 @@ class RepositoryModelTests(TestCase):
 
     def test_registry_path_and_url(self):
         personal = RepositoryFactory(name="web", owner_user=UserFactory(username="alice"))
-        owned = RepositoryFactory(name="api", owner_user=None, owner_org=OrganizationFactory(name="acme"))
+        owned = RepositoryFactory(name="api", owner_user=None, owner_org=OrganizationFactory(namespace="acme"))
         official = RepositoryFactory(name="nginx", official=True)
         self.assertEqual(
             [(repo.registry_path, repo.get_absolute_url()) for repo in (personal, owned, official)],

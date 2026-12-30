@@ -223,7 +223,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 | Organizations | `organizations/list/` | `organizations:list` `/orgs/` | - | regular users, admins are redirected | ORG-01 (S1) |
 | New organization | `organizations/list/create/` | `organizations:create` `/orgs/new/` | - | regular users | ORG-01 (S1) |
 | Organizations (admin) | `organizations/admin_list/` | `organizations:admin_list` `/orgs/admin/` | - | admins | ACC-04 (S1) |
-| Organization | `organizations/detail/` | `organizations:detail` `/orgs/<str:namespace>/` | parts `detail_badges/` | members | ORG-01 (S1) |
+| Organization | `organizations/detail/` | `organizations:detail` `/orgs/<str:namespace>/` | parts `detail_badges/` | all | ORG-01 (S1) |
 | Organization settings | `organizations/detail/settings/` | `organizations:settings` `/orgs/<str:namespace>/settings/` | `settings.css`, `settings.js`, parts `settings_form/` | owner | ORG-01 (S1) |
 | Members | `organizations/detail/members/` | `organizations:members` `/orgs/<str:namespace>/members/` | - | members, owner changes | ORG-02 (S1) |
 | Teams | `organizations/detail/teams/` | `organizations:teams` `/orgs/<str:namespace>/teams/` | - | members | ORG-03 (S1) |

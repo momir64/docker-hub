@@ -54,15 +54,27 @@ FILLER_USERS = {username: {"first_name": username.capitalize()} for username in 
 
 ORGANIZATIONS = {
     "acme": {
+        "name": "Acme Corporation",
         "owner": "alice",
         "members": ["bobby", "carla", *FILLER_USERNAMES[:12]],
         "description": "Services of the Acme team",
     },
-    "globex": {"owner": "carla", "members": [], "description": "Open source at Globex", "sponsored_oss": True},
+    "globex": {
+        "name": "Globex Open Source",
+        "owner": "carla",
+        "members": [],
+        "description": "Open source at Globex",
+        "sponsored_oss": True,
+    },
 }
 ORGANIZATIONS |= {
-    name: {"owner": owner, "members": [], "description": f"The {name.capitalize()} team"}
-    for name, owner in zip(FILLER_ORGANIZATIONS, FILLER_USERNAMES)
+    namespace: {
+        "name": namespace.capitalize(),
+        "owner": owner,
+        "members": [],
+        "description": f"The {namespace.capitalize()} team",
+    }
+    for namespace, owner in zip(FILLER_ORGANIZATIONS, FILLER_USERNAMES)
 }
 
 TEAMS = {
@@ -257,8 +269,7 @@ def load_organizations(users):
             organization = organization_model.objects.create_with_owner(
                 owner=owner,
                 namespace=namespace,
-                # The same as the namespace while the repositories app still builds image paths from the name.
-                name=namespace,
+                name=fields["name"],
                 description=fields["description"],
                 sponsored_oss=fields.get("sponsored_oss", False),
             )

@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
@@ -13,10 +13,6 @@ from apps.organizations.tests.factories import MembershipFactory, OrganizationFa
 LIST = reverse("organizations:list")
 CREATE = reverse("organizations:create")
 SERVICES_LOGGER = "apps.organizations.services"
-
-
-def image_url(organization):
-    return reverse("organizations:image", kwargs={"namespace": organization.namespace})
 
 
 class OrganizationListTests(TemporaryMediaMixin, TestCase):
@@ -44,7 +40,7 @@ class OrganizationListTests(TemporaryMediaMixin, TestCase):
             owner=self.user, description="Rockets & more", image=image_file(), verified_publisher=True
         )
         response = self.client.get(LIST)
-        self.assertContains(response, f'src="{image_url(organization)}"')
+        self.assertContains(response, f'src="{organization.image.url}"')
         self.assertContains(response, "Rockets &amp; more")
         self.assertContains(response, "badge-verified")
 
@@ -55,6 +51,17 @@ class OrganizationListTests(TemporaryMediaMixin, TestCase):
         OrganizationFactory.create_batch(3, owner=self.user)
         with self.assertNumQueries(len(queries)):
             self.client.get(LIST)
+
+    def test_long_list_is_split_into_pages(self):
+        OrganizationFactory.create_batch(12, owner=self.user)
+        self.assertNotContains(self.client.get(LIST), 'aria-label="Pages"')
+        OrganizationFactory(owner=self.user)
+        first, second = self.client.get(LIST), self.client.get(LIST, {"page": 2})
+        self.assertContains(first, 'href="?page=2"')
+        self.assertContains(second, 'href="?page=1"')
+        pages = [{organization.pk for organization in page.context["organizations"]} for page in (first, second)]
+        self.assertEqual([len(page) for page in pages], [12, 1])
+        self.assertEqual(pages[0] | pages[1], set(Organization.objects.values_list("pk", flat=True)))
 
     def test_empty_list_has_the_create_button(self):
         response = self.client.get(LIST)
@@ -70,57 +77,6 @@ class OrganizationListTests(TemporaryMediaMixin, TestCase):
                 )
         self.client.logout()
         self.assertRedirects(self.client.get(LIST), f"{reverse('accounts:login')}?next={LIST}")
-
-
-class OrganizationImageTests(TemporaryMediaMixin, TestCase):
-    def setUp(self):
-        super().setUp()
-        self.image = image_file()
-        self.organization = OrganizationFactory(namespace="acme", image=self.image)
-        self.member = MembershipFactory(organization=self.organization).user
-        self.url = image_url(self.organization)
-
-    def test_owner_and_members_get_the_file(self):
-        for user in (self.organization.owner, self.member):
-            self.client.force_login(user)
-            with self.subTest(user=user.username):
-                response = self.client.get(self.url)
-                self.assertEqual(b"".join(response.streaming_content), self.image.file.getvalue())
-                self.assertEqual(response["Content-Type"], "image/png")
-                self.assertEqual(response["Cache-Control"], "private, no-cache")
-
-    @override_settings(MEDIA_ACCEL_REDIRECT=True)
-    def test_nginx_gets_the_path_of_the_file(self):
-        self.client.force_login(self.member)
-        response = self.client.get(self.url)
-        self.assertEqual(response["X-Accel-Redirect"], f"/protected-media/{self.organization.image.name}")
-        self.assertEqual(response.content, b"")
-        self.assertNotIn("Content-Type", response)
-
-    def test_everybody_else_gets_404_and_anonymous_visitors_go_to_login(self):
-        for user in (UserFactory(), UserFactory(admin=True), UserFactory(super_admin=True)):
-            for accelerated in (True, False):
-                self.client.force_login(user)
-                with (
-                    self.subTest(role=user.role, accelerated=accelerated),
-                    self.settings(MEDIA_ACCEL_REDIRECT=accelerated),
-                ):
-                    response = self.client.get(self.url)
-                    self.assertEqual(response.status_code, 404)
-                    self.assertNotIn("X-Accel-Redirect", response)
-        self.client.logout()
-        self.assertRedirects(self.client.get(self.url), f"{reverse('accounts:login')}?next={self.url}")
-
-    def test_organization_without_an_image_and_a_lost_file_give_404(self):
-        self.client.force_login(self.organization.owner)
-        self.organization.image.storage.delete(self.organization.image.name)
-        self.assertEqual(self.client.get(self.url).status_code, 404)
-        without_image = OrganizationFactory(owner=self.organization.owner)
-        self.assertEqual(self.client.get(image_url(without_image)).status_code, 404)
-
-    def test_file_has_no_public_address(self):
-        self.client.force_login(self.organization.owner)
-        self.assertEqual(self.client.get(self.organization.image.url).status_code, 404)
 
 
 class OrganizationCreateTests(TemporaryMediaMixin, TestCase):
@@ -198,20 +154,25 @@ class OrganizationPageTests(TemporaryMediaMixin, TestCase):
     def tabs(self, response):
         return [(tab["label"], tab["active"]) for tab in response.context["tabs"]]
 
-    def test_header_shows_the_image_the_name_the_description_and_the_badges(self):
-        self.client.force_login(self.member)
-        response = self.client.get(self.url("detail"))
-        for text in ("Acme Corporation", "Rockets &amp; more", "badge-verified", f'src="{self.url("image")}"'):
-            self.assertContains(response, text)
-
-    def test_only_the_owner_sees_the_settings_tab(self):
-        tabs = [("Repositories", True), ("Members", False), ("Teams", False)]
-        self.client.force_login(self.member)
-        self.assertEqual(self.tabs(self.client.get(self.url("detail"))), tabs)
-        self.client.force_login(self.organization.owner)
-        response = self.client.get(self.url("detail"))
-        self.assertEqual(self.tabs(response), [*tabs, ("Settings", False)])
-        self.assertContains(response, f'href="{self.url("settings")}"')
+    def test_everyone_sees_the_header_and_the_tabs_they_may_open(self):
+        visitor = [("Repositories", True)]
+        member = [*visitor, ("Members", False), ("Teams", False)]
+        image = f'src="/media/{self.organization.image.name}"'
+        for label, user, tabs in (
+            ("anonymous", None, visitor),
+            ("other user", UserFactory(), visitor),
+            ("admin", UserFactory(admin=True), visitor),
+            ("member", self.member, member),
+            ("owner", self.organization.owner, [*member, ("Settings", False)]),
+        ):
+            with self.subTest(label):
+                self.client.logout()
+                if user:
+                    self.client.force_login(user)
+                response = self.client.get(self.url("detail"))
+                self.assertEqual(self.tabs(response), tabs)
+                for text in ("Acme Corporation", ">acme<", "Rockets &amp; more", "badge-verified", image):
+                    self.assertContains(response, text)
 
     def test_other_tabs_keep_the_header_and_hide_the_repositories(self):
         repositories = "The repositories of the organization"
