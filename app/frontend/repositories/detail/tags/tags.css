@@ -8,3 +8,10 @@
   -webkit-user-select: all;
   user-select: all;
 }
+
+/* The delete button stays in view when the table is wider than the screen. */
+.page-repositories-tags .tag-actions {
+  position: sticky;
+  right: 0;
+  --bs-table-bg: var(--uks-surface);
+}

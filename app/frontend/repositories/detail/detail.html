@@ -1,5 +1,4 @@
 {% extends "common/layout/base.html" %}
-{% load ui %}
 {% block title %}{{ repo }}{% endblock %}
 {% block content %}
 <section class="page page-repositories-detail">
@@ -44,7 +43,7 @@
         <tbody>
           {% for tag in latest_tags %}
           <tr>
-            <td>{{ tag.name }}</td>
+            <td><span class="tag-name">{{ tag.name }}</span></td>
             <td>{{ tag.size_bytes|filesizeformat }}</td>
             <td class="text-nowrap">{{ tag.pushed_at|date:"Y-m-d H:i" }} UTC</td>
           </tr>
