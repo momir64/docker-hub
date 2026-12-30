@@ -562,7 +562,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 | Workflow | Trigger | Jobs |
 |---|---|---|
 | `ci.yml` | pull request to `develop` or `main`, push to `develop`, `workflow_call` | `lint` (ruff, `manage.py check`, `makemigrations --check`, compose file check), `test` (`UKS_TEST_DB=ON`, coverage report as artifact), `docker-build` (build app image, no push), `stack` (start the Compose stack from `.env.example`, then `/health/` and a static file through nginx), `branch-name` (PRs only, regex from 11.1) |
-| `cd.yml` | push to `main`, tags `v*.*.*` | calls `ci.yml`, then `publish`: log in to Docker Hub, push `<user>/<APP_NAME>` tagged `latest` (from `main`), `sha-<short>`, and `X.Y.Z` on version tags. Tag commit must be on `main` |
+| `cd.yml` | push to `main`, tags `v*.*.*` | calls `ci.yml`, then `publish`: log in to Docker Hub, push `<user>/<APP_NAME>` tagged `latest` (from `main`), `sha-<short>`, and `X.Y.Z` on version tags. A tag must be `vX.Y.Z` and its commit on `main` |
 
 - Python steps run with `working-directory: app`, the image is built with the context `./app`.
 - Repository settings: variable `DOCKERHUB_USERNAME`, secret `DOCKERHUB_TOKEN`. Required status checks on `develop`: `lint`, `test`, `docker-build`, `branch-name`, `stack`. Same for `main`. Dependabot alerts are on, automatic security updates stay off.

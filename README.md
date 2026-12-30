@@ -29,14 +29,15 @@ docker compose up --build
 
 This runs the application with PostgreSQL, Redis and nginx, migrates the database and creates the super admin. The application is available at http://localhost:8080. Only this computer can reach it, to open it to the network set `HTTP_BIND=0.0.0.0` in `.env`. On Linux, if `id -u` is not 1000, run `sudo chown 1000 secrets` first, so the container can write there.
 
-To run the released image instead of building it, pull it first. While the Docker Hub repository is private, this needs a login:
+To run the released image instead of building it, pull it first:
 
 ```
 cp .env.example .env
-docker login
 docker compose pull
 docker compose up --no-build
 ```
+
+If the Docker Hub repository is private, run `docker login` before pulling. Keep `--build` when you want to run your own code, without it Compose may download and run the released image.
 
 ## Super admin
 
@@ -86,7 +87,7 @@ Branch from `develop` (for example `feature/acc-01-super-admin-setup`) and open 
 
 ## Releasing
 
-A push to `main` or of a `vX.Y.Z` tag runs the checks and then publishes the image to Docker Hub as `<user>/dockerhub`. A push to `main` tags it `latest` and `sha-<short>`, a version tag tags it `X.Y.Z` and `sha-<short>`. A tag on a commit that is not on `main` publishes nothing.
+A push to `main` or of a `vX.Y.Z` tag runs the checks and then publishes the image to Docker Hub as `<user>/dockerhub`. A push to `main` tags it `latest` and `sha-<short>`, a version tag tags it `X.Y.Z` and `sha-<short>`. A tag that is not `vX.Y.Z`, or whose commit is not on `main`, publishes nothing.
 
 ### Setup, once
 
@@ -115,12 +116,14 @@ gh release create vX.Y.Z --verify-tag --generate-notes
 
 ### Rolling back
 
-To run an earlier release, check out its tag, so Compose and nginx match the image, and set `APP_IMAGE=uksuks/dockerhub:X.Y.Z` in `.env`:
+Database migrations of the newer release stay applied. If the older one cannot work with them, reverse them before switching, while the newer image still runs, with `docker compose exec app python manage.py migrate <app> <number>`.
+
+Then check out the earlier release's tag, so Compose and nginx match the image, set `APP_IMAGE=uksuks/dockerhub:X.Y.Z` in `.env` and recreate the containers:
 
 ```
 git checkout vX.Y.Z
 docker compose pull app
-docker compose up -d --no-build
+docker compose up -d --no-build --force-recreate
 ```
 
-Database migrations of the newer release stay applied. If the older one cannot work with them, first reverse them with `docker compose exec app python manage.py migrate <app> <number>` while the newer image still runs. To repair `latest`, fix the problem on a `hotfix/` branch from `main`, release it as the next patch version and merge `main` back into `develop`.
+To repair `latest`, fix the problem on a `hotfix/` branch from `main`, release it as the next patch version and merge `main` back into `develop`.
