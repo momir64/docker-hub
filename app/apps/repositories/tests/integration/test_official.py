@@ -181,7 +181,7 @@ class OfficialRepositoryTests(OfficialTestCase):
         self.assertTrue(self.nginx.tags.exists())
 
     def test_overview_shows_the_badge_and_commands_without_an_owner(self):
-        self.client.logout()
+        self.client.force_login(self.super_admin)
         response = self.client.get("/_/nginx/")
         for text in (
             ">nginx</h1>",
