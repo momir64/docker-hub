@@ -9,7 +9,12 @@
   user-select: all;
 }
 
-/* The delete button stays in view when the table is wider than the screen. */
+/* The pinned cells would otherwise cover the rounded corners of the card. */
+.page-repositories-tags .table-responsive {
+  border-radius: var(--bs-card-inner-border-radius);
+}
+
+/* The delete column stays in view when the table is wider than the screen. */
 .page-repositories-tags .tag-actions {
   position: sticky;
   right: 0;
