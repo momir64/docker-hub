@@ -1,0 +1,15 @@
+{% extends "common/layout/base.html" %}
+{% block title %}{{ owner.username }}{% endblock %}
+{% block content %}
+<section class="page page-repositories-user">
+  {% include "common/components/page_title/page_title.html" with title=owner.username subtitle=full_name actions="repositories/user/user_badges/user_badges.html" %}
+  {% if owner.bio %}<p class="text-break">{{ owner.bio|linebreaksbr }}</p>{% endif %}
+  <p class="text-body-secondary mb-4">Joined {{ owner.date_joined|date:"Y-m-d H:i" }} UTC</p>
+  {% for repo in page_obj %}
+  {% include "common/components/repo_card/repo_card.html" %}
+  {% empty %}
+  {% include "common/components/empty_state/empty_state.html" with icon="deployed_code" title="No repositories to show." %}
+  {% endfor %}
+  {% include "common/components/pagination/pagination.html" %}
+</section>
+{% endblock %}

@@ -47,6 +47,8 @@ app/frontend/
       mine_list/
     official_list/
       official_create/
+    user/
+      user_badges/
   organizations/
     admin_list/
     detail/
@@ -212,6 +214,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 | New repository | `repositories/mine/create/` | `repositories:create` `/repositories/new/` | - | regular users | REP-02 (S2) |
 | Official repositories | `repositories/official_list/` | `repositories:official_list` `/repositories/official/` | - | admins | REP-06 (S2) |
 | New official repository | `repositories/official_list/official_create/` | `repositories:official_create` `/repositories/official/new/` | - | admins | REP-06 (S2) |
+| User | `repositories/user/` | `repositories:user` `/u/<str:username>/` | part `user_badges/` | all, only accounts with the role `USER` | REP-07 (S2) |
 | Repository | `repositories/detail/` | `repositories:detail` `/r/<str:owner>/<str:name>/`<br>`repositories:official_detail` `/_/<str:name>/` | part `detail_badges/` | by access level | REP-03 (S2) |
 | Tags | `repositories/detail/tags/` | `repositories:tags` `/r/<str:owner>/<str:name>/tags/`<br>`repositories:official_tags` `/_/<str:name>/tags/` | `tags.css`, part `tags_list/` | READ | REP-04 (S2) |
 | Repository settings | `repositories/detail/settings/` | `repositories:settings` `/r/<str:owner>/<str:name>/settings/`<br>`repositories:official_settings` `/_/<str:name>/settings/` | - | ADMIN | REP-03 (S2) |
