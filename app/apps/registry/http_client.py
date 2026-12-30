@@ -159,14 +159,16 @@ class HttpRegistryClient(RegistryClient):
         total = 0
         for digest in children:
             try:
-                child = self._get_manifest(path, digest, token)
-            except RegistryNotFound:
-                # The tag itself exists, so a missing platform must not look like a missing tag.
+                total += self._size(path, self._get_manifest(path, digest, token), token)
+            except RegistryError:
+                # The tag itself exists, so a missing platform must not look like a missing tag. The registry also
+                # accepts an entry that points to a plain blob and answers 500 when it is read.
                 logger.warning(
-                    "Platform manifest %s of %s is missing, its size is skipped", digest, path, extra={"repo": path}
+                    "Platform manifest %s of %s cannot be read, its size is skipped",
+                    digest,
+                    path,
+                    extra={"repo": path},
                 )
-                continue
-            total += self._size(path, child, token)
         return total
 
     @staticmethod
