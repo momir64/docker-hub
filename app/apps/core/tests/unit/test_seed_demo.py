@@ -44,10 +44,10 @@ class SeedDemoTests(TestCase):
         verified = User.objects.filter(verified_publisher=True).values_list("username", flat=True)
         sponsored = User.objects.filter(sponsored_oss=True).values_list("username", flat=True)
         self.assertEqual((list(verified), list(sponsored)), (["alice"], ["bobby"]))
-        self.assertEqual(Organization.objects.get(sponsored_oss=True).name, "globex")
+        self.assertEqual(Organization.objects.get(sponsored_oss=True).namespace, "globex")
         self.assertLessEqual(
             {"alice", "bobby", "carla"},
-            set(Membership.objects.filter(organization__name="acme").values_list("user__username", flat=True)),
+            set(Membership.objects.filter(organization__namespace="acme").values_list("user__username", flat=True)),
         )
         repositories = {repo.registry_path: repo.visibility for repo in Repository.objects.all()}
         private = ("alice/notes", "acme/secret", "hardened")
@@ -66,11 +66,11 @@ class SeedDemoTests(TestCase):
         self.assertGreater(visible_to(alice).belonging_to(alice).count(), 12)
         self.assertGreater(public.count(), 12)
         self.assertGreater(public.official().count(), 12)
-        self.assertGreater(Repository.objects.filter(owner_org__name="acme").count(), 12)
+        self.assertGreater(Repository.objects.filter(owner_org__namespace="acme").count(), 12)
         self.assertGreater(Tag.objects.filter(repository__name="builds").count(), 25)
         self.assertGreater(User.objects.filter(role=Role.USER).count(), 20)
         self.assertGreater(Organization.objects.count(), 20)
-        self.assertGreater(Membership.objects.filter(organization__name="acme").count(), 12)
+        self.assertGreater(Membership.objects.filter(organization__namespace="acme").count(), 12)
 
     def test_the_filler_data_has_private_repositories_and_different_star_counts(self):
         seed()
@@ -112,8 +112,8 @@ class SeedDemoTests(TestCase):
 
     def test_the_last_push_orders_the_repositories(self):
         seed()
-        newer = Repository.objects.get(owner_org__name="acme", name="api")
-        older = Repository.objects.get(owner_org__name="globex", name="site")
+        newer = Repository.objects.get(owner_org__namespace="acme", name="api")
+        older = Repository.objects.get(owner_org__namespace="globex", name="site")
         self.assertGreater(newer.updated_at, older.updated_at)
 
     def test_second_run_creates_nothing_new(self):
@@ -173,7 +173,7 @@ class SeedDemoTests(TestCase):
 
     def test_reset_undoes_the_changes_a_second_run_keeps(self):
         seed()
-        secret = Repository.objects.filter(owner_org__name="acme", name="secret")
+        secret = Repository.objects.filter(owner_org__namespace="acme", name="secret")
         grants = TeamRepositoryPermission.objects.filter(team__name="readers")
         secret.update(visibility=Visibility.PUBLIC)
         grants.update(access=AccessLevel.WRITE)
@@ -212,8 +212,8 @@ class SeedDemoTests(TestCase):
         cases = {
             "user": lambda: UserFactory(username="alice"),
             "email": lambda: UserFactory(email="alice@demo.test"),
-            "organization as a user name": lambda: OrganizationFactory(name="bobby"),
-            "organization": lambda: OrganizationFactory(name="acme"),
+            "organization as a user name": lambda: OrganizationFactory(namespace="bobby"),
+            "organization": lambda: OrganizationFactory(namespace="acme"),
             "official repository": lambda: RepositoryFactory(official=True, name="nginx", created_by=None),
             "user named like an official repository": lambda: UserFactory(username="python"),
             "official repository named like an organization": lambda: RepositoryFactory(official=True, name="globex"),

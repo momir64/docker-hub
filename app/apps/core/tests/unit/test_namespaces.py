@@ -41,11 +41,15 @@ class NamespaceValidatorTests(SimpleTestCase):
 class NameTakenTests(TestCase):
     def test_users_organizations_and_official_repositories_share_one_name_space(self):
         UserFactory(username="alice")
-        OrganizationFactory(name="acme")
+        OrganizationFactory(namespace="acme", name="Rockets")
         RepositoryFactory(name="nginx", official=True)
         for value in ("alice", "ALICE", "acme", "nginx"):
             with self.subTest(value=value):
                 self.assertTrue(is_name_taken(value))
+
+    def test_the_shown_name_of_an_organization_takes_nothing(self):
+        OrganizationFactory(namespace="acme", name="rockets")
+        self.assertFalse(is_name_taken("rockets"))
 
     def test_other_repositories_do_not_take_a_name(self):
         RepositoryFactory(name="webapp")

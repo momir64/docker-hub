@@ -54,15 +54,27 @@ FILLER_USERS = {username: {"first_name": username.capitalize()} for username in 
 
 ORGANIZATIONS = {
     "acme": {
+        "name": "Acme Corporation",
         "owner": "alice",
         "members": ["bobby", "carla", *FILLER_USERNAMES[:12]],
         "description": "Services of the Acme team",
     },
-    "globex": {"owner": "carla", "members": [], "description": "Open source at Globex", "sponsored_oss": True},
+    "globex": {
+        "name": "Globex Open Source",
+        "owner": "carla",
+        "members": [],
+        "description": "Open source at Globex",
+        "sponsored_oss": True,
+    },
 }
 ORGANIZATIONS |= {
-    name: {"owner": owner, "members": [], "description": f"The {name.capitalize()} team"}
-    for name, owner in zip(FILLER_ORGANIZATIONS, FILLER_USERNAMES)
+    namespace: {
+        "name": namespace.capitalize(),
+        "owner": owner,
+        "members": [],
+        "description": f"The {namespace.capitalize()} team",
+    }
+    for namespace, owner in zip(FILLER_ORGANIZATIONS, FILLER_USERNAMES)
 }
 
 TEAMS = {
@@ -249,22 +261,23 @@ def load_organizations(users):
     organization_model = apps.get_model("organizations.Organization")
     membership_model = apps.get_model("organizations.Membership")
     organizations = {}
-    for name, fields in ORGANIZATIONS.items():
+    for namespace, fields in ORGANIZATIONS.items():
         owner = users[fields["owner"]]
-        organization = organization_model.objects.filter(name=name).first()
+        organization = organization_model.objects.filter(namespace=namespace).first()
         if organization is None:
-            require_free_name(name)
+            require_free_name(namespace)
             organization = organization_model.objects.create_with_owner(
                 owner=owner,
-                name=name,
+                namespace=namespace,
+                name=fields["name"],
                 description=fields["description"],
                 sponsored_oss=fields.get("sponsored_oss", False),
             )
         elif organization.owner_id != owner.pk:
-            raise name_taken(name)
+            raise name_taken(namespace)
         for member in fields["members"]:
             membership_model.objects.get_or_create(organization=organization, user=users[member])
-        organizations[name] = organization
+        organizations[namespace] = organization
     return organizations
 
 

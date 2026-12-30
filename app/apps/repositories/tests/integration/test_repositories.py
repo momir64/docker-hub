@@ -30,7 +30,7 @@ class RepositoryTestCase(TestCase):
         cls.alice = UserFactory(username="alice")
         cls.bobby = UserFactory(username="bobby")
         cls.admins = [UserFactory(admin=True), UserFactory(super_admin=True)]
-        cls.acme = OrganizationFactory(name="acme")
+        cls.acme = OrganizationFactory(namespace="acme", name="Acme Corporation")
         MembershipFactory(user=cls.alice, organization=cls.acme)
 
     def setUp(self):
@@ -74,7 +74,7 @@ class RepositoryCreateTests(RepositoryTestCase):
 
     def test_invalid_input_shows_the_errors_and_keeps_the_values(self):
         RepositoryFactory(owner_user=self.alice, name="taken")
-        OrganizationFactory(name="other")
+        OrganizationFactory(namespace="other")
         cases = (
             ({"name": "My Repo"}, "name", "Use 2 to 100 lowercase letters and digits"),
             ({"name": "taken"}, "name", "This name is already taken."),
@@ -131,7 +131,7 @@ class RepositoryHomeTests(RepositoryTestCase):
         self.add("web")
         self.add("web-private", private=True)
         self.add("web", self.acme)
-        OrganizationFactory(name="other")
+        OrganizationFactory(namespace="other")
         cases = (
             ("?q=priv", ["alice/web-private"]),
             ("?owner=me", ["alice/web", "alice/web-private"]),
@@ -280,14 +280,12 @@ class RepositoryDetailTests(RepositoryPageTestCase):
             with self.subTest(text=text):
                 self.assertContains(response, text)
 
-    def test_owner_links_to_the_organization_only_for_its_members(self):
-        link = '<a href="/orgs/acme/">acme</a>'
-        for user, linked in ((self.alice, True), (self.acme.owner, True), (self.bobby, False), (None, False)):
+    def test_owner_links_to_the_organization_for_everyone(self):
+        for user in (self.alice, self.acme.owner, self.bobby, self.admins[0], None):
             with self.subTest(user=str(user)):
                 self.sign_in(user)
                 response = self.client.get(self.api.get_absolute_url())
-                self.assertContains(response, link if linked else '<dd class="mb-0">acme</dd>')
-                self.assertEqual(link in response.content.decode(), linked)
+                self.assertContains(response, '<a href="/orgs/acme/">Acme Corporation</a>')
 
     def test_tabs_follow_the_access(self):
         cases = (
@@ -304,6 +302,65 @@ class RepositoryDetailTests(RepositoryPageTestCase):
                 expected = [path, f"{path}tags/"] + ([f"{path}settings/"] if manages else [])
                 self.assertEqual([tab["url"] for tab in tabs], expected)
                 self.assertEqual([tab["label"] for tab in tabs if tab["active"]], ["Overview"])
+
+
+class OrganizationNameTests(RepositoryTestCase):
+    """The name of an organization is free text and not unique, so it must not decide anything."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.other = OrganizationFactory(namespace="evilorg", owner=cls.alice)
+        cls.personal = RepositoryFactory(owner_user=cls.bobby, name="api")
+        cls.api, cls.other_api = (
+            RepositoryFactory(owner_user=None, owner_org=owner, name="api") for owner in (cls.acme, cls.other)
+        )
+
+    # The name of another organization, its namespace, a user, the option "Me" and names that are no part of a URL.
+    NAMES = ("Acme Corporation", "acme", "bobby", "me", "Evil Org", "a/b")
+
+    def rename(self, name):
+        self.other.name = name
+        self.other.save()
+
+    def test_every_repository_keeps_its_own_page(self):
+        repos = (("acme/api", self.api), ("evilorg/api", self.other_api), ("bobby/api", self.personal))
+        for name in self.NAMES:
+            self.rename(name)
+            for path, repo in repos:
+                with self.subTest(name=name, path=path):
+                    response = self.client.get(f"/r/{path}/")
+                    self.assertContains(response, f'value="docker pull localhost:8080/{path}:latest"')
+                    self.assertEqual(response.context["repo"], repo)
+
+    def test_lists_and_filter_use_the_namespace(self):
+        for name in self.NAMES:
+            self.rename(name)
+            for query, expected in (("", ["acme/api", "evilorg/api"]), ("?owner=evilorg", ["evilorg/api"])):
+                with self.subTest(name=name, query=query):
+                    response = self.client.get(f"{MINE}{query}")
+                    self.assertCountEqual([repo.registry_path for repo in response.context["page_obj"]], expected)
+
+    def test_repository_is_created_for_the_chosen_owner(self):
+        for number, name in enumerate(self.NAMES):
+            self.rename(name)
+            for owner, expected in (("acme", self.acme), ("evilorg", self.other), ("me", None)):
+                with self.subTest(name=name, owner=owner):
+                    repo_name = f"{owner}-{number}"
+                    self.client.post(CREATE, {"owner": owner, "name": repo_name, "visibility": "PUBLIC"})
+                    self.assertEqual(Repository.objects.get(name=repo_name).owner_org, expected)
+
+    def test_deleting_a_tag_leaves_the_images_of_the_other_organization(self):
+        reset_registry_client()
+        self.addCleanup(reset_registry_client)
+        registry = get_registry_client()
+        for path in ("acme/api", "evilorg/api"):
+            for tag in ("v1", "v2"):
+                registry.push(path, tag)
+        self.rename("acme")
+        services.delete_tag(TagFactory(repository=self.other_api, name="v1"))
+        self.assertEqual(registry.list_tags("evilorg/api"), ["v2"])
+        self.assertEqual(registry.list_tags("acme/api"), ["v1", "v2"])
 
 
 class RepositorySettingsTests(RepositoryPageTestCase):

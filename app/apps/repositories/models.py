@@ -62,7 +62,7 @@ class Repository(models.Model):
     def registry_path(self):
         if self.is_official:
             return self.name
-        owner = self.owner_user.username if self.owner_user_id else self.owner_org.name
+        owner = self.owner_user.username if self.owner_user_id else self.owner_org.namespace
         return f"{owner}/{self.name}"
 
     def get_absolute_url(self):

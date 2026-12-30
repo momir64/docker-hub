@@ -34,7 +34,7 @@ class CreateRepositoryTests(TestCase):
         cls.bobby = UserFactory(username="bobby")
         cls.admin = UserFactory(admin=True)
         cls.super_admin = UserFactory(super_admin=True)
-        cls.acme = OrganizationFactory(name="acme")
+        cls.acme = OrganizationFactory(namespace="acme")
         MembershipFactory(user=cls.alice, organization=cls.acme)
 
     def create(self, **overrides):
