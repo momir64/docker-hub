@@ -2,6 +2,8 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
@@ -63,6 +65,12 @@ class ProductionSettingsTests(SimpleTestCase):
         result = run_python("-c", SHOW_PRODUCTION_SETTINGS, **variables)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
+
+    def test_log_file_is_in_the_directory_of_the_environment(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        show = "import config.settings.base as base; print(base.LOGGING['handlers']['file']['filename'])"
+        result = run_python("-c", show, LOG_DIR=str(folder))
+        self.assertEqual(Path(result.stdout.strip()), folder / "app.json.log")
 
     def test_secret_key_is_required_when_debug_is_off(self):
         result = run_python("-c", SHOW_PRODUCTION_SETTINGS)

@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from apps.core.json_logging import logging_settings
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -93,6 +95,9 @@ STATICFILES_DIRS = [BASE_DIR / "frontend"]
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+LOG_DIR = Path(os.environ.get("LOG_DIR", BASE_DIR / "logs"))
+LOGGING = logging_settings(LOG_DIR)
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
