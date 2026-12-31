@@ -117,7 +117,7 @@ def remove_organization_stars(user, organization):
     if deleted:
         logger.info(
             "Stars of a new member removed",
-            extra={"user": user.username, "org": organization.name, "stars": deleted},
+            extra={"user": user.username, "org": organization.namespace, "stars": deleted},
         )
 
 

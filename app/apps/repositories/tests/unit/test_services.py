@@ -330,7 +330,7 @@ class StarTests(TestCase):
     def setUpTestData(cls):
         cls.alice = UserFactory(username="alice")
         cls.bobby = UserFactory(username="bobby")
-        cls.acme = MembershipFactory(user=cls.alice, organization__name="acme").organization
+        cls.acme = MembershipFactory(user=cls.alice, organization__namespace="acme").organization
         cls.foreign = RepositoryFactory(owner_user=cls.bobby, name="web")
         cls.foreign_org = RepositoryFactory(organization=True)
         cls.official = RepositoryFactory(official=True, name="nginx")
