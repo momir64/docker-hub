@@ -3,7 +3,7 @@ name: dockerhub
 services:
   app:
     build: ./app
-    image: ${APP_IMAGE:-perodeformero/${APP_NAME:-dockerhub}:latest}
+    image: ${APP_IMAGE:-uksuks/${APP_NAME:-dockerhub}:latest}
     env_file: .env
     environment:
       UKS_TEST_DB: "OFF"

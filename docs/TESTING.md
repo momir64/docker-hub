@@ -11,7 +11,7 @@ coverage run manage.py test
 coverage report
 ```
 
-CI runs these checks on every pull request and fails when the coverage is under 75%. It also builds the app image and checks the compose file.
+CI runs these checks on every pull request and fails when the coverage is under 75%. It also builds the app image and checks the compose file and the workflows.
 
 Tests use SQLite, a local-memory cache and a fast password hasher, so they need no containers.
 
