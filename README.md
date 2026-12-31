@@ -65,6 +65,16 @@ The super admin must choose a new password at the first login, before using anyt
 
 For manual testing and the demo, run `python manage.py seed_demo` from the `app` directory, or `docker compose exec app python manage.py seed_demo` with Docker. It creates accounts, organizations, teams, repositories, tags and stars, and prints the accounts with their shared password. Only the five named accounts can sign in, the others are there so that lists have more than one page. Running it again adds what is missing and resets changed demo passwords, but keeps your other changes, such as a repository's visibility or a team's permission. `--reset` starts over: it removes the demo accounts, everything they own (including what you made while signed in as one of them) and the demo official repositories, then loads the demo data fresh. The password is public in this repository, so load the data only where nobody else can reach the application.
 
+## Logs
+
+Every request and business event is one JSON line in `app.json.log` in `LOG_DIR` (`app/logs` for a local run, the `app_logs` volume with Docker) and one line of plain text on the console. To follow the file with Docker:
+
+```
+docker compose exec app tail -f /app/logs/app.json.log
+```
+
+`app/apps/core/json_logging.py` shows how to add an event.
+
 ## Tests
 
 From the `app` directory:

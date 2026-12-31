@@ -34,7 +34,7 @@ Files of the same folder are on one line. `__init__.py` files are not listed, `f
 docker-hub/
   app/                 the Django project, one image (services app and log-shipper)
     Dockerfile  entrypoint.sh  .dockerignore  manage.py  requirements.txt  requirements-dev.txt  pyproject.toml  .coveragerc
-    config/  settings/(base.py test.py prod.py)  urls.py  wsgi.py  wiring.py  staticfiles.py
+    config/  settings/(base.py test.py prod.py)  urls.py  wsgi.py  wiring.py  staticfiles.py  test_runner.py
     apps/
       core/
         apps.py  badges.py  cache.py  context_processors.py  dialogs.py  fields.py  json_logging.py  middleware.py  namespaces.py  placeholders.py  urls.py
@@ -352,6 +352,7 @@ Log shipping, Elasticsearch client, log query language, analytics page.
 | `staticfiles.py` | static files app config that leaves the `.html` templates of `frontend/` out of `collectstatic` | SKL-01 |
 | `wsgi.py` | gunicorn entry point | SKL-01 |
 | `wiring.py` | picks the settings module from `UKS_TEST_DB`, used by `manage.py` and `wsgi.py` | INF-01 |
+| `test_runner.py` | keeps log records from being printed or written during the tests | LOG-01 |
 
 ### app/ root files (Student 3)
 
