@@ -59,7 +59,7 @@ Defense: all containers must run on one laptop through one `docker-compose.yml`.
 - The entrypoint runs the init steps only when the container command is gunicorn. `log-shipper` has its own command, waits for `app` to be healthy (the tables exist) and disables the image healthcheck.
 - The image runs as a non-root user and defaults to `UKS_TEST_DB=OFF`. Static files are published under hashed names (`ManifestStaticFilesStorage`), so nginx may cache them for long. A file that a stylesheet or script refers to, a source map included, must exist, otherwise the start fails.
 - `app` has both `build:` and `image: ${APP_IMAGE:-<dockerhub-user>/${APP_NAME}:latest}`, so `docker compose pull && docker compose up` can run the image published by CD.
-- `backend` is an internal network: containers that are only on it cannot reach anything outside the stack. The two-machine fallback of 14.1 has to switch that off.
+- `backend` is an internal network: containers that are only on it cannot reach anything outside the stack. The two-machine fallback of 13.1 has to switch that off.
 - `app` looks names up with a one-second timeout and a single attempt (`dns_opt`), which keeps the delay caused by a stopped Redis to a few seconds per request.
 - Nginx sets `X-Real-IP` and `X-Forwarded-For`, the app takes the client IP only from them. Only plain HTTP on `localhost` is in scope, no TLS.
 - `.gitattributes` forces LF line endings for all text files, the same as `.editorconfig`. Windows checkouts would otherwise break the entrypoint script.
@@ -175,6 +175,7 @@ get_or_set_versioned(namespace, key, ttl, builder); bump_version(namespace)
 | explore | `/explore/` | `search` | all |
 | repositories | `/repositories/`, `/repositories/new/` | `mine`, `create` | regular users |
 | repositories | `/repositories/official/`, `/repositories/official/new/` | `official_list`, `official_create` | admins |
+| repositories | `/u/<username>/` | `user` | all |
 | repositories | `/r/<owner>/<name>/` and its `tags/`, `tags/<tag>/delete/`, `settings/`, `delete/`, `star/` (POST) | `detail`, `tags`, `tag_delete`, `settings`, `delete`, `star` | by access level |
 | repositories | `/_/<name>/` and the same suffixes | `official_detail`, `official_tags`, `official_tag_delete`, `official_settings`, `official_delete`, `official_star` | official repos |
 | organizations | `/orgs/`, `/orgs/new/` | `list`, `create` | regular users |
@@ -292,7 +293,7 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 
 ### FR-ADM - Admin works with users
 - FR-ADM-1 Any admin searches regular users (username or email contains), paginated.
-- FR-ADM-2 Any admin switches each badge (Verified Publisher, Sponsored OSS) of a user on or off independently. The badge appears on the user's profile, on their repositories in Explore and on repository pages. Changes are logged.
+- FR-ADM-2 Any admin switches each badge (Verified Publisher, Sponsored OSS) of a user on or off independently. The badge appears on the user's profile and user page, on their repositories in Explore and on repository pages. Changes are logged.
 - FR-ADM-3 Any admin searches organizations (name or namespace contains), paginated, and switches the same two badges of an organization independently (A8). The badge appears on the organization page, on its repositories in Explore and on repository pages. Changes are logged.
 
 ### FR-EXP - Explore
@@ -306,12 +307,13 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 ### FR-REPO - Repositories
 - FR-REPO-1 "Repositories" home lists repositories owned by the user and those of organizations the user belongs to that the user may see (public ones, private ones with access). Filter by name text, owner (me / each org) and visibility. Sorted by last update, 12 per page, links to details. Admins who open this page are redirected to Official repositories.
 - FR-REPO-2 Create: name, description (optional), visibility (default public), owner = self or one of the user's organizations. Admins get 403. In an organization the creator gets ADMIN on the new repository (A7). The registry needs no action, the repository is created there on first push.
-- FR-REPO-3 Detail page (public repos visible to all): description, owner (a user as plain text, an organization as a link to its page), badges, star count (0 until the bonus is built), 5 newest tags with link to all, last updated, copyable commands (`docker login`, `docker tag`, `docker push`, `docker pull`). Management links depend on access level.
+- FR-REPO-3 Detail page (public repos visible to all): description, owner (a link to the user's page or the organization's page), badges, star count (0 until the bonus is built), 5 newest tags with link to all, last updated, copyable commands that work for the viewer (`docker pull` for everyone, `docker login` with WRITE access or on a private repository, `docker tag` and `docker push` with WRITE access). Management links depend on access level.
 - FR-REPO-4 Settings (ADMIN access): change description and visibility. Name is immutable.
 - FR-REPO-5 Tags page: all tags (name, digest, size, pushed at), sort by newest / oldest / name / size, filter by name text, 25 per page.
 - FR-REPO-6 Delete tag (WRITE or above): a confirmation page, then only the chosen tag is removed, other tags of the same image stay. The tag is deleted in the registry first, then its row. The image is deleted too when no other tag uses it.
 - FR-REPO-7 Delete repository (ADMIN): confirmation by typing the name. Registry images are deleted first, then the repository with tags, stars and permissions. If the registry fails, an error is shown and the repository stays with its tags, stars and permissions. Images deleted before the failure stay deleted, the next attempt deletes the rest.
 - FR-REPO-8 Private repositories return 404 to users without READ.
+- FR-REPO-9 User page `/u/<username>/`, open to everyone: username, first and last name, bio, badges, joined date and the user's repositories that the viewer may see, last updated first, 12 per page. The e-mail is never shown. Only `USER` accounts have a user page, anything else is 404.
 
 ### FR-ORG - Organizations
 - FR-ORG-1 List of organizations the user belongs to, link to details, create button.
@@ -337,7 +339,7 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 ### FR-REG - Registry integration (details in section 6)
 - FR-REG-1 Distribution registry reachable through nginx at `/v2/`, token auth, delete enabled, notifications configured.
 - FR-REG-2 Token endpoint `/registry/token/` (GET and POST OAuth2 password grant) issues JWTs with the actions the user is allowed (4.3).
-- FR-REG-3 Push is allowed only to repositories that already exist in the app. Official repositories only for admins.
+- FR-REG-3 Push needs WRITE access. A repository that does not exist yet can be pushed to only in the cases of A5. Official repositories only for admins.
 - FR-REG-4 Users never get `delete` or catalog scopes. The app uses its own internal token for delete and list calls.
 - FR-REG-5 Webhook `/registry/events/` (bearer secret) keeps `Tag` rows in sync.
 - FR-REG-6 `manage.py sync_registry [--repository path]` resyncs everything.
@@ -355,9 +357,9 @@ A user who cannot see an object gets 404, a user who sees it but may not act get
 
 ### 5.1 Explore relevance (FR-EXP-2)
 
-Query is lowercased and split by whitespace into tokens. For each repository:
-`score = sum over tokens of (name equals token: 100, name starts with: 60, name contains: 30, owner name contains: 15, description contains: 10)`
-`+ 40 if official`. Ties: star count descending, then `updated_at` descending.
+Query is lowercased and split on whitespace and `/` into tokens. For each repository:
+`score = sum over tokens of (name equals token: 100, name starts with: 60, name contains: 30, owner namespace or organization name contains: 15, description contains: 10)`
+`+ 40 if official`, `+ 200 if the query is the full namespace/name`. Ties: star count descending, then `updated_at` descending.
 Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL. Repositories with score 0 for all tokens are excluded.
 
 ### NFR - Non-functional requirements
@@ -376,17 +378,17 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 ### 6.1 Push flow (`docker push localhost:8080/alice/app:v1`)
 
 1. Docker CLI calls `/v2/` through nginx. Registry answers 401 with `WWW-Authenticate: Bearer realm="<REGISTRY_TOKEN_REALM>",service="<SERVICE>",scope="repository:alice/app:pull,push"`.
-2. Client calls `/registry/token/?service=...&scope=...` with Basic credentials (username or email + password). Django authenticates, resolves `Repository` by `registry_path`, computes the allowed actions with `get_access`, signs the token.
+2. Client calls `/registry/token/?service=...&scope=...` with Basic credentials (username or email + password). Django authenticates, resolves `Repository` by `registry_path`, computes the allowed actions with `get_access` (A5 for a repository that does not exist yet), signs the token.
 3. Client retries with `Authorization: Bearer <jwt>`. Registry verifies signature (`rootcertbundle`) and `access` claims, stores blobs and manifest.
-4. Registry sends a notification to `/registry/events/`. The app reads the tag list and manifests through the registry API (internal token) and updates `Tag` rows.
+4. Registry sends a notification to `/registry/events/`. The app creates the repository if the push was to a new one (A5), reads the tag list and manifests through the registry API (internal token) and updates `Tag` rows.
 
 ### 6.2 Token details
 - JWT RS256. Claims: `iss` = issuer, `sub` = username (empty for anonymous), `aud` = service, `iat`, `nbf`, `exp` (+5 min), `jti`, `access` = `[{"type":"repository","name":"alice/app","actions":["pull","push"]}]`.
 - Header `kid` is the RFC 7638 thumbprint of the public key: SHA-256 of the JSON `{"e":...,"kty":"RSA","n":...}` (keys sorted, no spaces), base64url without padding.
-- Action mapping: `pull` if access >= READ, `push` if >= WRITE. Never `delete` or `registry:catalog:*` for users.
+- Action mapping: `pull` if access >= READ, `push` if >= WRITE, both for a repository that does not exist yet when A5 allows it. Never `delete` or `registry:catalog:*` for users.
 - Name resolution: `<name>` (one component) is an official repository, `<owner>/<name>` (two components) is a user or organization repository. Any other shape is denied.
 - A request may carry several `scope` parameters (a push also asks `pull` on other repositories for blob mounts), each is evaluated separately. A request without scope (`docker login`) returns a token with empty access for valid credentials and 401 for wrong ones. Without credentials and without scope the answer is an anonymous token.
-- Anonymous requests get pull-only tokens for public repositories. Unknown repository or no rights: token with empty actions (registry then answers 401/403 itself).
+- Anonymous requests get pull-only tokens for public repositories. Any other unknown repository, or no rights: token with empty actions (registry then answers 401/403 itself).
 - Wrong credentials or `must_change_password` returns 401 and logs `Login failed` / `Registry access denied` as WARNING.
 - Response JSON: `{"token": ..., "access_token": ..., "expires_in": 300, "issued_at": ...}`. POST with `grant_type=password` must work, Docker Desktop with the containerd image store uses it.
 - The CLI also sends `account`, `client_id`, `offline_token` and `access_type`, the endpoint accepts and ignores them. Every failure answers 401 with `{"details": "<reason>"}` (the body Docker Hub uses), the CLI prints the reason after `unauthorized:`, the spike confirms the exact output.
@@ -419,7 +421,7 @@ The unmodified `docker` CLI is the only client. Compatible means that each comma
 |---|---|---|---|
 | 1 | `docker login localhost:8080` (username or email, password) | Succeeds for valid credentials. A wrong password or an account that must change its password fails and the CLI prints the reason | REG-03 |
 | 2 | `docker logout localhost:8080` | Removes the local credentials, nothing on the server | - |
-| 3 | `docker push localhost:8080/<owner>/<name>:<tag>` | Succeeds with WRITE access to an existing repository, fails with an authorization error for an unknown repository or without WRITE | REG-02, REG-03 |
+| 3 | `docker push localhost:8080/<owner>/<name>:<tag>` | Succeeds with WRITE access, or when the repository is new and A5 allows it (it is then created). Fails with an authorization error otherwise | REG-02, REG-03, REG-04 |
 | 4 | `docker pull localhost:8080/<owner>/<name>` by tag or by digest | Anonymous for public repositories, after login for private ones with READ access, an authorization error otherwise | REG-03 |
 | 5 | `docker pull` and `docker push` of an official repository, `localhost:8080/<name>` (one path component) | Same rules, push for admins only | REG-03, REP-06 |
 | 6 | `docker buildx build --platform linux/amd64,linux/arm64 --push` | The multi-arch index is stored, the tag appears in the app with the summed size | REG-04 |
@@ -498,7 +500,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 
 - **Foundation**: Bootstrap 5 vendored in `app/frontend/common/assets/vendor/` (no CDN at defense), tokens in `common/assets/css/tokens.css` mapped onto Bootstrap variables, shared styles split by topic in `common/assets/css/` (`base`, `buttons`, `tables`, `messages`). Page and component styles live next to their template and are scoped by the root class of the page (FRONTEND.md section 4), a rule that a second page needs moves to the matching shared file. No Node, no TypeScript or Sass, no build step: plain CSS and JavaScript (ES modules).
 - **Look**: dark, flat and calm, in the spirit of Material Design but built only from what Bootstrap already has (`data-bs-theme="dark"`, floating labels, form switches, its pagination). No custom form controls and no custom pager.
-- **Tokens** (single source): primary Docker blue `#1D63ED`, hover `#3D7BF0`, soft `#12294F`, accent `#279EFF` (links, logo, highlights), ink `#FFFFFF`, muted `#AAAAAA`, background `#202020`, surface `#161616` (cards and tables), sidebar `#141414`, border `#303030`, border of form controls `#6E6E6E`, success `#51A930`, warning `#E0A43A`, danger `#F2596F`, sponsored `#B48CF2`, radius 8 px for controls and 16 px for cards, no shadows, font stack `Roboto, "Segoe UI", system-ui, sans-serif` at 14 px (Roboto vendored). No colors outside the tokens.
+- **Tokens** (single source): primary Docker blue `#1D63ED`, hover `#3D7BF0`, soft `#12294F`, accent `#279EFF` (links, logo, highlights), ink `#FFFFFF`, muted `#AAAAAA`, background `#202020`, surface `#161616` (cards and tables), sidebar `#141414`, border `#303030`, border of form controls `#6E6E6E`, success `#51A930`, warning `#E0A43A`, danger `#F2596F`, sponsored `#B48CF2`, radius 8 px for controls and 16 px for cards, no shadows except on the corner messages, font stack `Roboto, "Segoe UI", system-ui, sans-serif` at 14 px (Roboto vendored). No colors outside the tokens.
 - **Badges**: Official = blue filled, Verified Publisher = green outline, Sponsored OSS = purple outline, Private = grey outline.
 - **Icons**: `{% icon "name" %}` tag (Material Symbols Outlined, vendored), filled for the active sidebar item. The icon set can be swapped in that one tag.
 - **Layout**: every page extends `common/layout/base.html` (blocks `title`, `page_title`, `content`, `page_css`, `page_js`). Login, registration and password change have no sidebar: UI-01 wraps the sidebar in a `sidebar` block, those pages override it with only the logo in the top left corner and centre their form. The shell is a fixed vertical sidebar on the left, darker than the page, with the two-tone logo, the items of the role as in FR-CORE-2 (muted, the active one white) and the account block and logout at the bottom, and the scrolling content next to it, a centred column. There is no top header and no footer. Spacing uses Bootstrap utilities only, no inline styles.
@@ -571,9 +573,9 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 
 ---
 
-## 14. Risks and decisions
+## 13. Risks and decisions
 
-### 14.1 Risks and fallbacks
+### 13.1 Risks and fallbacks
 
 | Risk | Mitigation |
 |---|---|
@@ -585,7 +587,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 | Schedule | ANA-04 (query builder) is dropped first, then the bonus (STAR-01), then the closing tasks (TST-01 quality pass, DOC-01 defense preparation) shrink to a checklist |
 | The Docker CLI behaves differently on another OS, image store or host name (token flow, insecure registry) | The matrix of 6.5 is checked in the spike on every OS the team uses and repeated by hand on the final stack (REG-05), unsupported commands are documented |
 
-### 14.2 Decisions on ambiguous points
+### 13.2 Decisions on ambiguous points
 
 | # | Point | Decision |
 |---|---|---|
@@ -593,7 +595,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 | A2 | Org members and private org repos | Membership alone gives no access to private repos. Access comes from ownership, being the creator, or a team grant. Public org repos are visible to everyone |
 | A3 | Admins and personal repos or orgs | Admins cannot create them, they work with official repositories. For the same reason only role `USER` accounts can own, join, star or carry badges (4.1 constraints) |
 | A4 | Deactivating an organization | Permanent delete (members, teams, repositories, organization) |
-| A5 | Push before create | The repository must be created in the app first, push to an unknown repository is denied |
+| A5 | Push before create | As on Docker Hub, a push to a repository that does not exist creates it, public, when the pusher is a `USER`, the name is valid and the namespace is their own or an organization they belong to. Otherwise it is denied. Official repositories are never created by a push |
 | A6 | `read+write` | Push and delete tags |
 | A7 | Creator of an org repository | The creator gets ADMIN on it while still a member |
 | A8 | Badges on organizations | Organizations carry the two badge flags too, admins manage them in a second list (FR-ADM-3) |
