@@ -1,8 +1,14 @@
 {% extends "organizations/detail/detail.html" %}
-{% block title %}Organization settings{% endblock %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'organizations/detail/settings/settings.css' %}">{% endblock %}
+{% block page_js %}{{ block.super }}<script type="module" src="{% static 'organizations/detail/settings/settings.js' %}"></script>{% endblock %}
+{% block title %}Settings of {{ organization.name }}{% endblock %}
 {% block organization_tab %}
-<section class="page page-organizations-settings">
-  <h1>Organization settings</h1>
-  <p class="placeholder">Hello world: the organization settings page (<code>organizations:settings</code>), template <code>organizations/detail/settings/settings.html</code>.</p>
+<section class="page page-organizations-settings row">
+  <div class="col-12 col-lg-8">
+    <p class="text-body-secondary text-break">The namespace <strong>{{ organization.namespace }}</strong> cannot be changed.</p>
+    {% url 'organizations:detail' namespace=organization.namespace as detail_url %}
+    {% include "common/components/card/card.html" with template="organizations/detail/settings/settings_form/settings_form.html" cancel_url=detail_url %}
+  </div>
 </section>
 {% endblock %}

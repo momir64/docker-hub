@@ -125,7 +125,6 @@ class RepositoryDetailView(RepositoryPageMixin, TemplateView):
             "latest_tags": latest_tags,
             "tag_count": self.repo.tags.count(),
             "tags_url": self.page_url("tags"),
-            "is_member": self._is_member(),
         }
 
     def _pull_tag(self, latest_tags):
@@ -133,10 +132,6 @@ class RepositoryDetailView(RepositoryPageMixin, TemplateView):
         if not latest_tags or self.repo.tags.filter(name="latest").exists():
             return "latest"
         return latest_tags[0].name
-
-    def _is_member(self):
-        user, organization = self.request.user, self.repo.owner_org
-        return bool(organization and user.is_authenticated and organization.memberships.filter(user=user).exists())
 
 
 class RepositorySettingsView(LoginRequiredMixin, RepositoryPageMixin, FormView):

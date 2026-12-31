@@ -33,6 +33,7 @@ EXAMPLES = {
     ],
     "form": ['form=form submit_label="Create" cancel_url="/ui/"'],
     "messages": ["messages=sample_messages"],
+    "org_avatar": ["organization=organization", 'organization=organization size="lg"'],
     "page_title": [
         'title=repo subtitle="Small web server" actions="core/style_guide/sample_actions/sample_actions.html"'
     ],
@@ -122,6 +123,7 @@ class StyleGuideView(DebugOnlyMixin, TemplateView):
             "filter_form": SampleFilterForm(request.GET),
             "form": sample_form(request.POST if "name" in request.POST else None),
             "is_filtered": any(request.GET.get(name) for name in SampleFilterForm.base_fields),
+            "organization": SimpleNamespace(name="Acme Corporation", image=None),
             "page_obj": Paginator(range(100), 25).get_page(request.GET.get("page")),
             "repo": sample_repository(),
             "sample_messages": [

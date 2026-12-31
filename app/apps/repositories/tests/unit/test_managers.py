@@ -53,7 +53,7 @@ class RepositoryFilterTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.alice = UserFactory(username="alice")
-        cls.acme = MembershipFactory(user=cls.alice, organization__name="acme").organization
+        cls.acme = MembershipFactory(user=cls.alice, organization__namespace="acme").organization
         cls.web = RepositoryFactory(owner_user=cls.alice, name="web")
         cls.web_private = RepositoryFactory(owner_user=cls.alice, name="my-web", private=True)
         cls.org_web = RepositoryFactory(owner_user=None, owner_org=cls.acme, name="web")

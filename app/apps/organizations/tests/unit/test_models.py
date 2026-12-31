@@ -15,19 +15,21 @@ from apps.organizations.tests.factories import (
 class OrganizationModelTests(TestCase):
     def test_create_with_owner_makes_the_owner_a_member(self):
         owner = UserFactory()
-        organization = Organization.objects.create_with_owner(owner=owner, name="Acme")
-        self.assertEqual(organization.name, "acme")
+        organization = Organization.objects.create_with_owner(owner=owner, namespace="Acme", name="Acme Corporation")
+        self.assertEqual((organization.namespace, organization.name), ("acme", "Acme Corporation"))
         self.assertEqual(list(organization.memberships.values_list("user", flat=True)), [owner.pk])
 
-    def test_names_are_unique(self):
-        OrganizationFactory(name="acme")
+    def test_namespaces_are_unique_and_names_are_not(self):
+        OrganizationFactory(namespace="acme", name="Acme Corporation")
+        OrganizationFactory(namespace="rockets", name="Acme Corporation")
         with self.assertRaises(IntegrityError), transaction.atomic():
-            OrganizationFactory(name="ACME")
+            OrganizationFactory(namespace="ACME")
 
-    def test_reserved_name_fails_validation(self):
-        organization = Organization(name="library", owner=UserFactory())
-        with self.assertRaises(ValidationError):
+    def test_reserved_namespace_fails_validation(self):
+        organization = Organization(namespace="library", name="Library", owner=UserFactory())
+        with self.assertRaises(ValidationError) as caught:
             organization.full_clean()
+        self.assertEqual(list(caught.exception.error_dict), ["namespace"])
 
     def test_membership_is_unique(self):
         membership = MembershipFactory()

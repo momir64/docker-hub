@@ -16,7 +16,7 @@
     {% if not repo.is_official %}
     <div>
       <dt>Owner</dt>
-      <dd class="mb-0">{% if is_member %}<a href="{% url 'organizations:detail' name=repo.owner_org.name %}">{{ repo.owner_org.name }}</a>{% elif repo.owner_org %}{{ repo.owner_org.name }}{% else %}{{ repo.owner_user.username }}{% endif %}</dd>
+      <dd class="mb-0">{% if repo.owner_org %}<a href="{% url 'organizations:detail' namespace=repo.owner_org.namespace %}">{{ repo.owner_org.name }}</a>{% else %}{{ repo.owner_user.username }}{% endif %}</dd>
     </div>
     {% endif %}
     <div>

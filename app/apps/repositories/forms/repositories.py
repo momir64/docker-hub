@@ -3,13 +3,15 @@ from django import forms
 from apps.organizations.models import Organization
 from apps.repositories.enums import Visibility
 
-# Cannot clash with an organization, their names have at least 4 characters.
+# Cannot clash with an organization, their namespaces have at least 4 characters.
 OWNER_ME = "me"
 
 
 def owner_choices(user):
-    organizations = Organization.objects.filter(memberships__user=user).order_by("name")
-    return [(OWNER_ME, "Me"), *((name, name) for name in organizations.values_list("name", flat=True))]
+    organizations = Organization.objects.filter(memberships__user=user).order_by("namespace")
+    # The namespace is also the label, because two organizations may have the same name.
+    namespaces = organizations.values_list("namespace", flat=True)
+    return [(OWNER_ME, "Me"), *((namespace, namespace) for namespace in namespaces)]
 
 
 class RepositorySettingsForm(forms.Form):
@@ -35,7 +37,7 @@ class RepositoryCreateForm(RepositorySettingsForm):
 
     def clean_owner(self):
         owner = self.cleaned_data["owner"]
-        return self.user if owner == OWNER_ME else Organization.objects.get(name=owner)
+        return self.user if owner == OWNER_ME else Organization.objects.get(namespace=owner)
 
 
 class RepositoryFilterForm(forms.Form):

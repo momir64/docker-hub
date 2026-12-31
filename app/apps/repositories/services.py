@@ -156,7 +156,7 @@ def _require_may_create_for(owner, creator):
 def _owner_name(owner):
     if owner is None:
         return "official"
-    return owner.username if isinstance(owner, User) else owner.name
+    return owner.username if isinstance(owner, User) else owner.namespace
 
 
 def _require_free_name(repo):

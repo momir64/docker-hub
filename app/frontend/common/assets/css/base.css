@@ -131,3 +131,25 @@
   --bs-modal-border-radius: var(--uks-radius-card);
   --bs-modal-header-border-color: var(--uks-border);
 }
+
+/* Component org_avatar: the image of an organization, or a square with its first letter. */
+.c-org-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--uks-radius);
+  background: var(--uks-primary-soft);
+  color: var(--uks-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.c-org-avatar-lg {
+  width: 5rem;
+  height: 5rem;
+  font-size: 2rem;
+}

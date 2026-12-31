@@ -34,12 +34,12 @@ class RepositoryQuerySet(models.QuerySet):
         return self.filter(Q(owner_user=user) | Q(owner_org__in=user.memberships.values("organization")))
 
     def filtered(self, *, q="", owner=None, visibility=""):
-        """`owner` is a username or an organization name, a filter that is left out changes nothing."""
+        """`owner` is a username or the namespace of an organization, a filter that is left out changes nothing."""
         repos = self
         if q:
             repos = repos.filter(name__icontains=q)
         if owner:
-            repos = repos.filter(Q(owner_user__username=owner) | Q(owner_org__name=owner))
+            repos = repos.filter(Q(owner_user__username=owner) | Q(owner_org__namespace=owner))
         if visibility:
             repos = repos.filter(visibility=visibility)
         return repos

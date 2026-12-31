@@ -14,7 +14,7 @@ ACCESS = (
     ("accounts:user_search", {}, ADMINS),
     ("accounts:user_badges", {"username": "alice"}, ADMINS),
     ("organizations:admin_list", {}, ADMINS),
-    ("organizations:badges", {"name": "app"}, ADMINS),
+    ("organizations:badges", {"namespace": "app"}, ADMINS),
     ("analytics:search", {}, ADMINS),
     ("accounts:admin_list", {}, {"super_admin"}),
     ("accounts:admin_create", {}, {"super_admin"}),

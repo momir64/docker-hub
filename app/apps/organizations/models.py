@@ -15,7 +15,9 @@ def organization_image_path(organization, filename):
 
 
 class Organization(PublisherBadges):
-    name = models.CharField(max_length=30, unique=True, validators=[validate_namespace_name])
+    # Prefix of the images and part of the addresses, it never changes. The name is only shown to people.
+    namespace = models.CharField(max_length=30, unique=True, validators=[validate_namespace_name])
+    name = models.CharField(max_length=50, validators=[MinLengthValidator(2)])
     description = models.CharField(max_length=200, blank=True)
     image = models.ImageField(upload_to=organization_image_path, blank=True)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="owned_organizations")
@@ -27,7 +29,7 @@ class Organization(PublisherBadges):
         return self.name
 
     def save(self, *args, **kwargs):
-        self.name = self.name.lower()
+        self.namespace = self.namespace.lower()
         super().save(*args, **kwargs)
 
 

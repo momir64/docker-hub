@@ -11,7 +11,7 @@ class GetRepositoryTests(TestCase):
     def setUpTestData(cls):
         cls.personal = RepositoryFactory(owner_user__username="alice", name="web")
         cls.organization = RepositoryFactory(
-            owner_user=None, owner_org=OrganizationFactory(name="acme"), name="web"
+            owner_user=None, owner_org=OrganizationFactory(namespace="acme"), name="web"
         )
         cls.official = RepositoryFactory(official=True, name="web")
 
