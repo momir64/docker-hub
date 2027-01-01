@@ -7,6 +7,7 @@ from PIL import Image
 from apps.accounts.models import Role
 from apps.core.namespaces import is_name_taken, validate_namespace_name
 from apps.organizations.models import Organization
+from apps.organizations.permissions import require_owner
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,22 @@ def update_organization(organization, *, name, description, image=None, remove_i
             transaction.on_commit(lambda: storage.delete(old_image), robust=True)
     logger.info("Organization updated", extra={"org": organization.namespace})
     return organization
+
+
+def add_member(organization, user, *, actor):
+    """Only the owner adds members, and only regular users can be added."""
+    require_owner(actor, organization, action="member_add")
+    if user.role != Role.USER:
+        raise ValidationError("Only regular users can be members of an organization.", code="not_regular_user")
+    # Also safe when the same user is added twice at the same moment, the second request finds the first row.
+    membership, created = organization.memberships.get_or_create(user=user)
+    if not created:
+        raise ValidationError(f"{user.username} is already a member.", code="already_member")
+    logger.info(
+        "Member added",
+        extra={"org": organization.namespace, "target_user": user.username, "actor": actor.username},
+    )
+    return membership
 
 
 def validate_new_namespace(namespace):

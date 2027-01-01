@@ -9,9 +9,14 @@ from django.test import SimpleTestCase, TestCase
 from PIL import Image
 
 from apps.accounts.tests.factories import UserFactory
-from apps.organizations import services
-from apps.organizations.models import Organization
-from apps.organizations.tests.factories import OrganizationFactory, TemporaryMediaMixin, image_file
+from apps.organizations import permissions, services
+from apps.organizations.models import Membership, Organization
+from apps.organizations.tests.factories import (
+    MembershipFactory,
+    OrganizationFactory,
+    TemporaryMediaMixin,
+    image_file,
+)
 from apps.repositories.tests.factories import RepositoryFactory
 
 
@@ -175,6 +180,63 @@ class UpdateOrganizationTests(TemporaryMediaMixin, TestCase):
                 self.organization.refresh_from_db()
                 self.assertEqual((self.organization.description, self.organization.image.name), ("Old", self.old_image))
                 self.assertEqual(len(stored_files()), 1)
+
+
+class AddMemberTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.organization = OrganizationFactory(namespace="acme", owner__username="alice")
+        cls.owner = cls.organization.owner
+        cls.user = UserFactory(username="bobby")
+
+    def assert_refused(self, code, user):
+        count = Membership.objects.count()
+        with self.assertNoLogs(services.logger, "INFO"), self.assertRaises(ValidationError) as caught:
+            services.add_member(self.organization, user, actor=self.owner)
+        self.assertEqual(caught.exception.code, code)
+        self.assertEqual(Membership.objects.count(), count)
+
+    def test_owner_adds_a_user_and_it_is_logged(self):
+        with self.assertLogs(services.logger, "INFO") as logs:
+            membership = services.add_member(self.organization, self.user, actor=self.owner)
+        self.assertEqual((membership.organization, membership.user), (self.organization, self.user))
+        self.assertTrue(self.organization.memberships.filter(user=self.user).exists())
+        found = [(line.getMessage(), line.org, line.target_user, line.actor) for line in logs.records]
+        self.assertEqual(found, [("Member added", "acme", "bobby", "alice")])
+
+    def test_only_the_owner_adds_members(self):
+        actors = {
+            "member": MembershipFactory(organization=self.organization).user,
+            "owner of another organization": OrganizationFactory().owner,
+            "the user": self.user,
+            "admin": UserFactory(admin=True),
+            "super admin": UserFactory(super_admin=True),
+        }
+        for name, actor in actors.items():
+            with (
+                self.subTest(actor=name),
+                self.assertLogs(permissions.logger, "WARNING") as logs,
+                self.assertRaises(PermissionDenied),
+            ):
+                services.add_member(self.organization, self.user, actor=actor)
+            self.assertEqual((logs.records[0].user, logs.records[0].action), (actor.username, "member_add"))
+        self.assertFalse(self.organization.memberships.filter(user=self.user).exists())
+
+    def test_admins_cannot_be_members(self):
+        for role in ("admin", "super_admin"):
+            with self.subTest(role=role):
+                self.assert_refused("not_regular_user", UserFactory(**{role: True}))
+
+    def test_members_and_the_owner_cannot_be_added_again(self):
+        member = MembershipFactory(organization=self.organization).user
+        for user in (member, self.owner):
+            with self.subTest(user=user.username):
+                self.assert_refused("already_member", user)
+
+    def test_member_of_another_organization_can_be_added(self):
+        user = MembershipFactory().user
+        services.add_member(self.organization, user, actor=self.owner)
+        self.assertEqual(user.memberships.count(), 2)
 
 
 class ValidateImageTests(SimpleTestCase):
