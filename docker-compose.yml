@@ -1,0 +1,95 @@
+name: dockerhub
+
+services:
+  app:
+    build: ./app
+    image: ${APP_IMAGE:-uksuks/${APP_NAME:-dockerhub}:latest}
+    env_file: .env
+    environment:
+      UKS_TEST_DB: "OFF"
+      POSTGRES_HOST: db
+      REDIS_URL: redis://cache:6379/0
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      REGISTRY_URL: http://registry:5000
+    volumes:
+      - static:/app/staticfiles
+      - media:/app/media
+      - app_logs:/app/logs
+      - registry_keys:/app/registry_keys
+      - ./secrets:/app/secrets
+    dns_opt:
+      - timeout:1
+      - attempts:1
+    networks: [frontend, backend]
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dockerhub}
+      POSTGRES_USER: ${POSTGRES_USER:-dockerhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    networks: [backend]
+    restart: unless-stopped
+
+  cache:
+    image: redis:8-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+    restart: unless-stopped
+
+  # registry (REG-02)
+
+  nginx:
+    image: nginx:1.30-alpine
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+      - "[::1]:${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - static:/srv/static:ro
+      - media:/srv/media:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    networks: [frontend]
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # elasticsearch and log-shipper (ANA-02)
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  pg_data:
+  static:
+  media:
+  app_logs:
+  registry_keys:
+  registry_data:
+  es_data:

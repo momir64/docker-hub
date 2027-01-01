@@ -1,0 +1,40 @@
+{% load ui %}
+<div class="c-sidebar-toggle d-md-none">
+  <button class="btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu">{% icon "menu" size="lg" %}</button>
+</div>
+<div class="c-sidebar-drawer offcanvas-md offcanvas-start" id="sidebar" tabindex="-1" aria-label="Menu">
+  <aside class="c-sidebar">
+    <div class="c-sidebar-head">
+      <a class="c-sidebar-brand" href="{% url 'core:home' %}">Docker<span>Hub</span></a>
+      <button class="btn-close d-md-none" type="button" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
+    </div>
+    <nav class="c-sidebar-nav">
+      {% nav_link "explore:search" "explore" "Explore" %}
+      {% if not user.is_authenticated %}
+      {% nav_link "accounts:login" "login" "Login" %}
+      {% nav_link "accounts:register" "person_add" "Register" %}
+      {% elif user.is_admin %}
+      {% nav_link "repositories:official_list" "verified" "Official repositories" %}
+      {% nav_link "accounts:user_search" "group" "Users" %}
+      {% nav_link "organizations:admin_list" "apartment" "Organizations" %}
+      {% nav_link "analytics:search" "monitoring" "Analytics" %}
+      {% if user.role == user.Role.SUPER_ADMIN %}
+      {% nav_link "accounts:admin_list" "shield_person" "Administrators" %}
+      {% endif %}
+      {% else %}
+      {% nav_link "repositories:mine" "deployed_code" "Repositories" %}
+      {% nav_link "organizations:list" "apartment" "Organizations" %}
+      {% endif %}
+    </nav>
+    {% if user.is_authenticated %}
+    <div class="c-sidebar-account">
+      {% nav_link "accounts:profile" "account_circle" user.username note=user.get_role_display %}
+      {% nav_link "accounts:password_change" "key" "Change password" %}
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button class="c-sidebar-link" type="submit">{% icon "logout" %}<span>Log out</span></button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+</div>

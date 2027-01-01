@@ -1,0 +1,39 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} - DockerHub</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'common/assets/img/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/vendor/material-symbols/outlined.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/vendor/roboto/roboto.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/buttons.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/tables.css' %}">
+  <link rel="stylesheet" href="{% static 'common/assets/css/messages.css' %}">
+  <link rel="stylesheet" href="{% static 'common/components/sidebar/sidebar.css' %}">
+  {% block page_css %}{% endblock %}
+</head>
+
+<body>
+  <div class="app-shell">
+    {% block sidebar %}{% include "common/components/sidebar/sidebar.html" %}{% endblock %}
+    <main class="app-content">
+      <div class="message-corner">
+        {% include "common/components/messages/messages.html" %}
+      </div>
+      {% block page_title %}{% endblock %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script defer src="{% static 'common/assets/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  <script type="module" src="{% static 'common/assets/js/app.js' %}"></script>
+  <script type="module" src="{% static 'common/assets/js/dialogs.js' %}"></script>
+  {% block page_js %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,23 @@
+{% extends "common/layout/base.html" %}
+{% block title %}{{ organization.name }}{% endblock %}
+{% block content %}
+<section class="page page-organizations-detail">
+  <div class="d-flex gap-3">
+    <div class="mb-4">{% include "common/components/org_avatar/org_avatar.html" with size="lg" %}</div>
+    <div class="flex-grow-1">
+      {% include "common/components/page_title/page_title.html" with title=organization.name subtitle=organization.namespace actions="organizations/detail/detail_badges/detail_badges.html" %}
+    </div>
+  </div>
+  {% if organization.description %}<p class="text-break">{{ organization.description|linebreaksbr }}</p>{% endif %}
+  <nav class="mb-4" aria-label="Organization">
+    <ul class="nav nav-tabs">
+      {% for tab in tabs %}
+      <li class="nav-item"><a class="nav-link px-2 px-sm-3{% if tab.active %} active{% endif %}" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% block organization_tab %}
+  <p class="placeholder">The repositories of the organization will be listed here.</p>
+  {% endblock %}
+</section>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "common/layout/base.html" %}
+{% block title %}{{ repo }}{% endblock %}
+{% block content %}
+<section class="page page-repositories-detail">
+  {% include "common/components/page_title/page_title.html" with title=repo actions="repositories/detail/detail_badges/detail_badges.html" %}
+  <nav class="mb-4" aria-label="Repository">
+    <ul class="nav nav-tabs">
+      {% for tab in tabs %}
+      <li class="nav-item"><a class="nav-link{% if tab.active %} active{% endif %}" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% block repository_tab %}
+  {% if repo.description %}<p class="text-break">{{ repo.description }}</p>{% endif %}
+  <dl class="d-flex flex-wrap column-gap-5 row-gap-3 mb-4">
+    {% if not repo.is_official %}
+    <div>
+      <dt>Owner</dt>
+      <dd class="mb-0">{% if repo.owner_org %}<a href="{% url 'organizations:detail' namespace=repo.owner_org.namespace %}">{{ repo.owner_org.name }}</a>{% else %}{{ repo.owner_user.username }}{% endif %}</dd>
+    </div>
+    {% endif %}
+    <div>
+      <dt>Stars</dt>
+      <dd class="mb-0">{{ star_count }}</dd>
+    </div>
+    <div>
+      <dt>Last updated</dt>
+      <dd class="mb-0">{{ repo.updated_at|date:"Y-m-d H:i" }} UTC</dd>
+    </div>
+  </dl>
+  <h2 class="h5">Latest tags</h2>
+  {% if latest_tags %}
+  <div class="card mb-3">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Tag</th>
+            <th scope="col">Size</th>
+            <th scope="col">Pushed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tag in latest_tags %}
+          <tr>
+            <td><span class="tag-name">{{ tag.name }}</span></td>
+            <td>{{ tag.size_bytes|filesizeformat }}</td>
+            <td class="text-nowrap">{{ tag.pushed_at|date:"Y-m-d H:i" }} UTC</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="mb-4"><a href="{{ tags_url }}">See all tags ({{ tag_count }})</a></p>
+  {% else %}
+  {% include "common/components/empty_state/empty_state.html" with icon="sell" title="No tags yet, push an image" text="The commands are below." %}
+  {% endif %}
+  <h2 class="h5">Commands</h2>
+  {% for label, command in commands %}
+  <h3 class="h6 text-body-secondary">{{ label }}</h3>
+  {% include "common/components/copy_command/copy_command.html" %}
+  {% endfor %}
+  {% endblock %}
+</section>
+{% endblock %}

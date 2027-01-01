@@ -1,0 +1,82 @@
+.alert {
+  --bs-alert-color: var(--uks-ink);
+  --bs-alert-bg: var(--uks-surface);
+  --bs-alert-border-color: var(--message-color);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.alert .icon {
+  flex-shrink: 0;
+  color: var(--message-color);
+}
+
+.alert-info {
+  --message-color: var(--uks-accent);
+}
+
+.alert-success {
+  --message-color: var(--uks-success);
+}
+
+.alert-warning {
+  --message-color: var(--uks-warning);
+}
+
+.alert-danger {
+  --message-color: var(--uks-danger);
+}
+
+.alert .btn-close {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Top right, because the bottom right corner belongs to btn-fab. Above the dialogs, like the toasts of Bootstrap. */
+.message-corner {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1090;
+  width: min(24rem, 100vw - 2rem);
+}
+
+.message-corner .alert {
+  margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+  box-shadow: var(--bs-box-shadow);
+  animation: message-in 0.2s ease-out;
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* Below the menu button */
+  .message-corner {
+    top: 4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-corner .alert {
+    animation: none;
+  }
+}
+
+/* Nothing can close them without JavaScript, so they stay in the page and cover nothing */
+@media (scripting: none) {
+  .message-corner {
+    position: static;
+    width: auto;
+  }
+
+  .alert .btn-close {
+    display: none;
+  }
+}

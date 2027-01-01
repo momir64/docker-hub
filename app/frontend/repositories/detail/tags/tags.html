@@ -1,0 +1,9 @@
+{% extends "repositories/detail/detail.html" %}
+{% load static %}
+{% block title %}Tags of {{ repo }}{% endblock %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'repositories/detail/tags/tags.css' %}">{% endblock %}
+{% block repository_tab %}
+<section class="page page-repositories-tags">
+  {% include "common/components/table_toolbar/table_toolbar.html" with template="repositories/detail/tags/tags_list/tags_list.html" clear_url=tags_url %}
+</section>
+{% endblock %}

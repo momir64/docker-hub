@@ -1,0 +1,9 @@
+{% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% block dialog_title %}Delete repository{% endblock %}
+{% block dialog_heading %}Delete repository{% endblock %}
+{% block dialog_body %}
+{% if registry_failed %}
+<div class="alert alert-danger" role="alert">The registry is not available right now, so the repository was not deleted. Some of its images may already be gone. Try again in a few minutes to delete the rest.</div>
+{% endif %}
+{% include "common/components/confirm_delete/confirm_delete.html" with text=warning confirm_name=repo.name cancel_url=settings_url %}
+{% endblock %}

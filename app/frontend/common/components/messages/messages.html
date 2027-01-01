@@ -1,0 +1,17 @@
+{% comment %}
+messages: Django messages, base.html already shows them on every page, in the top right corner.
+There a success or info message closes by itself, a warning or an error stays until it is closed.
+{% endcomment %}
+{% load static ui %}
+{% if messages %}<script type="module" src="{% static 'common/components/messages/messages.js' %}"></script>{% endif %}
+{% for message in messages %}
+{% if message.level_tag == "error" %}
+<div class="alert alert-danger" role="alert">{% icon "error" %}<span>{{ message }}</span><button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button></div>
+{% elif message.level_tag == "warning" %}
+<div class="alert alert-warning" role="alert">{% icon "warning" %}<span>{{ message }}</span><button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button></div>
+{% elif message.level_tag == "success" %}
+<div class="alert alert-success" role="status">{% icon "check_circle" %}<span>{{ message }}</span><button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button></div>
+{% else %}
+<div class="alert alert-info" role="status">{% icon "info" %}<span>{{ message }}</span><button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button></div>
+{% endif %}
+{% endfor %}

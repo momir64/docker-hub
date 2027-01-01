@@ -1,0 +1,32 @@
+# Template: registry-entrypoint.sh replaces the ${...} values before the registry starts.
+version: 0.1
+log:
+  level: info
+storage:
+  filesystem:
+    rootdirectory: /var/lib/registry
+  delete:
+    enabled: true
+http:
+  addr: :5000
+  debug:
+    addr: :5001
+auth:
+  token:
+    realm: ${REGISTRY_TOKEN_REALM}
+    service: ${REGISTRY_TOKEN_SERVICE}
+    issuer: ${REGISTRY_TOKEN_ISSUER}
+    rootcertbundle: /keys/registry.crt
+notifications:
+  endpoints:
+    # Pull events are not ignored here so that the spike can capture one.
+    - name: app
+      url: http://app:8000/registry/events/
+      headers:
+        Authorization: ["Bearer ${REGISTRY_EVENTS_TOKEN}"]
+      timeout: 2s
+      threshold: 5
+      backoff: 5s
+      ignore:
+        mediatypes:
+          - application/octet-stream

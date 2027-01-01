@@ -1,0 +1,6 @@
+{% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% block dialog_title %}Delete tag{% endblock %}
+{% block dialog_heading %}Delete tag{% endblock %}
+{% block dialog_body %}
+{% include "common/components/confirm_delete/confirm_delete.html" with text=warning cancel_url=tags_url %}
+{% endblock %}

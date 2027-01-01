@@ -1,0 +1,10 @@
+{% extends "common/layout/base.html" %}
+{% load ui %}
+{% block title %}Repositories{% endblock %}
+{% block content %}
+<section class="page page-repositories-mine">
+  {% url 'repositories:mine' as mine_url %}
+  {% include "common/components/table_toolbar/table_toolbar.html" with template="repositories/mine/mine_list/mine_list.html" clear_url=mine_url %}
+  <a class="btn btn-primary btn-fab" href="{% url 'repositories:create' %}">{% icon "add" %} New repository</a>
+</section>
+{% endblock %}

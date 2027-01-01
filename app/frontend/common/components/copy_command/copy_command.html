@@ -1,0 +1,10 @@
+{% comment %}
+command: text of the command
+{% endcomment %}
+{% load static ui %}
+<script type="module" src="{% static 'common/components/copy_command/copy_command.js' %}"></script>
+<div class="c-copy-command input-group mb-3">
+  <input class="form-control font-monospace" type="text" value="{{ command }}" aria-label="Command" readonly>
+  <button class="btn btn-outline-secondary" type="button" aria-label="Copy" hidden>{% icon "content_copy" %}</button>
+  <span class="visually-hidden" role="status"></span>
+</div>

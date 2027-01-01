@@ -1,0 +1,23 @@
+{% load crispy_forms_filters ui %}
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {{ form.name|as_crispy_field }}
+  {{ form.description|as_crispy_field }}
+  <div class="d-flex gap-3 mb-4">
+    <div class="logo-preview" data-letter="{{ organization.name|first|upper }}">{% include "common/components/org_avatar/org_avatar.html" %}</div>
+    <div class="logo-fields flex-grow-1">
+      {{ form.image|as_crispy_field }}
+      {% if form.remove_image %}
+      {{ form.remove_image }}
+      <label class="btn btn-sm btn-outline-danger" for="{{ form.remove_image.id_for_label }}">
+        <span class="logo-kept">{% icon "delete" size="sm" %} {{ form.remove_image.label }}</span>
+        <span class="logo-removed">{% icon "undo" size="sm" %} Removed when you save</span>
+      </label>
+      {% for error in form.remove_image.errors %}<div class="text-danger mt-1">{{ error }}</div>{% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Save</button>
+  <a class="btn btn-link" href="{{ cancel_url }}">Cancel</a>
+</form>

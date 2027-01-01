@@ -1,0 +1,11 @@
+{% extends "common/layout/base.html" %}
+{% block title %}New organization{% endblock %}
+{% block content %}
+<section class="page page-organizations-create row justify-content-center">
+  <div class="col-12 col-md-10 col-lg-8">
+    {% include "common/components/page_title/page_title.html" with title="New organization" %}
+    {% url 'organizations:list' as list_url %}
+    {% include "common/components/card/card.html" with template="common/components/form/form.html" submit_label="Create" cancel_url=list_url %}
+  </div>
+</section>
+{% endblock %}

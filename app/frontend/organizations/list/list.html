@@ -1,0 +1,32 @@
+{% extends "common/layout/base.html" %}
+{% load ui %}
+{% block title %}Organizations{% endblock %}
+{% block content %}
+<section class="page page-organizations-list">
+  {% if organizations %}
+  <div class="row row-cols-1 row-cols-lg-2 g-3">
+    {% for organization in organizations %}
+    <div class="col">
+      <article class="card h-100">
+        <div class="card-body d-flex gap-3">
+          {% include "common/components/org_avatar/org_avatar.html" %}
+          <div class="text-break">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <h2 class="h6 mb-0"><a class="stretched-link" href="{% url 'organizations:detail' namespace=organization.namespace %}">{{ organization.name }}</a></h2>
+              {% badges organization %}
+            </div>
+            <div class="text-body-secondary">{{ organization.namespace }}</div>
+            {% if organization.description %}<p class="mt-2 mb-0">{{ organization.description }}</p>{% endif %}
+          </div>
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="mt-3">{% include "common/components/pagination/pagination.html" %}</div>
+  {% else %}
+  {% include "common/components/empty_state/empty_state.html" with icon="domain" title="No organizations yet" text="Create one to share repositories with other people, or ask an owner to add you." %}
+  {% endif %}
+  <a class="btn btn-primary btn-fab" href="{% url 'organizations:create' %}">{% icon "add" %} New organization</a>
+</section>
+{% endblock %}

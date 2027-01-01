@@ -1,0 +1,45 @@
+{% extends "common/layout/base.html" %}
+{% load static ui %}
+{% block title %}Style guide{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'core/style_guide/style_guide.css' %}">{% endblock %}
+{% block content %}
+<div class="page page-core-style-guide">
+  <h1>Style guide</h1>
+  <p class="text-body-secondary">Every shared component with its parameters, the code that includes it and the result. This page exists only in DEBUG.</p>
+
+  <section class="mb-5">
+    <h2>Icons and badges</h2>
+    <pre><code>{% templatetag openblock %} load ui {% templatetag closeblock %}
+{% templatetag openblock %} icon "search" size="lg" filled=True {% templatetag closeblock %}   size: sm, md (default), lg, xl
+{% templatetag openblock %} badges repo {% templatetag closeblock %}   all badges of a repository, a user or an organization</code></pre>
+    <p>{% icon "star" size="sm" %} {% icon "star" %} {% icon "star" size="lg" %} {% icon "star" size="xl" %} {% icon "star" size="xl" filled=True %}</p>
+  </section>
+
+  <section class="mb-5">
+    <h2>Buttons</h2>
+    <pre><code>btn btn-primary             one per page, add btn-fab when it creates something
+btn btn-outline-secondary   other actions
+btn btn-outline-danger      destructive actions, always through a dialog</code></pre>
+    <button class="btn btn-primary" type="button">Primary</button>
+    <button class="btn btn-outline-secondary" type="button">Secondary</button>
+    <button class="btn btn-outline-danger" type="button">Delete</button>
+  </section>
+
+  <section class="mb-5">
+    <h2>Dialogs</h2>
+    <p>A link with <code>data-dialog</code> opens its address in a modal, and as a page without JavaScript. The view uses <code>DialogMixin</code> and checks a typed name with <code>confirm_name_error</code>, both from <code>apps.core.dialogs</code>.</p>
+    {% include "core/style_guide/sample_actions/sample_actions.html" %}
+  </section>
+
+  {% for component in components %}
+  <section class="mb-5" id="{{ component.name }}">
+    <h2>{{ component.name }}</h2>
+    {% if component.documentation %}<pre class="text-body-secondary">{{ component.documentation }}</pre>{% endif %}
+    {% for example in component.examples %}
+    <pre><code>{{ example.code }}</code></pre>
+    <div class="mb-4">{{ example.html }}</div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

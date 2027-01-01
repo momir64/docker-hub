@@ -1,0 +1,13 @@
+.page-organizations-settings .logo-fields {
+  min-width: 0;
+}
+
+/* The button is the label of a checkbox, so it works without JavaScript. The text tells what happens on save. */
+.page-organizations-settings .logo-removed,
+.page-organizations-settings .btn-check:checked + .btn .logo-kept {
+  display: none;
+}
+
+.page-organizations-settings .btn-check:checked + .btn .logo-removed {
+  display: inline;
+}

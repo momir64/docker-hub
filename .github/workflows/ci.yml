@@ -1,0 +1,99 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  workflow_call:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: cp .env.example .env && docker compose config -q
+        working-directory: .
+      - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+        working-directory: .
+
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: coverage run manage.py test --noinput
+        env:
+          UKS_TEST_DB: "ON"
+      - run: coverage xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: app/coverage.xml
+      - run: coverage report --fail-under=75
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./app
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env && sudo chown 1000 secrets
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - run: curl --fail --silent --show-error http://localhost:8080/health/
+      - run: curl --fail --silent --show-error --head http://localhost:8080/static/common/assets/css/base.css
+      - if: failure()
+        run: docker compose logs
+
+  branch-name:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          if [ "$HEAD_BRANCH" = develop ] && [ "$BASE_BRANCH" = main ]; then exit 0; fi
+          if [ "$HEAD_BRANCH" = main ] && [ "$BASE_BRANCH" = develop ]; then exit 0; fi
+          if ! echo "$HEAD_BRANCH" | grep -Eq '^(feature|bugfix|hotfix|release)/[a-z0-9]+([._-][a-z0-9]+)*$'; then
+            echo "Branch '$HEAD_BRANCH' must be named feature/, bugfix/, hotfix/ or release/ followed by lowercase letters and digits, optionally separated by - . _"
+            exit 1
+          fi

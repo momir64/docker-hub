@@ -1,0 +1,10 @@
+{% extends "repositories/detail/detail.html" %}
+{% block title %}Settings of {{ repo }}{% endblock %}
+{% block repository_tab %}
+<section class="page page-repositories-settings">
+  {% include "common/components/card/card.html" with title="Settings" template="common/components/form/form.html" cancel_url=repo.get_absolute_url %}
+  <h2 class="h5">Danger zone</h2>
+  <p>Deleting the repository also deletes all its images, tags and stars. This cannot be undone.</p>
+  <a class="btn btn-outline-danger" href="{{ delete_url }}" data-dialog>Delete repository</a>
+</section>
+{% endblock %}

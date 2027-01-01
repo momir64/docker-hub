@@ -1,0 +1,8 @@
+{% comment %}
+kind: official, verified, sponsored, private or public. Any other value shows nothing.
+{% endcomment %}{% load ui %}{% if kind == "official" %}<span class="badge badge-official">{% icon "verified" size="sm" %} Docker Official Image</span>
+{% elif kind == "verified" %}<span class="badge badge-verified">{% icon "verified_user" size="sm" %} Verified Publisher</span>
+{% elif kind == "sponsored" %}<span class="badge badge-sponsored">{% icon "volunteer_activism" size="sm" %} Sponsored OSS</span>
+{% elif kind == "private" %}<span class="badge badge-visibility">{% icon "lock" size="sm" %} Private</span>
+{% elif kind == "public" %}<span class="badge badge-visibility">{% icon "public" size="sm" %} Public</span>
+{% endif %}

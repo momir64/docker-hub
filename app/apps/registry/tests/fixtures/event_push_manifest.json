@@ -1,0 +1,32 @@
+{
+  "events": [
+    {
+      "id": "b34068e0-2c55-4a07-a71d-421aeab32739",
+      "timestamp": "2026-12-26T10:28:42.075147803Z",
+      "action": "push",
+      "target": {
+        "mediaType": "application/vnd.oci.image.manifest.v1+json",
+        "size": 610,
+        "digest": "sha256:049bef498eca568213ceea298e0548f7c0fdf95aa5fd4e5e69688b8fc4b723a4",
+        "length": 610,
+        "repository": "alice/app",
+        "url": "http://localhost:8080/v2/alice/app/manifests/sha256:049bef498eca568213ceea298e0548f7c0fdf95aa5fd4e5e69688b8fc4b723a4",
+        "tag": "v1"
+      },
+      "request": {
+        "id": "d4b1b350-e7f4-4269-a852-ec2d41b333de",
+        "addr": "127.0.0.1",
+        "host": "localhost:8080",
+        "method": "PUT",
+        "useragent": "docker/29.10.2 go/go1.27.5 git-commit/d47b472 kernel/6.12.76-linuxkit os/linux arch/arm64 containerd-client/v2.4.2 storage-driver/overlayfs UpstreamClient(Docker-Client/29.10.2 \\(linux\\))"
+      },
+      "actor": {
+        "name": "alice"
+      },
+      "source": {
+        "addr": "8348b14702a0:5000",
+        "instanceID": "eebb343f-0b59-4228-aa96-b93ec982aecc"
+      }
+    }
+  ]
+}
