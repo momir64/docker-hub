@@ -21,7 +21,7 @@ SAMPLE_NAME = "alice/web"
 # Parameters of the include tag, one entry for each example. The page shows the code and renders it.
 EXAMPLES = {
     "badge": [f'kind="{kind}"' for kind in ("official", "verified", "sponsored", "private", "public")],
-    "badge_switches": [""],
+    "badge_switches": ['target=publisher action_url="/ui/"'],
     "card": ['title="Pull" template="common/components/copy_command/copy_command.html" command="docker pull nginx"'],
     "confirm_delete": [
         'text="Delete the tag latest?" cancel_url="/ui/"',
@@ -67,6 +67,11 @@ class SampleFilterForm(forms.Form):
 class SampleRepository(SimpleNamespace):
     def __str__(self):
         return self.registry_path
+
+
+class SampleUser(SimpleNamespace):
+    def __str__(self):
+        return self.username
 
 
 def sample_repository():
@@ -125,6 +130,7 @@ class StyleGuideView(DebugOnlyMixin, TemplateView):
             "is_filtered": any(request.GET.get(name) for name in SampleFilterForm.base_fields),
             "organization": SimpleNamespace(name="Acme Corporation", image=None),
             "page_obj": Paginator(range(100), 25).get_page(request.GET.get("page")),
+            "publisher": SampleUser(username="alice", verified_publisher=True, sponsored_oss=False),
             "repo": sample_repository(),
             "sample_messages": [
                 Message(messages.SUCCESS, "The repository was created."),
