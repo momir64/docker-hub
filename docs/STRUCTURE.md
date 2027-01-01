@@ -109,6 +109,7 @@ docker-hub/
         admin_list/
         detail/
           members/
+            member_remove/  (dialog)
           settings/
             deactivate/  (dialog)
           teams/
