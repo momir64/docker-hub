@@ -1,0 +1,6 @@
+{% extends dialog_layout|default:"common/layout/dialog_page.html" %}
+{% block dialog_title %}Remove member{% endblock %}
+{% block dialog_heading %}Remove member{% endblock %}
+{% block dialog_body %}
+{% include "common/components/confirm_delete/confirm_delete.html" with text=warning submit_label="Remove" cancel_url=members_url %}
+{% endblock %}

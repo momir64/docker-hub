@@ -80,6 +80,16 @@ def add_member(organization, user, *, actor):
     )
     return membership
 
+# After merge with str-01
+'''    with transaction.atomic():
+        # Also safe when the same user is added twice at the same moment, the second request finds the first row.
+        membership, created = organization.memberships.get_or_create(user=user)
+        if not created:
+            raise ValidationError(f"{user.username} is already a member.", code="already_member")
+        # A member may not star the repositories of their own organization.
+        remove_organization_stars(user, organization)
+'''
+
 
 def remove_member(organization, user, *, actor):
     """Removes the user from the teams of the organization too. Repositories they created stay."""
