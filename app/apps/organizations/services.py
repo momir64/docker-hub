@@ -6,7 +6,7 @@ from PIL import Image
 
 from apps.accounts.models import Role
 from apps.core.namespaces import is_name_taken, validate_namespace_name
-from apps.organizations.models import Organization
+from apps.organizations.models import Organization, TeamMembership
 from apps.organizations.permissions import require_owner
 
 logger = logging.getLogger(__name__)
@@ -79,6 +79,22 @@ def add_member(organization, user, *, actor):
         extra={"org": organization.namespace, "target_user": user.username, "actor": actor.username},
     )
     return membership
+
+
+def remove_member(organization, user, *, actor):
+    """Removes the user from the teams of the organization too. Repositories they created stay."""
+    require_owner(actor, organization, action="member_remove")
+    if user.pk == organization.owner_id:
+        raise ValidationError("The owner cannot be removed.", code="owner_membership")
+    with transaction.atomic():
+        deleted, _ = organization.memberships.filter(user=user).delete()
+        if not deleted:
+            raise ValidationError(f"{user.username} is not a member.", code="not_member")
+        TeamMembership.objects.filter(user=user, team__organization=organization).delete()
+    logger.info(
+        "Member removed",
+        extra={"org": organization.namespace, "target_user": user.username, "actor": actor.username},
+    )
 
 
 def validate_new_namespace(namespace):

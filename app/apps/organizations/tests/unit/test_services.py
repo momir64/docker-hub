@@ -4,20 +4,23 @@ from unittest.mock import patch
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import IntegrityError
+from django.db import DatabaseError, IntegrityError
 from django.test import SimpleTestCase, TestCase
 from PIL import Image
 
 from apps.accounts.tests.factories import UserFactory
 from apps.organizations import permissions, services
-from apps.organizations.models import Membership, Organization
+from apps.organizations.models import Membership, Organization, TeamMembership
 from apps.organizations.tests.factories import (
     MembershipFactory,
     OrganizationFactory,
+    TeamMembershipFactory,
     TemporaryMediaMixin,
     image_file,
 )
-from apps.repositories.tests.factories import RepositoryFactory
+from apps.repositories.access import get_access
+from apps.repositories.enums import AccessLevel
+from apps.repositories.tests.factories import RepositoryFactory, TeamRepositoryPermissionFactory
 
 
 def error_codes(error):
@@ -237,6 +240,89 @@ class AddMemberTests(TestCase):
         user = MembershipFactory().user
         services.add_member(self.organization, user, actor=self.owner)
         self.assertEqual(user.memberships.count(), 2)
+
+
+class RemoveMemberTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.organization = OrganizationFactory(namespace="acme", owner__username="alice")
+        cls.owner = cls.organization.owner
+        cls.member = UserFactory(username="bobby")
+        cls.team_membership = TeamMembershipFactory(team__organization=cls.organization, user=cls.member)
+
+    def remove(self, user=None, actor=None):
+        services.remove_member(self.organization, user or self.member, actor=actor or self.owner)
+
+    def assert_nothing_changed(self):
+        self.assertTrue(self.organization.memberships.filter(user=self.member).exists())
+        self.assertTrue(self.organization.memberships.filter(user=self.owner).exists())
+        self.assertTrue(TeamMembership.objects.filter(pk=self.team_membership.pk).exists())
+
+    def test_owner_removes_a_member_and_it_is_logged(self):
+        with self.assertLogs(services.logger, "INFO") as logs:
+            self.remove()
+        self.assertEqual([membership.user for membership in self.organization.memberships.all()], [self.owner])
+        found = [(line.getMessage(), line.org, line.target_user, line.actor) for line in logs.records]
+        self.assertEqual(found, [("Member removed", "acme", "bobby", "alice")])
+
+    def test_member_leaves_every_team_of_this_organization_only(self):
+        TeamMembershipFactory(team__organization=self.organization, user=self.member)
+        teammate = TeamMembershipFactory(team=self.team_membership.team)
+        elsewhere = TeamMembershipFactory(user=self.member)
+        self.remove()
+        self.assertCountEqual(TeamMembership.objects.all(), [teammate, elsewhere])
+        self.assertTrue(elsewhere.team.organization.memberships.filter(user=self.member).exists())
+
+    def test_access_of_the_team_and_of_the_creator_is_lost_and_the_repository_stays(self):
+        granted = TeamRepositoryPermissionFactory(
+            team=self.team_membership.team, repository__private=True, access=AccessLevel.WRITE
+        ).repository
+        created = RepositoryFactory(
+            private=True, organization=True, owner_org=self.organization, created_by=self.member
+        )
+        self.assertEqual(
+            [get_access(self.member, repo) for repo in (granted, created)], [AccessLevel.WRITE, AccessLevel.ADMIN]
+        )
+        self.remove()
+        for repo in (granted, created):
+            self.assertEqual(get_access(self.member, repo), AccessLevel.NONE)
+        created.refresh_from_db()
+        self.assertEqual((created.owner_org, created.created_by), (self.organization, self.member))
+
+    def test_only_the_owner_removes_members(self):
+        actors = {
+            "the member": self.member,
+            "another member": MembershipFactory(organization=self.organization).user,
+            "owner of another organization": OrganizationFactory().owner,
+            "admin": UserFactory(admin=True),
+            "super admin": UserFactory(super_admin=True),
+        }
+        for name, actor in actors.items():
+            with (
+                self.subTest(actor=name),
+                self.assertLogs(permissions.logger, "WARNING") as logs,
+                self.assertRaises(PermissionDenied),
+            ):
+                self.remove(actor=actor)
+            self.assertEqual((logs.records[0].user, logs.records[0].action), (actor.username, "member_remove"))
+        self.assert_nothing_changed()
+
+    def test_the_owner_and_users_outside_the_organization_cannot_be_removed(self):
+        for code, user in (("owner_membership", self.owner), ("not_member", UserFactory())):
+            with self.subTest(code=code):
+                with self.assertNoLogs(services.logger, "INFO"), self.assertRaises(ValidationError) as caught:
+                    self.remove(user)
+                self.assertEqual(caught.exception.code, code)
+        self.assert_nothing_changed()
+
+    def test_member_stays_when_the_teams_cannot_be_cleaned(self):
+        with (
+            patch.object(services.TeamMembership.objects, "filter", side_effect=DatabaseError),
+            self.assertNoLogs(services.logger, "INFO"),
+            self.assertRaises(DatabaseError),
+        ):
+            self.remove()
+        self.assert_nothing_changed()
 
 
 class ValidateImageTests(SimpleTestCase):
