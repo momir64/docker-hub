@@ -90,6 +90,7 @@ docker-hub/
           profile_edit/
         register/
         user_search/
+          user_list/
       explore/
         search/
       repositories/
@@ -107,6 +108,7 @@ docker-hub/
           official_create/
       organizations/
         admin_list/
+          organization_list/
         detail/
           members/
           settings/
@@ -219,7 +221,7 @@ User model, roles, permissions, login backend, setup command, profile, administr
 | `views/password.py` | views `PasswordChangeView` | ACC-01 |
 | `views/profile.py` | views `ProfileView`, `ProfileEditView` | ACC-03 |
 | `views/admins.py` | views `AdminListView`, `AdminCreateView` | ACC-03 |
-| `views/users.py` | views `UserSearchView`, `UserBadgesView` | ACC-04 |
+| `views/users.py` | views `UserSearchView`, `UserBadgesView`, and `BadgeSwitchView`, the base of the badge views of users and organizations | ACC-04 |
 | `models.py` | User, Role, PublisherBadges | SKL-01 |
 | `managers.py` | UserManager | SKL-01 |
 | `permissions.py` | role decorators and mixins | SKL-01 |
@@ -231,7 +233,7 @@ User model, roles, permissions, login backend, setup command, profile, administr
 | `forms/auth.py` | registration and login forms | ACC-02 |
 | `forms/profile.py` | profile form | ACC-03 |
 | `forms/admins.py` | administrator form | ACC-03 |
-| `forms/users.py` | user search form | ACC-04 |
+| `forms/users.py` | user search form and the form of a badge switch | ACC-04 |
 | `management/commands/setup_super_admin.py` | create the super admin once | ACC-01 |
 | `tests/factories.py` | factory_boy factories of the models | SKL-01 |
 | `tests/unit/, tests/integration/` | one `test_<module>.py` per module under test | every task |
@@ -251,7 +253,7 @@ Organizations, members, teams, team permissions, organization badges.
 | `managers.py` | OrganizationManager.create_with_owner | SKL-01 |
 | `permissions.py` | member and owner checks, denied-action logging | ORG-01 |
 | `services.py` | organization, member, team and permission operations | ORG-01 |
-| `forms/organizations.py` | create and settings forms | ORG-01 |
+| `forms/organizations.py` | create and settings forms, search form of the admin list | ORG-01, ACC-04 |
 | `forms/members.py` | member search form | ORG-02 |
 | `forms/teams.py` | team form | ORG-03 |
 | `tests/factories.py` | factory_boy factories of the models | SKL-01 |

@@ -137,7 +137,7 @@ class Badge(TextChoices): OFFICIAL, VERIFIED_PUBLISHER, SPONSORED_OSS   # names 
 badges_for(obj) -> list[Badge]    # User or Organization: its flags. Repository: OFFICIAL, or the flags of its owner. Lists need select_related("owner_user", "owner_org")
 
 # app/apps/accounts/badges.py
-set_badge(target, badge, enabled, actor) -> None   # target: User with role USER or Organization, badge: VERIFIED_PUBLISHER or SPONSORED_OSS. Saves, logs, bump_version("explore")
+set_badge(target, badge, enabled, actor) -> None   # target: User with role USER or Organization, badge: VERIFIED_PUBLISHER or SPONSORED_OSS. Saves, logs, bump_version("explore"), does nothing when the badge is already like that
 
 # app/apps/repositories/access.py
 class AccessLevel(IntEnum): NONE = 0; READ = 1; WRITE = 2; ADMIN = 3     # defined in repositories/enums.py, re-exported here

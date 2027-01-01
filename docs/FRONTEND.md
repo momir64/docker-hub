@@ -32,6 +32,7 @@ app/frontend/
       profile_edit/
     register/
     user_search/
+      user_list/
   explore/
     search/
   repositories/
@@ -49,6 +50,7 @@ app/frontend/
       official_create/
   organizations/
     admin_list/
+      organization_list/
     detail/
       members/
       settings/
@@ -196,7 +198,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 | Edit profile | `accounts/profile/profile_edit/` | `accounts:profile_edit` `/accounts/profile/edit/` | - | signed in | ACC-03 (S1) |
 | Administrators | `accounts/admin_list/` | `accounts:admin_list` `/accounts/admins/` | - | super admin | ACC-03 (S1) |
 | New administrator | `accounts/admin_list/admin_create/` | `accounts:admin_create` `/accounts/admins/new/` | - | super admin | ACC-03 (S1) |
-| Users | `accounts/user_search/` | `accounts:user_search` `/accounts/users/` | - | admins | ACC-04 (S1) |
+| Users | `accounts/user_search/` | `accounts:user_search` `/accounts/users/` | part `user_list/` | admins | ACC-04 (S1) |
 
 ### explore
 
@@ -222,7 +224,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 |---|---|---|---|---|---|
 | Organizations | `organizations/list/` | `organizations:list` `/orgs/` | - | regular users, admins are redirected | ORG-01 (S1) |
 | New organization | `organizations/list/create/` | `organizations:create` `/orgs/new/` | - | regular users | ORG-01 (S1) |
-| Organizations (admin) | `organizations/admin_list/` | `organizations:admin_list` `/orgs/admin/` | - | admins | ACC-04 (S1) |
+| Organizations (admin) | `organizations/admin_list/` | `organizations:admin_list` `/orgs/admin/` | part `organization_list/` | admins | ACC-04 (S1) |
 | Organization | `organizations/detail/` | `organizations:detail` `/orgs/<str:namespace>/` | parts `detail_badges/` | all | ORG-01 (S1) |
 | Organization settings | `organizations/detail/settings/` | `organizations:settings` `/orgs/<str:namespace>/settings/` | `settings.css`, `settings.js`, parts `settings_form/` | owner | ORG-01 (S1) |
 | Members | `organizations/detail/members/` | `organizations:members` `/orgs/<str:namespace>/members/` | - | members, owner changes | ORG-02 (S1) |
@@ -253,8 +255,8 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 | URL name | Answer |
 |---|---|
 | `accounts:logout` | POST, redirects |
-| `accounts:user_badges` | POST, redirects back |
-| `organizations:badges` | POST, redirects back |
+| `accounts:user_badges` | POST, redirects to the same page and search of the list |
+| `organizations:badges` | POST, redirects to the same page and search of the list |
 | `organizations:member_add` | POST, redirects to the members page |
 | `organizations:member_remove` | POST, redirects to the members page |
 | `organizations:team_member_add` | POST, redirects to the team page |

@@ -71,3 +71,7 @@ class OrganizationSettingsForm(OrganizationForm):
                 "remove_image", forms.ValidationError("Upload a new logo or remove the current one, not both.", "both")
             )
         return cleaned_data
+
+
+class OrganizationSearchForm(forms.Form):
+    q = forms.CharField(label="Name or namespace", required=False)
