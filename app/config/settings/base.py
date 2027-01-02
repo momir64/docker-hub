@@ -105,6 +105,8 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "core:home"
 
+CSRF_FAILURE_VIEW = "apps.core.views.errors.csrf_failure"
+
 SUPER_ADMIN_USERNAME = os.environ.get("SUPER_ADMIN_USERNAME", "superadmin")
 SUPER_ADMIN_EMAIL = os.environ.get("SUPER_ADMIN_EMAIL", "superadmin@example.com")
 SUPER_ADMIN_PASSWORD_FILE = os.environ.get(
