@@ -21,6 +21,7 @@ docker compose -f scripts/registry_spike/docker-compose.yml down -v
 | Healthcheck | `wget -q -O /dev/null http://127.0.0.1:5001/debug/health`, with `http.debug.addr: :5001`. The port is not published. `/v2/` is not usable, it answers 401 |
 | Start order | The registry waits for `app: service_healthy`, because it reads the certificate only at start |
 | Events | `ignore.actions: [pull]` and `ignore.mediatypes: [application/octet-stream]`. Checked: a pull then sends nothing, a delete still arrives |
+| Event timeout | `timeout: 30s`. The registry sends events one by one and repeats an event until it gets a success in time. A sync reads every tag, 300 tags take about 1.4 s, so 2 s was too close. Waiting events are kept in memory only and are lost when the registry stops, `sync_registry` repairs that |
 
 ## Nginx settings
 
