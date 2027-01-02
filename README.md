@@ -43,6 +43,12 @@ docker pull localhost:8080/<username>/busybox
 
 An account that must change its password, such as a new admin, has to do that on the website before `docker login` works.
 
+The registry reports every push and delete to the application, which then updates the tags. If the two ever differ, for example after the registry was restarted while the application was down, read the tags again. Without `--repository` it does so for all repositories:
+
+```
+docker compose exec app python manage.py sync_registry --repository <username>/busybox
+```
+
 To run the released image instead of building it, pull it first:
 
 ```
