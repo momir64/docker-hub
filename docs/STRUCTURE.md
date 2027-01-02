@@ -104,6 +104,7 @@ docker-hub/
           create/
           mine_list/
         official_list/
+          official_cards/
           official_create/
       organizations/
         admin_list/

@@ -4,6 +4,8 @@ from apps.accounts.tests.factories import UserFactory
 from apps.organizations.tests.factories import MembershipFactory, OrganizationFactory
 from apps.repositories.enums import Visibility
 from apps.repositories.forms.repositories import (
+    OfficialCreateForm,
+    OfficialFilterForm,
     RepositoryCreateForm,
     RepositoryFilterForm,
     RepositorySettingsForm,
@@ -79,3 +81,15 @@ class RepositorySettingsFormTests(SimpleTestCase):
             with self.subTest(**overrides):
                 form = RepositorySettingsForm({"description": "", "visibility": "PUBLIC"} | overrides)
                 self.assertEqual(list(form.errors), list(overrides))
+
+
+class OfficialFormsTests(SimpleTestCase):
+    def test_create_form_has_no_owner(self):
+        form = OfficialCreateForm({"owner": "alice", "name": " nginx ", "description": "", "visibility": "PRIVATE"})
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.cleaned_data, {"name": "nginx", "description": "", "visibility": "PRIVATE"})
+
+    def test_filter_form_knows_only_the_name(self):
+        for data, expected in (({}, {}), ({"q": " ngi ", "owner": "alice", "visibility": "PRIVATE"}, {"q": "ngi"})):
+            with self.subTest(data=data):
+                self.assertEqual(OfficialFilterForm(data).filters, expected)
