@@ -477,7 +477,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 - `logger = logging.getLogger(__name__)`, `%s` arguments (no f-strings), user input with `%r`, never log passwords or tokens, `logger.exception` in `except` blocks.
 - Structured data through `extra={...}` using flat, specific names (`repo`, `org`, `target_user`). Do not use reserved LogRecord names.
 - Levels: INFO normal events, WARNING handled problems (failed login, denied access, 4xx), ERROR failed operations (5xx, sync failure, registry down).
-- `RequestLoggingMiddleware` logs every request except static, media and `/health/`.
+- `RequestLoggingMiddleware` logs every request. Static, media and `/health/` requests are logged only when they fail with a 5xx.
 
 ### 8.2 Events every feature must log
 

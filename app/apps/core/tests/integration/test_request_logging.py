@@ -78,6 +78,17 @@ class RequestLineTests(TestCase):
             with self.subTest(path=skipped), self.assertNoLogs(LOGGER):
                 self.client.get(skipped)
 
+    def test_a_skipped_path_is_logged_when_it_fails(self):
+        for skipped in ("/static/common/assets/css/base.css", "/media/orgs/logo.png", "/health/"):
+            with self.subTest(path=skipped):
+                self.assertEqual(self.logged(RequestFactory().get(skipped), 503).levelname, "ERROR")
+
+    def test_a_skipped_path_does_not_read_the_user(self):
+        self.client.force_login(self.alice)
+        with self.assertNumQueries(1):
+            response = self.client.get("/health/")
+        self.assertNotIn("Cookie", response.get("Vary", ""))
+
     def test_database_that_cannot_tell_the_user(self):
         for error in (OperationalError, InterfaceError):
             with self.subTest(error=error.__name__):

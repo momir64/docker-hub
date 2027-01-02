@@ -20,14 +20,15 @@ class RequestLoggingMiddleware:
         token = current_user.set("-")
         try:
             response = self.get_response(request)
-            if not _is_skipped(request.path):
+            if response.status_code >= 500 or not _is_skipped(request.path):
                 _log_request(request, response, time.perf_counter() - started)
             return response
         finally:
             current_user.reset(token)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
-        current_user.set(_username(request))
+        if not _is_skipped(request.path):
+            current_user.set(_username(request))
 
 
 def _is_skipped(path):
