@@ -13,7 +13,7 @@
     <dt>Email</dt>
     <dd>{{ user.email }}</dd>
     <dt>Bio</dt>
-    <dd>{{ user.bio|default:"Not set" }}</dd>
+    <dd>{{ user.bio|default:"Not set"|linebreaksbr }}</dd>
     <dt>Role</dt>
     <dd>{{ user.get_role_display }}</dd>
     <dt>Namespace</dt>

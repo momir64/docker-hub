@@ -48,8 +48,8 @@ class ProfileTests(TestCase):
     def test_empty_name_and_bio_are_shown_as_not_set(self):
         self.assertContains(self.open_profile(), "<dd>Not set</dd>", count=2, html=True)
 
-    def test_bio_is_escaped(self):
-        self.assertContains(self.open_profile(bio="<b>bold</b>"), "&lt;b&gt;bold&lt;/b&gt;")
+    def test_line_breaks_of_the_bio_are_shown_and_html_is_escaped(self):
+        self.assertContains(self.open_profile(bio="First\n<b>second</b>"), "First<br>&lt;b&gt;second&lt;/b&gt;")
 
     def test_only_the_badges_of_the_user_are_shown(self):
         response = self.open_profile(verified_publisher=True)
@@ -93,8 +93,9 @@ class ProfileEditTests(TestCase):
 
     def test_form_starts_with_the_current_values(self):
         response = self.client.get(PROFILE_EDIT)
-        for value in ("Alice", "Smith", "alice@example.com", "Old bio"):
+        for value in ("Alice", "Smith", "alice@example.com"):
             self.assertContains(response, f'value="{value}"')
+        self.assertContains(response, "Old bio</textarea>")
         self.assertNotContains(response, 'name="username"')
         self.assertContains(response, f'class="btn btn-link" href="{PROFILE}"')
 

@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.accounts.services import validate_new_email
+from apps.core.fields import MultilineField
 
 
 class ProfileForm(forms.Form):
@@ -13,7 +14,7 @@ class ProfileForm(forms.Form):
         max_length=150, required=False, widget=forms.TextInput(attrs={"autocomplete": "family-name"})
     )
     email = forms.EmailField(max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
-    bio = forms.CharField(max_length=200, required=False, help_text="Up to 200 characters.")
+    bio = MultilineField(max_length=200, required=False, help_text="Up to 200 characters.")
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
