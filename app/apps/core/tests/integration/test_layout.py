@@ -14,6 +14,9 @@ class BaseLayoutTests(TestCase):
     def test_dark_theme_is_on(self):
         self.assertIn('data-bs-theme="dark"', self.html)
 
+    def test_page_is_inside_the_centred_column(self):
+        self.assertRegex(self.html, r'<div class="app-column">\s*<section class="page page-core-home')
+
     def test_every_asset_is_served_by_the_application(self):
         self.assertTrue(self.assets)
         self.assertEqual([asset for asset in self.assets if not asset.startswith("/static/")], [])

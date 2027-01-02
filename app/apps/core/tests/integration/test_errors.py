@@ -1,7 +1,7 @@
 from unittest import mock
 
 from django.conf import settings
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from apps.accounts.tests.factories import UserFactory
@@ -17,6 +17,25 @@ class NotFoundTests(TestCase):
         user = UserFactory()
         self.client.force_login(user)
         self.assertContains(self.client.get("/no-such-page/"), user.username, status_code=404)
+
+
+class CsrfFailureTests(TestCase):
+    def setUp(self):
+        self.client = Client(enforce_csrf_checks=True)
+
+    def assert_forbidden_page(self, response):
+        self.assertContains(response, "403 Forbidden", status_code=403)
+        self.assertTemplateUsed(response, "common/errors/403.html")
+
+    def test_visitor(self):
+        self.assert_forbidden_page(self.client.post(reverse("accounts:login")))
+
+    def test_signed_in_user_keeps_the_sidebar(self):
+        user = UserFactory()
+        self.client.force_login(user)
+        response = self.client.post(reverse("accounts:logout"))
+        self.assert_forbidden_page(response)
+        self.assertContains(response, user.username, status_code=403)
 
 
 class ServerErrorTests(SimpleTestCase):

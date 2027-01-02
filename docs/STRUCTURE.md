@@ -207,7 +207,7 @@ Shared base: placeholders, health, name-space rules, badges helper, cache helper
 | `dialogs.py` | DialogMixin: full page or modal fragment | UI-01 |
 | `fields.py` | MultilineField: a form field for text of several lines | ORG-01 |
 | `templatetags/ui.py` | icon and badges template tags | UI-01 |
-| `views/errors.py` | handler403, handler404, handler500 | UI-01 |
+| `views/errors.py` | handler403, csrf_failure, handler404, handler500 | UI-01 |
 | `management/commands/wait_for_db.py` | wait until the database answers | INF-01 |
 | `management/commands/seed_demo.py` | repeatable demo data | DEMO-01 |
 | `tests/unit/, tests/integration/` | one `test_<module>.py` per module under test | every task |
