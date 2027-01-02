@@ -81,6 +81,7 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 REGISTRY_PUBLIC_HOST = os.environ.get("REGISTRY_PUBLIC_HOST", "localhost:8080")
 REGISTRY_URL = os.environ.get("REGISTRY_URL", "http://registry:5000")
 REGISTRY_USE_MOCK = False
+REGISTRY_TOKEN_SERVICE = os.environ.get("REGISTRY_TOKEN_SERVICE", "dockerhub-registry")
 REGISTRY_TOKEN_ISSUER = os.environ.get("REGISTRY_TOKEN_ISSUER", "dockerhub-issuer")
 REGISTRY_KEY_DIR = os.environ.get("REGISTRY_KEY_DIR", BASE_DIR / "registry_keys")
 

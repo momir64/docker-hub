@@ -9,6 +9,7 @@ from pathlib import Path
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from django.core.exceptions import ImproperlyConfigured
 
 PRIVATE_KEY_FILE = "auth.key"
 CERTIFICATE_FILE = "auth.crt"
@@ -79,3 +80,12 @@ def create_missing_keys(directory, issuer):
     )
     _write_file(certificate_path, certificate.public_bytes(serialization.Encoding.PEM), 0o644)
     return True
+
+
+def load_private_key(directory):
+    path = Path(directory) / PRIVATE_KEY_FILE
+    try:
+        content = path.read_bytes()
+    except FileNotFoundError as error:
+        raise ImproperlyConfigured(f"{path} is missing, run: python manage.py generate_registry_keys") from error
+    return serialization.load_pem_private_key(content, password=None)
