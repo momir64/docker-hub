@@ -32,6 +32,7 @@ app/frontend/
       profile_edit/
     register/
     user_search/
+      user_list/
   explore/
     search/
   repositories/
@@ -52,6 +53,7 @@ app/frontend/
       user_badges/
   organizations/
     admin_list/
+      organization_list/
     detail/
       members/
         member_remove/  (dialog)
@@ -78,17 +80,17 @@ app/frontend/
 
 `common/layout/base.html` renders `<div class="app-shell">` with the component `sidebar` on the left (fixed width, full height) and `<main class="app-content">` on the right (scrolls on its own). The blocks `page_title` and `content` are inside `<div class="app-column">`, a centred column of at most 75rem, so a page does not limit its own width unless it has to be narrower. The sidebar is visible for everybody, anonymous visitors included (they need Explore, Login and Register). Items a role cannot use are not rendered, never greyed out.
 
-| Sidebar item | Shown to | URL name |
-|---|---|---|
-| Explore | all roles | `explore:search` |
-| Login, Register | anonymous | `accounts:login, accounts:register` |
-| Repositories | regular user | `repositories:mine` |
-| Organizations | regular user | `organizations:list` |
-| Official repositories | admin, super admin | `repositories:official_list` |
-| Users | admin, super admin | `accounts:user_search` |
-| Organizations (admin) | admin, super admin | `organizations:admin_list` |
-| Analytics | admin, super admin | `analytics:search` |
-| Administrators | super admin | `accounts:admin_list` |
+| Sidebar item                                     | Shown to                                    | URL name                                                      |
+| ------------------------------------------------ | ------------------------------------------- | ------------------------------------------------------------- |
+| Explore                                          | all roles                                   | `explore:search`                                              |
+| Login, Register                                  | anonymous                                   | `accounts:login, accounts:register`                           |
+| Repositories                                     | regular user                                | `repositories:mine`                                           |
+| Organizations                                    | regular user                                | `organizations:list`                                          |
+| Official repositories                            | admin, super admin                          | `repositories:official_list`                                  |
+| Users                                            | admin, super admin                          | `accounts:user_search`                                        |
+| Organizations (admin)                            | admin, super admin                          | `organizations:admin_list`                                    |
+| Analytics                                        | admin, super admin                          | `analytics:search`                                            |
+| Administrators                                   | super admin                                 | `accounts:admin_list`                                         |
 | Profile (name and role), Change password, Logout | every signed-in role, bottom of the sidebar | `accounts:profile, accounts:password_change, accounts:logout` |
 
 - The active item is highlighted. The logo at the top links to `core:home`. Icons are Material Symbols (spec 9).
@@ -132,36 +134,36 @@ A dialog is a confirmation step: the user is asked before something irreversible
 
 ## 6. `common/`
 
-| Folder | Contents | Task |
-|---|---|---|
-| `common/layout/base.html` | Page shell: left sidebar, content area, blocks `title`, `page_title`, `content`, `page_css`, `page_js` | UI-01 (S1) |
-| `common/layout/dialog_page.html` | Full-page wrapper of a dialog (no JavaScript path) | UI-01 (S1) |
-| `common/layout/dialog_fragment.html` | Modal body wrapper of a dialog (JavaScript path) | UI-01 (S1) |
-| `common/errors/403.html` | error handlers of `app/config/urls.py` | UI-01 (S1) |
-| `common/errors/404.html` | error handlers of `app/config/urls.py` | UI-01 (S1) |
-| `common/errors/500.html` | error handlers of `app/config/urls.py` | UI-01 (S1) |
-| `common/errors/503.html` | shown by the registry-unavailable middleware | REG-05 (S2) |
+| Folder                               | Contents                                                                                               | Task        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------ | ----------- |
+| `common/layout/base.html`            | Page shell: left sidebar, content area, blocks `title`, `page_title`, `content`, `page_css`, `page_js` | UI-01 (S1)  |
+| `common/layout/dialog_page.html`     | Full-page wrapper of a dialog (no JavaScript path)                                                     | UI-01 (S1)  |
+| `common/layout/dialog_fragment.html` | Modal body wrapper of a dialog (JavaScript path)                                                       | UI-01 (S1)  |
+| `common/errors/403.html`             | error handlers of `app/config/urls.py`                                                                 | UI-01 (S1)  |
+| `common/errors/404.html`             | error handlers of `app/config/urls.py`                                                                 | UI-01 (S1)  |
+| `common/errors/500.html`             | error handlers of `app/config/urls.py`                                                                 | UI-01 (S1)  |
+| `common/errors/503.html`             | shown by the registry-unavailable middleware                                                           | REG-05 (S2) |
 
 ### Components
 
 Used through `{% include "common/components/<name>/<name>.html" with ... %}` with the parameters documented in `/ui/` (the style guide page). A component that has a `.js` or `.css` links it itself at the top of its own template (a `<link>` or `<script type="module">` in the body is valid, and a module script runs once even if the component is included twice), so a page can never forget it. The sidebar is linked by `base.html`, and scripts of dialogs are loaded by `dialogs.js`.
 
-| Component | Extra files | Purpose | Task |
-|---|---|---|---|
-| `sidebar` | `sidebar.css` | Left vertical navigation built from the role (FR-CORE-2), account block and logout at the bottom, drawer on narrow screens | UI-01 (S1) |
-| `messages` | `messages.js` | Django messages as alerts, shown in the top right corner. The errors of a form are shown only in the form | UI-01 (S1) |
-| `page_title` | - | Heading of an object page: title, subtitle, actions | UI-01 (S1) |
-| `card` | - | Bordered content block | UI-01 (S1) |
-| `form` | - | Crispy form with submit and cancel | UI-01 (S1) |
-| `pagination` | - | Pager that keeps the query string | UI-01 (S1) |
-| `empty_state` | - | Icon, text and action for empty lists | UI-01 (S1) |
-| `badge` | - | Official, verified, sponsored, private, public | UI-01 (S1) |
-| `org_avatar` | - | Image of an organization or the first letter of its name | ORG-01 (S1) |
-| `repo_card` | - | Repository summary used by Explore, Repositories and the organization page | UI-01 (S1) |
-| `confirm_delete` | `confirm_delete.js` | Typed-name or plain confirmation used by the five dialogs | UI-01 (S1) |
-| `copy_command` | `copy_command.js` | Read-only command with a copy button | UI-01 (S1) |
-| `table_toolbar` | - | Search above a list, filters in a card on the right | UI-01 (S1) |
-| `badge_switches` | - | Two badge switches as POST forms (users and organizations) | ACC-04 (S1) |
+| Component        | Extra files         | Purpose                                                                                                                    | Task        |
+| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `sidebar`        | `sidebar.css`       | Left vertical navigation built from the role (FR-CORE-2), account block and logout at the bottom, drawer on narrow screens | UI-01 (S1)  |
+| `messages`       | `messages.js`       | Django messages as alerts, shown in the top right corner. The errors of a form are shown only in the form                  | UI-01 (S1)  |
+| `page_title`     | -                   | Heading of an object page: title, subtitle, actions                                                                        | UI-01 (S1)  |
+| `card`           | -                   | Bordered content block                                                                                                     | UI-01 (S1)  |
+| `form`           | -                   | Crispy form with submit and cancel                                                                                         | UI-01 (S1)  |
+| `pagination`     | -                   | Pager that keeps the query string                                                                                          | UI-01 (S1)  |
+| `empty_state`    | -                   | Icon, text and action for empty lists                                                                                      | UI-01 (S1)  |
+| `badge`          | -                   | Official, verified, sponsored, private, public                                                                             | UI-01 (S1)  |
+| `org_avatar`     | -                   | Image of an organization or the first letter of its name                                                                   | ORG-01 (S1) |
+| `repo_card`      | -                   | Repository summary used by Explore, Repositories and the organization page                                                 | UI-01 (S1)  |
+| `confirm_delete` | `confirm_delete.js` | Typed-name or plain confirmation used by the five dialogs                                                                  | UI-01 (S1)  |
+| `copy_command`   | `copy_command.js`   | Read-only command with a copy button                                                                                       | UI-01 (S1)  |
+| `table_toolbar`  | -                   | Search above a list, filters in a card on the right                                                                        | UI-01 (S1)  |
+| `badge_switches` | -                   | Two badge switches as POST forms (users and organizations)                                                                 | ACC-04 (S1) |
 
 A part that only one page uses lives inside that page: `analytics/search/query_builder/` (`query_builder.css`, `query_builder.js`), click-based builder that writes the query text, ANA-04 (S3).
 
@@ -169,13 +171,13 @@ A part that only one page uses lives inside that page: `analytics/search/query_b
 
 Split by topic, as small files in `common/assets/css/`, all linked by `base.html`.
 
-| File | Contents |
-|---|---|
-| `tokens.css` | Design tokens (colors, radius, font) as CSS variables, mapped onto Bootstrap |
-| `base.css` | Page shell: sidebar plus content layout, typography, spacing helpers |
-| `buttons.css` | Button variants (primary, destructive outline) |
-| `tables.css` | Table and list styles |
-| `messages.css` | Alert and message styles |
+| File           | Contents                                                                     |
+| -------------- | ---------------------------------------------------------------------------- |
+| `tokens.css`   | Design tokens (colors, radius, font) as CSS variables, mapped onto Bootstrap |
+| `base.css`     | Page shell: sidebar plus content layout, typography, spacing helpers         |
+| `buttons.css`  | Button variants (primary, destructive outline)                               |
+| `tables.css`   | Table and list styles                                                        |
+| `messages.css` | Alert and message styles                                                     |
 
 ## 7. Pages
 
@@ -183,93 +185,93 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 
 ### core
 
-| Page | Folder | URL name and path | Extra files | Access | Task |
-|---|---|---|---|---|---|
-| Home | `core/home/` | `core:home` `/` | `home.css` | all, signed-in users are redirected by role | UI-01 (S1) |
-| Style guide | `core/style_guide/` | `core:style_guide` `/ui/` | `style_guide.css`, parts `sample_actions/` | DEBUG only | UI-01 (S1) |
-| Sample dialog | `core/style_guide/sample_dialog/` | `core:style_guide_dialog` `/ui/dialog/` | - | DEBUG only | UI-01 (S1) |
+| Page          | Folder                            | URL name and path                       | Extra files                                | Access                                      | Task       |
+| ------------- | --------------------------------- | --------------------------------------- | ------------------------------------------ | ------------------------------------------- | ---------- |
+| Home          | `core/home/`                      | `core:home` `/`                         | `home.css`                                 | all, signed-in users are redirected by role | UI-01 (S1) |
+| Style guide   | `core/style_guide/`               | `core:style_guide` `/ui/`               | `style_guide.css`, parts `sample_actions/` | DEBUG only                                  | UI-01 (S1) |
+| Sample dialog | `core/style_guide/sample_dialog/` | `core:style_guide_dialog` `/ui/dialog/` | -                                          | DEBUG only                                  | UI-01 (S1) |
 
 ### accounts
 
-| Page | Folder | URL name and path | Extra files | Access | Task |
-|---|---|---|---|---|---|
-| Login | `accounts/login/` | `accounts:login` `/accounts/login/` | - | anonymous | ACC-02 (S1) |
-| Register | `accounts/register/` | `accounts:register` `/accounts/register/` | - | anonymous | ACC-02 (S1) |
-| Change password | `accounts/password_change/` | `accounts:password_change` `/accounts/password/` | - | signed in, forced for new accounts | ACC-01 (S1) |
-| Profile | `accounts/profile/` | `accounts:profile` `/accounts/profile/` | - | signed in | ACC-03 (S1) |
-| Edit profile | `accounts/profile/profile_edit/` | `accounts:profile_edit` `/accounts/profile/edit/` | - | signed in | ACC-03 (S1) |
-| Administrators | `accounts/admin_list/` | `accounts:admin_list` `/accounts/admins/` | - | super admin | ACC-03 (S1) |
-| New administrator | `accounts/admin_list/admin_create/` | `accounts:admin_create` `/accounts/admins/new/` | - | super admin | ACC-03 (S1) |
-| Users | `accounts/user_search/` | `accounts:user_search` `/accounts/users/` | - | admins | ACC-04 (S1) |
+| Page              | Folder                              | URL name and path                                 | Extra files       | Access                             | Task        |
+| ----------------- | ----------------------------------- | ------------------------------------------------- | ----------------- | ---------------------------------- | ----------- |
+| Login             | `accounts/login/`                   | `accounts:login` `/accounts/login/`               | -                 | anonymous                          | ACC-02 (S1) |
+| Register          | `accounts/register/`                | `accounts:register` `/accounts/register/`         | -                 | anonymous                          | ACC-02 (S1) |
+| Change password   | `accounts/password_change/`         | `accounts:password_change` `/accounts/password/`  | -                 | signed in, forced for new accounts | ACC-01 (S1) |
+| Profile           | `accounts/profile/`                 | `accounts:profile` `/accounts/profile/`           | -                 | signed in                          | ACC-03 (S1) |
+| Edit profile      | `accounts/profile/profile_edit/`    | `accounts:profile_edit` `/accounts/profile/edit/` | -                 | signed in                          | ACC-03 (S1) |
+| Administrators    | `accounts/admin_list/`              | `accounts:admin_list` `/accounts/admins/`         | -                 | super admin                        | ACC-03 (S1) |
+| New administrator | `accounts/admin_list/admin_create/` | `accounts:admin_create` `/accounts/admins/new/`   | -                 | super admin                        | ACC-03 (S1) |
+| Users             | `accounts/user_search/`             | `accounts:user_search` `/accounts/users/`         | part `user_list/` | admins                             | ACC-04 (S1) |
 
 ### explore
 
-| Page | Folder | URL name and path | Extra files | Access | Task |
-|---|---|---|---|---|---|
-| Explore | `explore/search/` | `explore:search` `/explore/` | `search.css` | all | EXP-01 (S1) |
+| Page    | Folder            | URL name and path            | Extra files  | Access | Task        |
+| ------- | ----------------- | ---------------------------- | ------------ | ------ | ----------- |
+| Explore | `explore/search/` | `explore:search` `/explore/` | `search.css` | all    | EXP-01 (S1) |
 
 ### repositories
 
-| Page | Folder | URL name and path | Extra files | Access | Task |
-|---|---|---|---|---|---|
-| Repositories | `repositories/mine/` | `repositories:mine` `/repositories/` | part `mine_list/` | regular users, admins are redirected | REP-02 (S2) |
-| New repository | `repositories/mine/create/` | `repositories:create` `/repositories/new/` | - | regular users | REP-02 (S2) |
-| Official repositories | `repositories/official_list/` | `repositories:official_list` `/repositories/official/` | part `official_cards/` | admins | REP-06 (S2) |
-| New official repository | `repositories/official_list/official_create/` | `repositories:official_create` `/repositories/official/new/` | - | admins | REP-06 (S2) |
-| User | `repositories/user/` | `repositories:user` `/u/<str:username>/` | part `user_badges/` | all, only accounts with the role `USER` | REP-07 (S2) |
-| Repository | `repositories/detail/` | `repositories:detail` `/r/<str:owner>/<str:name>/`<br>`repositories:official_detail` `/_/<str:name>/` | part `detail_badges/` | by access level | REP-03 (S2) |
-| Tags | `repositories/detail/tags/` | `repositories:tags` `/r/<str:owner>/<str:name>/tags/`<br>`repositories:official_tags` `/_/<str:name>/tags/` | `tags.css`, part `tags_list/` | READ | REP-04 (S2) |
-| Repository settings | `repositories/detail/settings/` | `repositories:settings` `/r/<str:owner>/<str:name>/settings/`<br>`repositories:official_settings` `/_/<str:name>/settings/` | - | ADMIN | REP-03 (S2) |
+| Page                    | Folder                                        | URL name and path                                                                                                           | Extra files                   | Access                                  | Task        |
+| ----------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------- | ----------- |
+| Repositories            | `repositories/mine/`                          | `repositories:mine` `/repositories/`                                                                                        | part `mine_list/`             | regular users, admins are redirected    | REP-02 (S2) |
+| New repository          | `repositories/mine/create/`                   | `repositories:create` `/repositories/new/`                                                                                  | -                             | regular users                           | REP-02 (S2) |
+| Official repositories   | `repositories/official_list/`                 | `repositories:official_list` `/repositories/official/`                                                                      | part `official_cards/`        | admins                                  | REP-06 (S2) |
+| New official repository | `repositories/official_list/official_create/` | `repositories:official_create` `/repositories/official/new/`                                                                | -                             | admins                                  | REP-06 (S2) |
+| User                    | `repositories/user/`                          | `repositories:user` `/u/<str:username>/`                                                                                    | part `user_badges/`           | all, only accounts with the role `USER` | REP-07 (S2) |
+| Repository              | `repositories/detail/`                        | `repositories:detail` `/r/<str:owner>/<str:name>/`<br>`repositories:official_detail` `/_/<str:name>/`                       | part `detail_badges/`         | by access level                         | REP-03 (S2) |
+| Tags                    | `repositories/detail/tags/`                   | `repositories:tags` `/r/<str:owner>/<str:name>/tags/`<br>`repositories:official_tags` `/_/<str:name>/tags/`                 | `tags.css`, part `tags_list/` | READ                                    | REP-04 (S2) |
+| Repository settings     | `repositories/detail/settings/`               | `repositories:settings` `/r/<str:owner>/<str:name>/settings/`<br>`repositories:official_settings` `/_/<str:name>/settings/` | -                             | ADMIN                                   | REP-03 (S2) |
 
 ### organizations
 
-| Page | Folder | URL name and path | Extra files | Access | Task |
-|---|---|---|---|---|---|
-| Organizations | `organizations/list/` | `organizations:list` `/orgs/` | - | regular users, admins are redirected | ORG-01 (S1) |
-| New organization | `organizations/list/create/` | `organizations:create` `/orgs/new/` | - | regular users | ORG-01 (S1) |
-| Organizations (admin) | `organizations/admin_list/` | `organizations:admin_list` `/orgs/admin/` | - | admins | ACC-04 (S1) |
-| Organization | `organizations/detail/` | `organizations:detail` `/orgs/<str:namespace>/` | parts `detail_badges/` | all | ORG-01 (S1) |
-| Organization settings | `organizations/detail/settings/` | `organizations:settings` `/orgs/<str:namespace>/settings/` | `settings.css`, `settings.js`, parts `settings_form/` | owner | ORG-01 (S1) |
-| Members | `organizations/detail/members/` | `organizations:members` `/orgs/<str:namespace>/members/` | parts `members_list/`, `add_member/` | members, owner changes | ORG-02 (S1) |
-| Teams | `organizations/detail/teams/` | `organizations:teams` `/orgs/<str:namespace>/teams/` | - | members | ORG-03 (S1) |
-| New team | `organizations/detail/teams/team_create/` | `organizations:team_create` `/orgs/<str:namespace>/teams/new/` | - | owner | ORG-03 (S1) |
-| Team | `organizations/detail/teams/team_detail/` | `organizations:team_detail` `/orgs/<str:namespace>/teams/<int:team_id>/` | - | members, owner changes | ORG-03 (S1) |
-| Edit team | `organizations/detail/teams/team_detail/team_edit/` | `organizations:team_edit` `/orgs/<str:namespace>/teams/<int:team_id>/edit/` | - | owner | ORG-03 (S1) |
+| Page                  | Folder                                              | URL name and path                                                           | Extra files                                           | Access                               | Task        |
+| --------------------- | --------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------ | ----------- |
+| Organizations         | `organizations/list/`                               | `organizations:list` `/orgs/`                                               | -                                                     | regular users, admins are redirected | ORG-01 (S1) |
+| New organization      | `organizations/list/create/`                        | `organizations:create` `/orgs/new/`                                         | -                                                     | regular users                        | ORG-01 (S1) |
+| Organizations (admin) | `organizations/admin_list/`                         | `organizations:admin_list` `/orgs/admin/`                                   | part `organization_list/`                             | admins                               | ACC-04 (S1) |
+| Organization          | `organizations/detail/`                             | `organizations:detail` `/orgs/<str:namespace>/`                             | parts `detail_badges/`                                | all                                  | ORG-01 (S1) |
+| Organization settings | `organizations/detail/settings/`                    | `organizations:settings` `/orgs/<str:namespace>/settings/`                  | `settings.css`, `settings.js`, parts `settings_form/` | owner                                | ORG-01 (S1) |
+| Members               | `organizations/detail/members/`                     | `organizations:members` `/orgs/<str:namespace>/members/`                    | parts `members_list/`, `add_member/`                  | members, owner changes               | ORG-02 (S1) |
+| Teams                 | `organizations/detail/teams/`                       | `organizations:teams` `/orgs/<str:namespace>/teams/`                        | -                                                     | members                              | ORG-03 (S1) |
+| New team              | `organizations/detail/teams/team_create/`           | `organizations:team_create` `/orgs/<str:namespace>/teams/new/`              | -                                                     | owner                                | ORG-03 (S1) |
+| Team                  | `organizations/detail/teams/team_detail/`           | `organizations:team_detail` `/orgs/<str:namespace>/teams/<int:team_id>/`    | -                                                     | members, owner changes               | ORG-03 (S1) |
+| Edit team             | `organizations/detail/teams/team_detail/team_edit/` | `organizations:team_edit` `/orgs/<str:namespace>/teams/<int:team_id>/edit/` | -                                                     | owner                                | ORG-03 (S1) |
 
 ### analytics
 
-| Page | Folder | URL name and path | Extra files | Access | Task |
-|---|---|---|---|---|---|
+| Page      | Folder              | URL name and path                | Extra files               | Access | Task        |
+| --------- | ------------------- | -------------------------------- | ------------------------- | ------ | ----------- |
 | Analytics | `analytics/search/` | `analytics:search` `/analytics/` | `search.css`, `search.js` | admins | ANA-03 (S3) |
 
 ## 8. Dialogs
 
 5 dialogs, all of them confirmations. Everything else that changes data is a button that posts (member add, team member add and remove, badge switches, star, permission select) or an ordinary page.
 
-| Dialog | Folder (inside the page that opens it) | URL name and path | Access | Asks | Task |
-|---|---|---|---|---|---|
-| Delete tag | `repositories/detail/tags/tag_delete/` | `repositories:tag_delete` `/r/<str:owner>/<str:name>/tags/<str:tag>/delete/`<br>`repositories:official_tag_delete` `/_/<str:name>/tags/<str:tag>/delete/` | WRITE | plain confirmation | REP-04 (S2) |
-| Delete repository | `repositories/detail/settings/delete/` | `repositories:delete` `/r/<str:owner>/<str:name>/delete/`<br>`repositories:official_delete` `/_/<str:name>/delete/` | ADMIN | typed repository name | REP-05 (S2) |
-| Deactivate organization | `organizations/detail/settings/deactivate/` | `organizations:deactivate` `/orgs/<str:namespace>/deactivate/` | owner | typed namespace | ORG-05 (S1) |
-| Remove member | `organizations/detail/members/member_remove/` | `organizations:member_remove` `/orgs/<str:namespace>/members/<str:username>/remove/` | owner | plain confirmation, states that the user also leaves the teams | ORG-02 (S1) |
-| Delete team | `organizations/detail/teams/team_detail/team_delete/` | `organizations:team_delete` `/orgs/<str:namespace>/teams/<int:team_id>/delete/` | owner | plain confirmation, states how many members and grants go with it | ORG-03 (S1) |
+| Dialog                  | Folder (inside the page that opens it)                | URL name and path                                                                                                                                         | Access | Asks                                                              | Task        |
+| ----------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- | ----------- |
+| Delete tag              | `repositories/detail/tags/tag_delete/`                | `repositories:tag_delete` `/r/<str:owner>/<str:name>/tags/<str:tag>/delete/`<br>`repositories:official_tag_delete` `/_/<str:name>/tags/<str:tag>/delete/` | WRITE  | plain confirmation                                                | REP-04 (S2) |
+| Delete repository       | `repositories/detail/settings/delete/`                | `repositories:delete` `/r/<str:owner>/<str:name>/delete/`<br>`repositories:official_delete` `/_/<str:name>/delete/`                                       | ADMIN  | typed repository name                                             | REP-05 (S2) |
+| Deactivate organization | `organizations/detail/settings/deactivate/`           | `organizations:deactivate` `/orgs/<str:namespace>/deactivate/`                                                                                            | owner  | typed namespace                                                   | ORG-05 (S1) |
+| Remove member           | `organizations/detail/members/member_remove/`         | `organizations:member_remove` `/orgs/<str:namespace>/members/<str:username>/remove/`                                                                      | owner  | plain confirmation, states that the user also leaves the teams    | ORG-02 (S1) |
+| Delete team             | `organizations/detail/teams/team_detail/team_delete/` | `organizations:team_delete` `/orgs/<str:namespace>/teams/<int:team_id>/delete/`                                                                           | owner  | plain confirmation, states how many members and grants go with it | ORG-03 (S1) |
 
 ## 9. Routes without a template
 
-| URL name | Answer |
-|---|---|
-| `accounts:logout` | POST, redirects |
-| `accounts:user_badges` | POST, redirects back |
-| `organizations:badges` | POST, redirects back |
-| `organizations:member_add` | POST, redirects to the members page (GET too, for a login after an expired session) |
-| `organizations:team_member_add` | POST, redirects to the team page |
-| `organizations:team_member_remove` | POST, redirects to the team page |
-| `organizations:team_permission_set` | POST, redirects to the team page |
-| `repositories:star` | POST, redirects back |
-| `repositories:official_star` | POST, redirects back |
-| `registry:token` | JSON for the Docker CLI |
-| `registry:events` | JSON webhook of the registry |
-| `core:health` | plain text for the healthchecks |
+| URL name                            | Answer                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| `accounts:logout`                   | POST, redirects                                                                     |
+| `accounts:user_badges`              | POST, redirects to the same page and search of the list                             |
+| `organizations:badges`              | POST, redirects to the same page and search of the list                             |
+| `organizations:member_add`          | POST, redirects to the members page (GET too, for a login after an expired session) |
+| `organizations:team_member_add`     | POST, redirects to the team page                                                    |
+| `organizations:team_member_remove`  | POST, redirects to the team page                                                    |
+| `organizations:team_permission_set` | POST, redirects to the team page                                                    |
+| `repositories:star`                 | POST, redirects back                                                                |
+| `repositories:official_star`        | POST, redirects back                                                                |
+| `registry:token`                    | JSON for the Docker CLI                                                             |
+| `registry:events`                   | JSON webhook of the registry                                                        |
+| `core:health`                       | plain text for the healthchecks                                                     |
 
 ## 10. Checklist for a page or dialog
 

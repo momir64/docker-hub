@@ -1,1 +1,27 @@
-<div class="c-badge-switches placeholder">Hello world: component <code>common/components/badge_switches</code>.</div>
+{% comment %}
+target: regular user or organization, shows its two badges as switches. Each switch is a form of its own.
+action_url: address that gets the POST with badge and enabled. The query string of the page is added, so the view can return to the same page of the list.
+{% endcomment %}
+{% load ui %}
+{% if target %}
+<div class="d-flex flex-wrap column-gap-3">
+  <form method="post" action="{{ action_url }}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
+    {% csrf_token %}
+    <input type="hidden" name="badge" value="VERIFIED_PUBLISHER">
+    <input type="hidden" name="enabled" value="{{ target.verified_publisher|yesno:"false,true" }}">
+    <button class="btn btn-switch btn-sm border-0 px-1 py-0 text-nowrap" type="submit" role="switch" aria-checked="{{ target.verified_publisher|yesno:"true,false" }}">
+      {% if target.verified_publisher %}<span class="text-primary">{% icon "toggle_on" size="xl" filled=True %}</span>{% else %}<span class="text-body-secondary">{% icon "toggle_off" size="xl" %}</span>{% endif %}
+      Verified Publisher<span class="visually-hidden"> for {{ target }}</span>
+    </button>
+  </form>
+  <form method="post" action="{{ action_url }}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
+    {% csrf_token %}
+    <input type="hidden" name="badge" value="SPONSORED_OSS">
+    <input type="hidden" name="enabled" value="{{ target.sponsored_oss|yesno:"false,true" }}">
+    <button class="btn btn-switch btn-sm border-0 px-1 py-0 text-nowrap" type="submit" role="switch" aria-checked="{{ target.sponsored_oss|yesno:"true,false" }}">
+      {% if target.sponsored_oss %}<span class="text-primary">{% icon "toggle_on" size="xl" filled=True %}</span>{% else %}<span class="text-body-secondary">{% icon "toggle_off" size="xl" %}</span>{% endif %}
+      Sponsored OSS<span class="visually-hidden"> for {{ target }}</span>
+    </button>
+  </form>
+</div>
+{% endif %}

@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -22,6 +23,7 @@ class OptionalParameterTests(SimpleTestCase):
     def test_components_render_without_parameters(self):
         for name in (
             "badge",
+            "badge_switches",
             "card",
             "confirm_delete",
             "copy_command",
@@ -67,6 +69,34 @@ class BadgeTests(SimpleTestCase):
         for obj in (publisher(), None):
             with self.subTest(obj=obj):
                 self.assertEqual(self.badges(obj), "")
+
+
+class BadgeSwitchesTests(SimpleTestCase):
+    def switches(self, path="/users/", **flags):
+        """Badge, state of the switch and the value it sends, for every form of the component."""
+        request = RequestFactory().get(path)
+        request.user = AnonymousUser()
+        html = component("badge_switches", request, target=publisher(**flags), action_url="/users/alice/badges/")
+        pattern = r'name="badge" value="(\w+)".*?name="enabled" value="(\w+)".*?aria-checked="(\w+)"'
+        found = {badge: (checked, enabled) for badge, enabled, checked in re.findall(pattern, html, re.DOTALL)}
+        return html, found
+
+    def test_switch_shows_the_state_and_sends_the_opposite_one(self):
+        on, off = ("true", "false"), ("false", "true")
+        for verified, sponsored in ((True, False), (False, True), (True, True), (False, False)):
+            with self.subTest(verified=verified, sponsored=sponsored):
+                _, found = self.switches(verified_publisher=verified, sponsored_oss=sponsored)
+                expected = {"VERIFIED_PUBLISHER": on if verified else off, "SPONSORED_OSS": on if sponsored else off}
+                self.assertEqual(found, expected)
+
+    def test_each_switch_is_a_post_form_with_a_csrf_token(self):
+        html, _ = self.switches()
+        self.assertEqual(html.count('<form method="post" action="/users/alice/badges/">'), 2)
+        self.assertEqual(html.count('name="csrfmiddlewaretoken"'), 2)
+
+    def test_address_keeps_the_query_string(self):
+        html, _ = self.switches("/users/?q=a%26b&page=2")
+        self.assertEqual(html.count('action="/users/alice/badges/?q=a%26b&amp;page=2"'), 2)
 
 
 class PageTitleAndCardTests(SimpleTestCase):

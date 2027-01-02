@@ -24,6 +24,11 @@
   --bs-btn-disabled-border-color: var(--uks-danger);
 }
 
+/* Bootstrap has no focus color for a button without a variant, the focus would not be visible. */
+.btn-switch {
+  --bs-btn-focus-shadow-rgb: 39, 158, 255;
+}
+
 .btn-fab {
   position: fixed;
   right: 2rem;
