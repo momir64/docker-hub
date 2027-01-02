@@ -2,6 +2,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
 from django.views import View
 
 from apps.accounts import permissions
@@ -15,6 +16,10 @@ def ok(request):
 class OkView(View):
     def get(self, request):
         return ok(request)
+
+
+class RegularUserPage(permissions.RegularUserPageMixin, OkView):
+    admin_page = "repositories:official_list"
 
 
 CASES = (
@@ -65,3 +70,19 @@ class RolePermissionTests(TestCase):
             (record.user, record.path, record.required_roles),
             (request.user.username, "/private/", "ADMIN,SUPER_ADMIN"),
         )
+
+    def test_page_of_regular_users_sends_admins_to_their_own_page(self):
+        login = f"{reverse('accounts:login')}?next=/private/"
+        admin_page = reverse("repositories:official_list")
+        cases = (
+            ("anonymous", 302, login),
+            ("user", 200, None),
+            ("admin", 302, admin_page),
+            ("super_admin", 302, admin_page),
+        )
+        for actor, status, location in cases:
+            with self.subTest(actor=actor), self.assertNoLogs(permissions.logger, "WARNING"):
+                request = RequestFactory().get("/private/")
+                request.user = self.actors[actor]
+                response = RegularUserPage.as_view()(request)
+                self.assertEqual((response.status_code, response.get("Location")), (status, location))
