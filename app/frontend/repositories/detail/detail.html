@@ -2,7 +2,7 @@
 {% block title %}{{ repo }}{% endblock %}
 {% block content %}
 <section class="page page-repositories-detail">
-  {% include "common/components/page_title/page_title.html" with title=repo actions="repositories/detail/detail_badges/detail_badges.html" %}
+  {% include "common/components/page_title/page_title.html" with title=repo beside="repositories/detail/detail_star/detail_star.html" actions="repositories/detail/detail_badges/detail_badges.html" %}
   <nav class="mb-4" aria-label="Repository">
     <ul class="nav nav-tabs">
       {% for tab in tabs %}
@@ -19,10 +19,6 @@
       <dd class="mb-0">{% if repo.owner_org %}<a href="{% url 'organizations:detail' namespace=repo.owner_org.namespace %}">{{ repo.owner_org.name }}</a>{% else %}<a href="{% url 'repositories:user' username=repo.owner_user.username %}">{{ repo.owner_user.username }}</a>{% endif %}</dd>
     </div>
     {% endif %}
-    <div>
-      <dt>Stars</dt>
-      <dd class="mb-0">{{ star_count }}</dd>
-    </div>
     <div>
       <dt>Last updated</dt>
       <dd class="mb-0">{{ repo.updated_at|date:"Y-m-d H:i" }} UTC</dd>

@@ -41,3 +41,16 @@
   --bs-btn-active-bg: var(--uks-primary-soft);
   --bs-btn-active-border-color: var(--uks-primary-soft);
 }
+
+.btn-star {
+  --bs-btn-padding-x: 0.25rem;
+  --bs-btn-padding-y: 0.25rem;
+  --bs-btn-color: var(--uks-muted);
+  --bs-btn-hover-color: var(--uks-warning);
+  --bs-btn-active-color: var(--uks-warning);
+  --bs-btn-focus-shadow-rgb: 224, 164, 58;
+}
+
+.btn-star.is-starred .icon {
+  color: var(--uks-warning);
+}

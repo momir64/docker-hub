@@ -8,6 +8,7 @@ from apps.accounts.models import Role
 from apps.core.namespaces import is_name_taken, validate_namespace_name
 from apps.organizations.models import Organization, TeamMembership
 from apps.organizations.permissions import require_owner
+from apps.repositories.services import remove_organization_stars
 
 logger = logging.getLogger(__name__)
 
@@ -70,17 +71,18 @@ def add_member(organization, user, *, actor):
     require_owner(actor, organization, action="member_add")
     if user.role != Role.USER:
         raise ValidationError("Only regular users can be members of an organization.", code="not_regular_user")
-    # Also safe when the same user is added twice at the same moment, the second request finds the first row.
-    membership, created = organization.memberships.get_or_create(user=user)
-    if not created:
-        raise ValidationError(f"{user.username} is already a member.", code="already_member")
+    with transaction.atomic():
+        # Also safe when the same user is added twice at the same moment, the second request finds the first row.
+        membership, created = organization.memberships.get_or_create(user=user)
+        if not created:
+            raise ValidationError(f"{user.username} is already a member.", code="already_member")
+        # A member may not star the repositories of their own organization.
+        remove_organization_stars(user, organization)
     logger.info(
         "Member added",
         extra={"org": organization.namespace, "target_user": user.username, "actor": actor.username},
     )
     return membership
-
-# TODO: call remove_organization_stars here after STAR-01 (#59) is merged.
 
 
 def remove_member(organization, user, *, actor):

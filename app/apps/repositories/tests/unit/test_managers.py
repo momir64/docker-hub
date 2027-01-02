@@ -41,6 +41,13 @@ class RepositoryQuerySetTests(TestCase):
         counts = {repo.pk: repo.star_count for repo in Repository.objects.with_star_count()}
         self.assertEqual((counts[self.plain.pk], counts[self.official.pk]), (2, 0))
 
+    def test_starred_by_keeps_the_count_of_all_users(self):
+        star = StarFactory(repository=self.plain)
+        StarFactory(repository=self.plain)
+        StarFactory(repository=self.official)
+        repos = Repository.objects.starred_by(star.user).with_star_count()
+        self.assertEqual([(repo, repo.star_count) for repo in repos], [(self.plain, 2)])
+
 
 class RepositoryFilterTests(TestCase):
     @classmethod

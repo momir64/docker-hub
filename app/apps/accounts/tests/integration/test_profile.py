@@ -1,11 +1,15 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.tests.factories import UserFactory
 from apps.core.badges import Badge
+from apps.repositories.enums import Visibility
+from apps.repositories.models import Repository
+from apps.repositories.tests.factories import RepositoryFactory, StarFactory
 
 LOGIN = reverse("accounts:login")
 PASSWORD_CHANGE = reverse("accounts:password_change")
@@ -69,6 +73,62 @@ class ProfileTests(TestCase):
 
     def test_anonymous_visitor_is_sent_to_login(self):
         self.assertRedirects(self.client.get(PROFILE), f"{LOGIN}?next={PROFILE}", fetch_redirect_response=False)
+
+
+class StarredRepositoriesTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.alice = UserFactory(username="alice")
+
+    def setUp(self):
+        self.client.force_login(self.alice)
+
+    def star(self, count):
+        return [StarFactory(user=self.alice).repository for _ in range(count)]
+
+    def test_lists_only_the_stars_of_the_user_with_the_count_of_everybody(self):
+        web = StarFactory(user=self.alice, repository__name="web").repository
+        StarFactory(repository=web)
+        other = StarFactory().repository
+        response = self.client.get(PROFILE)
+        self.assertContains(response, "Starred repositories")
+        self.assertContains(response, f'<a href="{web.get_absolute_url()}">{web}</a>', html=True)
+        self.assertContains(response, " 2 stars<")
+        self.assertNotContains(response, other.get_absolute_url())
+
+    def test_repository_turned_private_disappears_and_comes_back(self):
+        repo = StarFactory(user=self.alice, repository=RepositoryFactory(official=True, name="nginx")).repository
+        for visibility, listed in ((Visibility.PRIVATE, []), (Visibility.PUBLIC, [repo])):
+            with self.subTest(visibility=visibility):
+                Repository.objects.update(visibility=visibility)
+                self.assertEqual(list(self.client.get(PROFILE).context["page_obj"]), listed)
+
+    def test_empty_state(self):
+        self.assertContains(self.client.get(PROFILE), "You have no starred repositories yet.")
+
+    def test_last_updated_first_with_twelve_per_page(self):
+        repos = self.star(13)
+        now = timezone.now()
+        for number, repo in enumerate(repos):
+            Repository.objects.filter(pk=repo.pk).update(updated_at=now - timedelta(hours=number))
+        response = self.client.get(PROFILE)
+        self.assertEqual(list(response.context["page_obj"]), repos[:12])
+        self.assertContains(response, 'href="?page=2"')
+        self.assertEqual(list(self.client.get(f"{PROFILE}?page=2").context["page_obj"]), repos[12:])
+        self.assertEqual(self.client.get(f"{PROFILE}?page=3").status_code, 404)
+
+    def test_number_of_queries_does_not_grow_with_the_list(self):
+        # Session, user, count and the page itself.
+        for count in (2, 8):
+            self.star(count)
+            with self.subTest(count=count), self.assertNumQueries(4):
+                self.client.get(PROFILE)
+
+    def test_admins_have_no_list(self):
+        for trait in ("admin", "super_admin"):
+            with self.subTest(role=trait):
+                self.client.force_login(UserFactory(**{trait: True}))
+                self.assertNotContains(self.client.get(PROFILE), "tarred repositories")
 
 
 class ProfileEditTests(TestCase):

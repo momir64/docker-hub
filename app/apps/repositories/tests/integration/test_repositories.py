@@ -269,7 +269,7 @@ class RepositoryDetailTests(RepositoryPageTestCase):
             "Public",
             "&lt;b&gt;Site&lt;/b&gt;",
             '<dd class="mb-0"><a href="/u/alice/">alice</a></dd>',
-            '<dd class="mb-0">1</dd>',
+            '</span> 1<span class="visually-hidden"> star</span>',
             "2026-12-27 10:30 UTC",
             "No tags yet, push an image",
             'value="docker login localhost:8080"',

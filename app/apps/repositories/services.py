@@ -7,7 +7,8 @@ from apps.accounts.models import Role, User
 from apps.core.namespaces import RESERVED_NAMES, is_name_taken
 from apps.registry.client import get_registry_client
 from apps.registry.exceptions import RegistryError, RegistryNotFound
-from apps.repositories.models import Repository
+from apps.repositories.enums import Visibility
+from apps.repositories.models import Repository, Star
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +81,44 @@ def delete_tag(tag):
         tag.delete()
         repo.save(update_fields=["updated_at"])
     logger.info("Tag deleted", extra=extra)
+
+
+def can_star(user, repo):
+    """Only regular users star, and only public repositories that belong neither to them nor to their organizations."""
+    return (
+        user.is_authenticated
+        and user.role == Role.USER
+        and repo.visibility == Visibility.PUBLIC
+        and not Repository.objects.belonging_to(user).filter(pk=repo.pk).exists()
+    )
+
+
+def toggle_star(user, repo):
+    """Return True when the repository is starred now, False when the star was removed.
+
+    The rules are checked only for a new star, an existing one can always be removed.
+    """
+    extra = {"user": user.username, "repo": repo.registry_path}
+    deleted, _ = Star.objects.filter(user=user, repository=repo).delete()
+    if deleted:
+        logger.info("Repository unstarred", extra=extra)
+        return False
+    if not can_star(user, repo):
+        logger.warning("Repository star denied", extra=extra)
+        raise PermissionDenied
+    Star.objects.get_or_create(user=user, repository=repo)
+    logger.info("Repository starred", extra=extra)
+    return True
+
+
+def remove_organization_stars(user, organization):
+    """Remove the stars a new member gave to the repositories of the organization before joining it."""
+    deleted, _ = Star.objects.filter(user=user, repository__owner_org=organization).delete()
+    if deleted:
+        logger.info(
+            "Stars of a new member removed",
+            extra={"user": user.username, "org": organization.namespace, "stars": deleted},
+        )
 
 
 def _delete_images(path):

@@ -20,7 +20,8 @@ from apps.organizations.tests.factories import (
 )
 from apps.repositories.access import get_access
 from apps.repositories.enums import AccessLevel
-from apps.repositories.tests.factories import RepositoryFactory, TeamRepositoryPermissionFactory
+from apps.repositories.models import Star
+from apps.repositories.tests.factories import RepositoryFactory, StarFactory, TeamRepositoryPermissionFactory
 
 
 def error_codes(error):
@@ -240,6 +241,20 @@ class AddMemberTests(TestCase):
         user = MembershipFactory().user
         services.add_member(self.organization, user, actor=self.owner)
         self.assertEqual(user.memberships.count(), 2)
+
+    def test_new_member_loses_the_stars_of_the_organization(self):
+        StarFactory(user=self.user, repository=RepositoryFactory(owner_user=None, owner_org=self.organization))
+        kept = StarFactory(user=self.user)
+        services.add_member(self.organization, self.user, actor=self.owner)
+        self.assertCountEqual(Star.objects.filter(user=self.user), [kept])
+
+    def test_member_is_not_added_when_the_stars_cannot_be_removed(self):
+        with (
+            patch.object(services, "remove_organization_stars", side_effect=DatabaseError),
+            self.assertRaises(DatabaseError),
+        ):
+            services.add_member(self.organization, self.user, actor=self.owner)
+        self.assertFalse(self.organization.memberships.filter(user=self.user).exists())
 
 
 class RemoveMemberTests(TestCase):

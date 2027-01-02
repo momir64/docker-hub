@@ -17,7 +17,7 @@ from apps.repositories.forms.repositories import (
     RepositorySettingsForm,
 )
 from apps.repositories.lookups import get_repository
-from apps.repositories.services import create_repository, delete_repository, update_repository
+from apps.repositories.services import can_star, create_repository, delete_repository, update_repository
 
 # URL name, label and the access that shows the tab.
 TABS = (
@@ -118,10 +118,14 @@ class RepositoryDetailView(RepositoryPageMixin, TemplateView):
     tab = "detail"
 
     def get_context_data(self, **kwargs):
+        user = self.request.user
         latest_tags = list(self.repo.tags.sorted_by("newest")[:LATEST_TAGS])
+        is_starred = user.is_authenticated and self.repo.stars.filter(user=user).exists()
         return super().get_context_data(**kwargs) | {
             "commands": docker_commands(self.repo, self.access, self._pull_tag(latest_tags)),
             "star_count": self.repo.stars.count(),
+            "is_starred": is_starred,
+            "star_url": self.page_url("star") if is_starred or can_star(user, self.repo) else None,
             "latest_tags": latest_tags,
             "tag_count": self.repo.tags.count(),
             "tags_url": self.page_url("tags"),

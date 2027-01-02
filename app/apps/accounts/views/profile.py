@@ -2,14 +2,26 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.urls import reverse_lazy
-from django.views.generic import FormView, TemplateView
+from django.views.generic import FormView, ListView
 
 from apps.accounts.forms.profile import ProfileForm
 from apps.accounts.services import update_profile
+from apps.repositories.access import visible_to
+from apps.repositories.models import Repository
 
 
-class ProfileView(LoginRequiredMixin, TemplateView):
+class ProfileView(LoginRequiredMixin, ListView):
+    """The list holds the starred repositories, admins have none."""
+
     template_name = "accounts/profile/profile.html"
+    paginate_by = 12
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_admin:
+            return Repository.objects.none()
+        repos = visible_to(user).starred_by(user)
+        return repos.select_related("owner_user", "owner_org").with_star_count().order_by("-updated_at", "-pk")
 
 
 class ProfileEditView(LoginRequiredMixin, FormView):

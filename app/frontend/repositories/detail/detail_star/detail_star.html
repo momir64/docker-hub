@@ -1,0 +1,9 @@
+{% load ui %}
+{% if star_url %}
+<form method="post" action="{{ star_url }}">
+  {% csrf_token %}
+  <button class="btn btn-star{% if is_starred %} is-starred{% endif %}" type="submit" title="{% if is_starred %}Unstar{% else %}Star{% endif %}" aria-label="{% if is_starred %}Unstar{% else %}Star{% endif %}, {{ star_count }} star{{ star_count|pluralize }}">{% icon "star" size="lg" filled=is_starred %} {{ star_count }}</button>
+</form>
+{% elif star_count is not None %}
+<span class="text-body-secondary px-1">{% icon "star" size="lg" %} {{ star_count }}<span class="visually-hidden"> star{{ star_count|pluralize }}</span></span>
+{% endif %}

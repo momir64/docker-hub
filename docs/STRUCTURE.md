@@ -88,6 +88,7 @@ docker-hub/
         password_change/
         profile/
           profile_edit/
+          starred_list/
         register/
         user_search/
       explore/
@@ -95,6 +96,7 @@ docker-hub/
       repositories/
         detail/
           detail_badges/
+          detail_star/
           settings/
             delete/  (dialog)
           tags/
@@ -221,7 +223,7 @@ User model, roles, permissions, login backend, setup command, profile, administr
 | `apps.py, urls.py` | app config and the routes of spec 3.6, final from the skeleton | SKL-01 |
 | `views/auth.py` | views `RegisterView`, `LoginView`, `LogoutView` | ACC-02 |
 | `views/password.py` | views `PasswordChangeView` | ACC-01 |
-| `views/profile.py` | views `ProfileView`, `ProfileEditView` | ACC-03 |
+| `views/profile.py` | views `ProfileView`, `ProfileEditView` | ACC-03, STAR-01 |
 | `views/admins.py` | views `AdminListView`, `AdminCreateView` | ACC-03 |
 | `views/users.py` | views `UserSearchView`, `UserBadgesView` | ACC-04 |
 | `models.py` | User, Role, PublisherBadges | SKL-01 |
@@ -275,11 +277,11 @@ Repositories, tags, stars, official repositories, access rules, repository servi
 | `views/users.py` | views `UserPageView` | REP-07 |
 | `enums.py` | Visibility and AccessLevel, imported by models.py and access.py so the two never import each other | SKL-01 |
 | `models.py` | Repository, Tag, Star, TeamRepositoryPermission | SKL-01 |
-| `managers.py` | RepositoryQuerySet, TagQuerySet | SKL-01, REP-04 |
+| `managers.py` | RepositoryQuerySet, TagQuerySet | SKL-01, REP-04, STAR-01 |
 | `access.py` | AccessLevel, get_access, visible_to, require_access | REP-01 |
 | `lookups.py` | repository lookup from URL arguments | REP-03 |
 | `commands.py` | Docker CLI commands shown on the repository page | REP-03 |
-| `services.py` | repository, tag and star operations | REP-02 |
+| `services.py` | repository, tag and star operations | REP-02, STAR-01 |
 | `forms/repositories.py` | create and settings forms | REP-02 |
 | `forms/tags.py` | tag sort and filter form | REP-04 |
 | `tests/factories.py` | factory_boy factories of the models | SKL-01 |

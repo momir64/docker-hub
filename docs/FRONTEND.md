@@ -30,6 +30,7 @@ app/frontend/
     password_change/
     profile/
       profile_edit/
+      starred_list/
     register/
     user_search/
   explore/
@@ -37,6 +38,7 @@ app/frontend/
   repositories/
     detail/
       detail_badges/
+      detail_star/
       settings/
         delete/  (dialog)
       tags/
@@ -150,14 +152,14 @@ Used through `{% include "common/components/<name>/<name>.html" with ... %}` wit
 |---|---|---|---|
 | `sidebar` | `sidebar.css` | Left vertical navigation built from the role (FR-CORE-2), account block and logout at the bottom, drawer on narrow screens | UI-01 (S1) |
 | `messages` | `messages.js` | Django messages as alerts, shown in the top right corner. The errors of a form are shown only in the form | UI-01 (S1) |
-| `page_title` | - | Heading of an object page: title, subtitle, actions | UI-01 (S1) |
+| `page_title` | - | Heading of an object page: title, a part beside it, subtitle, actions | UI-01 (S1) |
 | `card` | - | Bordered content block | UI-01 (S1) |
 | `form` | - | Crispy form with submit and cancel | UI-01 (S1) |
 | `pagination` | - | Pager that keeps the query string | UI-01 (S1) |
 | `empty_state` | - | Icon, text and action for empty lists | UI-01 (S1) |
 | `badge` | - | Official, verified, sponsored, private, public | UI-01 (S1) |
 | `org_avatar` | - | Image of an organization or the first letter of its name | ORG-01 (S1) |
-| `repo_card` | - | Repository summary used by Explore, Repositories and the organization page | UI-01 (S1) |
+| `repo_card` | - | Repository summary used by Explore, Repositories, the profile and the organization page | UI-01 (S1) |
 | `confirm_delete` | `confirm_delete.js` | Typed-name or plain confirmation used by the five dialogs | UI-01 (S1) |
 | `copy_command` | `copy_command.js` | Read-only command with a copy button | UI-01 (S1) |
 | `table_toolbar` | - | Search above a list, filters in a card on the right | UI-01 (S1) |
@@ -173,7 +175,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 |---|---|
 | `tokens.css` | Design tokens (colors, radius, font) as CSS variables, mapped onto Bootstrap |
 | `base.css` | Page shell: sidebar plus content layout, typography, spacing helpers |
-| `buttons.css` | Button variants (primary, destructive outline) |
+| `buttons.css` | Button variants (primary, destructive outline, star) |
 | `tables.css` | Table and list styles |
 | `messages.css` | Alert and message styles |
 
@@ -196,7 +198,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 | Login | `accounts/login/` | `accounts:login` `/accounts/login/` | - | anonymous | ACC-02 (S1) |
 | Register | `accounts/register/` | `accounts:register` `/accounts/register/` | - | anonymous | ACC-02 (S1) |
 | Change password | `accounts/password_change/` | `accounts:password_change` `/accounts/password/` | - | signed in, forced for new accounts | ACC-01 (S1) |
-| Profile | `accounts/profile/` | `accounts:profile` `/accounts/profile/` | - | signed in | ACC-03 (S1) |
+| Profile | `accounts/profile/` | `accounts:profile` `/accounts/profile/` | part `starred_list/` | signed in | ACC-03, STAR-01 (S1) |
 | Edit profile | `accounts/profile/profile_edit/` | `accounts:profile_edit` `/accounts/profile/edit/` | - | signed in | ACC-03 (S1) |
 | Administrators | `accounts/admin_list/` | `accounts:admin_list` `/accounts/admins/` | - | super admin | ACC-03 (S1) |
 | New administrator | `accounts/admin_list/admin_create/` | `accounts:admin_create` `/accounts/admins/new/` | - | super admin | ACC-03 (S1) |
@@ -217,7 +219,7 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 | Official repositories | `repositories/official_list/` | `repositories:official_list` `/repositories/official/` | part `official_cards/` | admins | REP-06 (S2) |
 | New official repository | `repositories/official_list/official_create/` | `repositories:official_create` `/repositories/official/new/` | - | admins | REP-06 (S2) |
 | User | `repositories/user/` | `repositories:user` `/u/<str:username>/` | part `user_badges/` | all, only accounts with the role `USER` | REP-07 (S2) |
-| Repository | `repositories/detail/` | `repositories:detail` `/r/<str:owner>/<str:name>/`<br>`repositories:official_detail` `/_/<str:name>/` | part `detail_badges/` | by access level | REP-03 (S2) |
+| Repository | `repositories/detail/` | `repositories:detail` `/r/<str:owner>/<str:name>/`<br>`repositories:official_detail` `/_/<str:name>/` | parts `detail_badges/`, `detail_star/` | by access level | REP-03 (S2), STAR-01 (S1) |
 | Tags | `repositories/detail/tags/` | `repositories:tags` `/r/<str:owner>/<str:name>/tags/`<br>`repositories:official_tags` `/_/<str:name>/tags/` | `tags.css`, part `tags_list/` | READ | REP-04 (S2) |
 | Repository settings | `repositories/detail/settings/` | `repositories:settings` `/r/<str:owner>/<str:name>/settings/`<br>`repositories:official_settings` `/_/<str:name>/settings/` | - | ADMIN | REP-03 (S2) |
 
@@ -265,8 +267,8 @@ Split by topic, as small files in `common/assets/css/`, all linked by `base.html
 | `organizations:team_member_add` | POST, redirects to the team page |
 | `organizations:team_member_remove` | POST, redirects to the team page |
 | `organizations:team_permission_set` | POST, redirects to the team page |
-| `repositories:star` | POST, redirects back |
-| `repositories:official_star` | POST, redirects back |
+| `repositories:star` | POST, redirects to the repository, GET only redirects |
+| `repositories:official_star` | POST, redirects to the repository, GET only redirects |
 | `registry:token` | JSON for the Docker CLI |
 | `registry:events` | JSON webhook of the registry |
 | `core:health` | plain text for the healthchecks |

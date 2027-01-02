@@ -23,9 +23,6 @@
   </dl>
   <a class="btn btn-primary" href="{% url 'accounts:profile_edit' %}">Edit profile</a>
   <a class="btn btn-outline-secondary" href="{% url 'accounts:password_change' %}">Change password</a>
-  {% if not user.is_admin %}
-  {# STAR-01 puts the starred repositories here. #}
-  {% block starred %}{% endblock %}
-  {% endif %}
+  {% if not user.is_admin %}{% include "accounts/profile/starred_list/starred_list.html" %}{% endif %}
 </section>
 {% endblock %}
