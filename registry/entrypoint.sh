@@ -9,4 +9,7 @@ sed \
     -e "s|\${REGISTRY_EVENTS_TOKEN}|${REGISTRY_EVENTS_TOKEN}|" \
     /template/config.yml > /etc/distribution/config.yml
 
+# The registry takes every REGISTRY_ variable for a setting and warns about those it does not know
+unset REGISTRY_TOKEN_REALM REGISTRY_TOKEN_SERVICE REGISTRY_TOKEN_ISSUER REGISTRY_EVENTS_TOKEN
+
 exec registry serve /etc/distribution/config.yml
