@@ -84,6 +84,7 @@ REGISTRY_USE_MOCK = False
 REGISTRY_TOKEN_SERVICE = os.environ.get("REGISTRY_TOKEN_SERVICE", "dockerhub-registry")
 REGISTRY_TOKEN_ISSUER = os.environ.get("REGISTRY_TOKEN_ISSUER", "dockerhub-issuer")
 REGISTRY_KEY_DIR = os.environ.get("REGISTRY_KEY_DIR", BASE_DIR / "registry_keys")
+REGISTRY_EVENTS_TOKEN = os.environ.get("REGISTRY_EVENTS_TOKEN", "")
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
