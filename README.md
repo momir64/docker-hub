@@ -102,7 +102,7 @@ Branch from `develop` (for example `feature/acc-01-super-admin-setup`) and open 
 
 ## Releasing
 
-A push to `main` or of a `vX.Y.Z` tag runs the checks and then publishes the image to Docker Hub as `<user>/dockerhub`. A push to `main` tags it `latest` and `sha-<short>`, a version tag tags it `X.Y.Z` and `sha-<short>`. A tag that is not `vX.Y.Z`, or whose commit is not on `main`, publishes nothing.
+A push to `main` or of a `vX.Y.Z` tag runs the checks and then publishes the image to Docker Hub as `<user>/dockerhub`, for `linux/amd64` and `linux/arm64`. A push to `main` tags it `latest` and `sha-<short>`, a version tag tags it `X.Y.Z` and `sha-<short>`. A tag that is not `vX.Y.Z`, or whose commit is not on `main`, publishes nothing.
 
 ### Setup, once
 
@@ -138,7 +138,7 @@ Then check out the earlier release's tag, so Compose and nginx match the image, 
 ```
 git checkout vX.Y.Z
 docker compose pull app
-docker compose up -d --no-build --force-recreate
+docker compose up -d --no-build --force-recreate --remove-orphans
 ```
 
 To repair `latest`, fix the problem on a `hotfix/` branch from `main`, release it as the next patch version and merge `main` back into `develop`.
