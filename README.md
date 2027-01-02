@@ -35,8 +35,10 @@ Push and pull images with the account of the application:
 
 ```
 docker login localhost:8080
+docker pull busybox
 docker tag busybox localhost:8080/<username>/busybox
 docker push localhost:8080/<username>/busybox
+docker pull localhost:8080/<username>/busybox
 ```
 
 An account that must change its password, such as a new admin, has to do that on the website before `docker login` works.
