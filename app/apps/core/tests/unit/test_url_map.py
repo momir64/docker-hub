@@ -20,6 +20,7 @@ URL_MAP = {
     "repositories:create": ("/repositories/new/", {}),
     "repositories:official_list": ("/repositories/official/", {}),
     "repositories:official_create": ("/repositories/official/new/", {}),
+    "repositories:user": ("/u/alice/", {"username": "alice"}),
     "repositories:detail": ("/r/alice/app/", {"owner": "alice", "name": "app"}),
     "repositories:tags": ("/r/alice/app/tags/", {"owner": "alice", "name": "app"}),
     "repositories:tag_delete": ("/r/alice/app/tags/v1/delete/", {"owner": "alice", "name": "app", "tag": "v1"}),

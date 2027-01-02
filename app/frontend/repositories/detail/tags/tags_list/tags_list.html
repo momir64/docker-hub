@@ -29,6 +29,8 @@
 {% include "common/components/pagination/pagination.html" %}
 {% elif is_filtered %}
 {% include "common/components/empty_state/empty_state.html" with icon="search_off" title="No tags match the filter." %}
-{% else %}
+{% elif can_push %}
 {% include "common/components/empty_state/empty_state.html" with icon="sell" title="No tags yet, push an image" %}
+{% else %}
+{% include "common/components/empty_state/empty_state.html" with icon="sell" title="No tags yet" %}
 {% endif %}

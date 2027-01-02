@@ -110,7 +110,7 @@ class RepositoryPageMixin(RepositoryAccessMixin):
             for name, label, level in TABS
             if self.access >= level
         ]
-        return super().get_context_data(**kwargs) | {"tabs": tabs}
+        return super().get_context_data(**kwargs) | {"tabs": tabs, "can_push": self.access >= AccessLevel.WRITE}
 
 
 class RepositoryDetailView(RepositoryPageMixin, TemplateView):
@@ -120,7 +120,7 @@ class RepositoryDetailView(RepositoryPageMixin, TemplateView):
     def get_context_data(self, **kwargs):
         latest_tags = list(self.repo.tags.sorted_by("newest")[:LATEST_TAGS])
         return super().get_context_data(**kwargs) | {
-            "commands": docker_commands(self.repo, self._pull_tag(latest_tags)),
+            "commands": docker_commands(self.repo, self.access, self._pull_tag(latest_tags)),
             "star_count": self.repo.stars.count(),
             "latest_tags": latest_tags,
             "tag_count": self.repo.tags.count(),

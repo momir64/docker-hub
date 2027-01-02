@@ -56,7 +56,7 @@ docker-hub/
       repositories/
         access.py  apps.py  commands.py  enums.py  lookups.py  managers.py  models.py  services.py  urls.py
         forms/  repositories.py  tags.py
-        views/  official.py  repositories.py  stars.py  tags.py
+        views/  official.py  repositories.py  stars.py  tags.py  users.py
         tests/  unit/  integration/  factories.py
       registry/
         apps.py  client.py  exceptions.py  http_client.py  keys.py  middleware.py  mock_client.py  scopes.py  sync.py  tokens.py  urls.py
@@ -106,6 +106,8 @@ docker-hub/
         official_list/
           official_cards/
           official_create/
+        user/
+          user_badges/
       organizations/
         admin_list/
         detail/
@@ -269,6 +271,7 @@ Repositories, tags, stars, official repositories, access rules, repository servi
 | `views/official.py` | views `OfficialListView`, `OfficialCreateView` | REP-06 |
 | `views/tags.py` | views `RepositoryTagsView`, `TagDeleteView` | REP-04, REP-06 |
 | `views/stars.py` | views `RepositoryStarView` | STAR-01 |
+| `views/users.py` | views `UserPageView` | REP-07 |
 | `enums.py` | Visibility and AccessLevel, imported by models.py and access.py so the two never import each other | SKL-01 |
 | `models.py` | Repository, Tag, Star, TeamRepositoryPermission | SKL-01 |
 | `managers.py` | RepositoryQuerySet, TagQuerySet | SKL-01, REP-04 |
