@@ -138,7 +138,7 @@ Then check out the earlier release's tag, so Compose and nginx match the image, 
 ```
 git checkout vX.Y.Z
 docker compose pull app
-docker compose up -d --no-build --force-recreate
+docker compose up -d --no-build --force-recreate --remove-orphans
 ```
 
 To repair `latest`, fix the problem on a `hotfix/` branch from `main`, release it as the next patch version and merge `main` back into `develop`.
