@@ -12,7 +12,7 @@ The root has one folder for every container whose files we write, named like its
 |---|---|---|---|
 | Django service `app` (also `log-shipper`) | `app/` | everything we code and the image that runs it: `config/`, `apps/`, `frontend/`, `Dockerfile`, `entrypoint.sh`, requirements, tool configuration | per folder, section 5 |
 | Reverse proxy `nginx` | `nginx/` | `nginx.conf` | Student 3 (INF-02), Student 2 for the `/v2/` block (REG-02) |
-| Registry `registry` | `registry/` | `config.yml` of the Distribution registry | Student 2 (REG-02) |
+| Registry `registry` | `registry/` | `config.yml` of the Distribution registry (a template), `entrypoint.sh` that fills it from the environment | Student 2 (REG-02) |
 | Stack | `docker-compose.yml`, `.env.example`, `secrets/` | services, networks, volumes, configuration of all containers | Student 3 (INF-02) |
 | Pipelines | `.github/` | CI and CD workflows, issue and pull request templates (GitHub requires them at the root). | Student 3 (SKL-01, INF-00, INF-03) |
 | Scripts | `scripts/` | stand-alone helpers that drive the whole stack from outside (the registry spike) | Student 2 |
@@ -127,7 +127,7 @@ docker-hub/
         components/  sidebar  messages  page_title  card  form  pagination  empty_state  badge  org_avatar  repo_card  confirm_delete  copy_command  table_toolbar  badge_switches
         assets/  css/(tokens.css base.css buttons.css tables.css messages.css)  js/(app.js dialogs.js)  vendor/  img/
   nginx/               the nginx container: nginx.conf
-  registry/            the registry container: config.yml (REG-02)
+  registry/            the registry container: config.yml, entrypoint.sh (REG-02)
   scripts/             registry_spike/(registry_spike.py, docker-compose.yml from REG-01)
   docs/                SPECIFICATION.md  STRUCTURE.md  FRONTEND.md  uml/  and, once their tasks write them, TESTING.md REGISTRY.md ARCHITECTURE.md DEMO.md
   .github/             workflows/(ci.yml cd.yml)  ISSUE_TEMPLATE/task.md  pull_request_template.md

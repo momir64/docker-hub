@@ -92,6 +92,7 @@ log-shipper  -> reads app_logs/app.json.log -> elasticsearch
 | `REGISTRY_TOKEN_SERVICE`, `REGISTRY_TOKEN_ISSUER` | `dockerhub-registry`, `dockerhub-issuer` | Must match registry config |
 | `REGISTRY_KEY_DIR` | `/app/registry_keys` | Signing key and certificate |
 | `REGISTRY_EVENTS_TOKEN` | required in compose | Shared secret for notifications |
+| `REGISTRY_HTTP_SECRET` | required in compose | Signs the state of uploads, read only by the registry. Without it the registry makes a new one on every start |
 | `APP_NAME` | `dockerhub` | Image name |
 | `APP_IMAGE` | unset | Full image reference for Compose, replaces the one built from `APP_NAME` |
 
@@ -193,7 +194,7 @@ The root has one folder for every container whose files we write, named like its
 |---|---|
 | Django service `app` (also runs `log-shipper`) | `app/`: `config/` (settings, root routes), `apps/` (the seven apps of 3.4), `frontend/`, `Dockerfile`, `entrypoint.sh`, requirements, tool configuration |
 | Reverse proxy `nginx` | `nginx/` (`nginx.conf`) |
-| Registry `registry` | `registry/` (`config.yml`) |
+| Registry `registry` | `registry/` (`config.yml`, `entrypoint.sh`) |
 | Stack | `docker-compose.yml`, `.env.example`, `secrets/` |
 | Pipelines | `.github/` (workflows, issue and pull request templates) |
 | Scripts | `scripts/` (`registry_spike/`: its script and compose file, it drives a throw-away registry from outside) |
@@ -397,7 +398,7 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 - Tag sync (`sync_repository`) lists tags, reads each tag's digest, media type and size (config + layers, summed over the platforms of a multi-arch index, attestation manifests skipped), upserts rows and deletes rows that no longer exist. Idempotent, so every push or delete event simply resyncs the whole repository. A sync runs in one transaction per repository and upserts, the unique constraint stops duplicate rows.
 - `pushed_at` = event time or time of the first sync that saw the digest. A sync that changes any tag also updates `Repository.updated_at` (used by Explore and the repository lists).
 - Deleting a tag (`DELETE /v2/<name>/manifests/<tag>`) leaves other tags of the image alone. When no other tag points to the image, directly or as a platform of a multi-arch index, its manifest is deleted by digest too. If only this second step fails, the tag is still deleted and a warning is logged. Blobs stay until garbage collection:
-  `docker compose exec registry registry garbage-collect --delete-untagged <config file>` (run when nobody pushes). Without `--delete-untagged` untagged images stay, such as the old image of a tag that was pushed again. The platforms of a tagged multi-arch image are kept.
+  `docker compose exec registry registry garbage-collect --delete-untagged /etc/distribution/config.yml` (run when nobody pushes). Without `--delete-untagged` untagged images stay, such as the old image of a tag that was pushed again. The platforms of a tagged multi-arch image are kept.
 - Deleting a repository lists its tags from the registry (not from the database), deletes every distinct manifest digest, and only then deletes the rows. Layer links of a deleted repository and the platform images of its multi-arch tags stay in registry storage until garbage collection, which is acceptable here.
 - Registry config: `storage.delete.enabled: true`, `auth.token.{realm,service,issuer,rootcertbundle}`, `notifications.endpoints` (URL `http://app:8000/registry/events/`, header `Authorization: Bearer <REGISTRY_EVENTS_TOKEN>`, `ignore` for `pull` actions and the `application/octet-stream` blob media type). Only manifest push and delete events should arrive, the handler skips anything else.
 
