@@ -148,6 +148,11 @@ class AccessTests(TokenTestCase):
             ],
         )
 
+    def test_long_names_and_actions_are_cut_in_the_log(self):
+        with self.assertLogs(LOGGER, level="INFO") as logs:
+            self.post("alice", f"repository:{'a' * 1000}:{'b' * 1000}")
+        self.assertEqual([(r.repo, r.actions) for r in logs.records], [("a" * 254, "b" * 254)])
+
 
 class LoginTests(TokenTestCase):
     @classmethod
@@ -189,10 +194,16 @@ class LoginTests(TokenTestCase):
             self.post("nobody"),
             self.post("alice\0"),
             self.post(""),
-            self.post("alice", grant_type="refresh_token"),
-            self.client.post(URL),
         ):
             self.assert_denied(response, reason)
+
+    def test_other_grant_types(self):
+        for response in (self.post("alice", grant_type="refresh_token"), self.client.post(URL)):
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(
+                response.json(),
+                {"error": "unsupported_grant_type", "details": "Only the password grant is supported."},
+            )
 
     def test_malformed_authorization_header(self):
         no_colon = "Basic " + base64.b64encode(b"alice").decode()

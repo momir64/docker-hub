@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 WRONG_CREDENTIALS = "Wrong username, email or password."
 PASSWORD_CHANGE_REQUIRED = "Sign in to the website and change your password first."
+UNSUPPORTED_GRANT = "Only the password grant is supported."
 MAX_LOGGED_LENGTH = 254
 
 
@@ -41,9 +42,9 @@ class TokenView(View):
     @sensitive_variables()
     def post(self, request):
         """The OAuth2 password grant, used by Docker with the containerd image store."""
-        credentials = None
-        if request.POST.get("grant_type") == "password":
-            credentials = request.POST.get("username", ""), request.POST.get("password", "")
+        if request.POST.get("grant_type") != "password":
+            return JsonResponse({"error": "unsupported_grant_type", "details": UNSUPPORTED_GRANT}, status=400)
+        credentials = request.POST.get("username", ""), request.POST.get("password", "")
         return self.answer(credentials, request.POST)
 
     @sensitive_variables()
@@ -102,7 +103,12 @@ def _grant(user, scope):
 
 
 def _log_fields(username, repo, actions):
-    return {"user": username, "repo": repo, "actions": ",".join(actions)}
+    """Repository and actions come from the client and can have any length."""
+    return {
+        "user": username,
+        "repo": repo[:MAX_LOGGED_LENGTH],
+        "actions": ",".join(actions)[:MAX_LOGGED_LENGTH],
+    }
 
 
 def _basic_credentials(header):
