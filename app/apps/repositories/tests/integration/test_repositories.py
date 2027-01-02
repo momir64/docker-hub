@@ -268,7 +268,7 @@ class RepositoryDetailTests(RepositoryPageTestCase):
             "Sponsored OSS",
             "Public",
             "&lt;b&gt;Site&lt;/b&gt;",
-            '<dd class="mb-0">alice</dd>',
+            '<dd class="mb-0"><a href="/u/alice/">alice</a></dd>',
             '</span> 1<span class="visually-hidden"> star</span>',
             "2026-12-27 10:30 UTC",
             "No tags yet, push an image",
@@ -286,6 +286,43 @@ class RepositoryDetailTests(RepositoryPageTestCase):
                 self.sign_in(user)
                 response = self.client.get(self.api.get_absolute_url())
                 self.assertContains(response, '<a href="/orgs/acme/">Acme Corporation</a>')
+
+    def test_official_repository_has_no_owner(self):
+        response = self.client.get(self.nginx.get_absolute_url())
+        self.assertNotContains(response, "<dt>Owner</dt>")
+        self.assertNotContains(response, 'href="/u/')
+
+    def test_commands_follow_the_access(self):
+        everything = ["login", "tag", "push", "pull"]
+        cases = (
+            ("anonymous", None, self.web, ["pull"]),
+            ("anonymous", None, self.nginx, ["pull"]),
+            ("other user", self.bobby, self.web, ["pull"]),
+            ("admin", self.admins[0], self.web, ["pull"]),
+            ("team READ, private", self.reader, self.hidden, ["login", "pull"]),
+            ("team WRITE", self.writer, self.hidden, everything),
+            ("owner", self.alice, self.web, everything),
+            ("admin", self.admins[0], self.nginx, everything),
+        )
+        for label, user, repo, expected in cases:
+            with self.subTest(label, repo=str(repo)):
+                self.sign_in(user)
+                html = self.client.get(repo.get_absolute_url()).content.decode()
+                self.assertEqual([name for name in everything if f'value="docker {name} ' in html], expected)
+
+    def test_empty_repository_mentions_pushing_only_with_write(self):
+        for page in ("", "tags/"):
+            for user, repo, can_push in (
+                (None, self.web, False),
+                (self.reader, self.hidden, False),
+                (self.writer, self.hidden, True),
+            ):
+                with self.subTest(page=page, user=str(user)):
+                    self.sign_in(user)
+                    response = self.client.get(f"{repo.get_absolute_url()}{page}")
+                    self.assertContains(response, "No tags yet")
+                    check = self.assertContains if can_push else self.assertNotContains
+                    check(response, "push an image")
 
     def test_tabs_follow_the_access(self):
         cases = (

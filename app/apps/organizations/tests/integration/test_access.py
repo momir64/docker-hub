@@ -68,7 +68,10 @@ class OrganizationAccessTests(TestCase):
             for page in sorted(pages):
                 with self.subTest(actor=actor, page=page), self.assertNoLogs(LOGGER, "WARNING"):
                     response = self.client.get(self.url(page))
-                    self.assertNotIn(response.status_code, (302, 403, 404))
+                    if page == "member_add":
+                        self.assertRedirects(response, self.url("members"))
+                    else:
+                        self.assertNotIn(response.status_code, (302, 403, 404))
 
     def test_anonymous_visitors_go_to_login(self):
         for page in sorted(MEMBER_PAGES | OWNER_PAGES):

@@ -187,6 +187,6 @@ class GetRegistryClientTests(SimpleTestCase):
         self.assertIsInstance(client, HttpRegistryClient)
         self.assertEqual(client.base_url, "http://registry.test:5000")
         self.assertIs(get_registry_client(), client)
-        with mock.patch("apps.registry.tokens.internal_token", create=True, return_value="signed") as internal_token:
+        with mock.patch("apps.registry.tokens.internal_token", return_value="signed") as internal_token:
             self.assertEqual(client.token_provider(["repository:alice/app:pull"]), "signed")
         internal_token.assert_called_once_with(["repository:alice/app:pull"])

@@ -6,7 +6,9 @@ from PIL import Image
 
 from apps.accounts.models import Role
 from apps.core.namespaces import is_name_taken, validate_namespace_name
-from apps.organizations.models import Organization
+from apps.organizations.models import Organization, TeamMembership
+from apps.organizations.permissions import require_owner
+from apps.repositories.services import remove_organization_stars
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +64,41 @@ def update_organization(organization, *, name, description, image=None, remove_i
             transaction.on_commit(lambda: storage.delete(old_image), robust=True)
     logger.info("Organization updated", extra={"org": organization.namespace})
     return organization
+
+
+def add_member(organization, user, *, actor):
+    """Only the owner adds members, and only regular users can be added."""
+    require_owner(actor, organization, action="member_add")
+    if user.role != Role.USER:
+        raise ValidationError("Only regular users can be members of an organization.", code="not_regular_user")
+    with transaction.atomic():
+        # Also safe when the same user is added twice at the same moment, the second request finds the first row.
+        membership, created = organization.memberships.get_or_create(user=user)
+        if not created:
+            raise ValidationError(f"{user.username} is already a member.", code="already_member")
+        # A member may not star the repositories of their own organization.
+        remove_organization_stars(user, organization)
+    logger.info(
+        "Member added",
+        extra={"org": organization.namespace, "target_user": user.username, "actor": actor.username},
+    )
+    return membership
+
+
+def remove_member(organization, user, *, actor):
+    """Removes the user from the teams of the organization too. Repositories they created stay."""
+    require_owner(actor, organization, action="member_remove")
+    if user.pk == organization.owner_id:
+        raise ValidationError("The owner cannot be removed.", code="owner_membership")
+    with transaction.atomic():
+        deleted, _ = organization.memberships.filter(user=user).delete()
+        if not deleted:
+            raise ValidationError(f"{user.username} is not a member.", code="not_member")
+        TeamMembership.objects.filter(user=user, team__organization=organization).delete()
+    logger.info(
+        "Member removed",
+        extra={"org": organization.namespace, "target_user": user.username, "actor": actor.username},
+    )
 
 
 def validate_new_namespace(namespace):

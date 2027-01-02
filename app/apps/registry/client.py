@@ -69,7 +69,7 @@ def _build_client():
 
 
 def _internal_token(scopes):
-    # Written by REG-03. The client side of the registry must not depend on the signer.
+    # Imported here, because the client side of the registry must not depend on the signer.
     from apps.registry.tokens import internal_token
 
     return internal_token(scopes)

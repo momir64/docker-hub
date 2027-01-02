@@ -1,0 +1,29 @@
+{% load ui %}
+<div class="card mb-3">
+  <div class="table-responsive position-relative">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Username</th>
+          <th scope="col">Joined</th>
+          {% if is_owner %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for membership in memberships %}
+        <tr>
+          <td>
+            <span class="text-break">{{ membership.user.username }}</span>
+            {% if membership.user_id == organization.owner_id %}<span class="badge text-bg-secondary ms-1">Owner</span>{% endif %}
+          </td>
+          <td class="text-nowrap">{{ membership.joined_at|date:"Y-m-d H:i" }} UTC</td>
+          {% if is_owner %}
+          <td class="text-end">{% if membership.user_id != organization.owner_id %}<a class="btn btn-outline-danger btn-sm" href="{% url 'organizations:member_remove' namespace=organization.namespace username=membership.user.username %}" title="Remove" aria-label="Remove {{ membership.user.username }}" data-dialog>{% icon "person_remove" size="sm" %}</a>{% endif %}</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "common/components/pagination/pagination.html" %}

@@ -56,7 +56,35 @@ services:
     networks: [backend]
     restart: unless-stopped
 
-  # registry (REG-02)
+  registry:
+    image: registry:3.1.5
+    entrypoint: ["/bin/sh", "/template/entrypoint.sh"]
+    environment:
+      REGISTRY_TOKEN_REALM: ${REGISTRY_TOKEN_REALM:-http://localhost:8080/registry/token/}
+      REGISTRY_TOKEN_SERVICE: ${REGISTRY_TOKEN_SERVICE:-dockerhub-registry}
+      REGISTRY_TOKEN_ISSUER: ${REGISTRY_TOKEN_ISSUER:-dockerhub-issuer}
+      REGISTRY_EVENTS_TOKEN: ${REGISTRY_EVENTS_TOKEN:?set it in .env, see .env.example}
+      REGISTRY_HTTP_SECRET: ${REGISTRY_HTTP_SECRET:?set it in .env, see .env.example}
+    volumes:
+      - ./registry:/template:ro
+      # Only the certificate, the private key stays with the app
+      - type: volume
+        source: registry_keys
+        target: /keys/auth.crt
+        read_only: true
+        volume:
+          subpath: auth.crt
+      - registry_data:/var/lib/registry
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5001/debug/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [frontend]
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
 
   nginx:
     image: nginx:1.30-alpine

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import official, repositories, stars, tags
+from .views import official, repositories, stars, tags, users
 
 app_name = "repositories"
 
@@ -10,6 +10,8 @@ urlpatterns = [
 
     path("repositories/official/", official.OfficialListView.as_view(), name="official_list"),
     path("repositories/official/new/", official.OfficialCreateView.as_view(), name="official_create"),
+
+    path("u/<str:username>/", users.UserPageView.as_view(), name="user"),
 
     path("r/<str:owner>/<str:name>/", repositories.RepositoryDetailView.as_view(), name="detail"),
 

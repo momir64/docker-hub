@@ -80,6 +80,7 @@ jobs:
       - run: docker compose up --build --detach --wait --wait-timeout 180
       - run: curl --fail --silent --show-error http://localhost:8080/health/
       - run: curl --fail --silent --show-error --head http://localhost:8080/static/common/assets/css/base.css
+      - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/v2/)" = 401
       - if: failure()
         run: docker compose logs
 

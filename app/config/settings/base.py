@@ -81,6 +81,9 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 REGISTRY_PUBLIC_HOST = os.environ.get("REGISTRY_PUBLIC_HOST", "localhost:8080")
 REGISTRY_URL = os.environ.get("REGISTRY_URL", "http://registry:5000")
 REGISTRY_USE_MOCK = False
+REGISTRY_TOKEN_SERVICE = os.environ.get("REGISTRY_TOKEN_SERVICE", "dockerhub-registry")
+REGISTRY_TOKEN_ISSUER = os.environ.get("REGISTRY_TOKEN_ISSUER", "dockerhub-issuer")
+REGISTRY_KEY_DIR = os.environ.get("REGISTRY_KEY_DIR", BASE_DIR / "registry_keys")
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -104,6 +107,8 @@ AUTH_PASSWORD_VALIDATORS = [
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "core:home"
+
+CSRF_FAILURE_VIEW = "apps.core.views.errors.csrf_failure"
 
 SUPER_ADMIN_USERNAME = os.environ.get("SUPER_ADMIN_USERNAME", "superadmin")
 SUPER_ADMIN_EMAIL = os.environ.get("SUPER_ADMIN_EMAIL", "superadmin@example.com")

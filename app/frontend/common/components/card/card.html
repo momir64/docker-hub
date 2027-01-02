@@ -1,10 +1,10 @@
 {% comment %}
 title: optional heading
-template: path of the template shown inside, it sees the variables of the page
+template: path of the template shown inside, it sees the variables of the page except title and template
 {% endcomment %}
 <div class="card mb-4">
   <div class="card-body">
     {% if title %}<h2 class="card-title h5">{{ title }}</h2>{% endif %}
-    {% if template %}{% include template %}{% endif %}
+    {% if template %}{% include template with title=None template=None %}{% endif %}
   </div>
 </div>

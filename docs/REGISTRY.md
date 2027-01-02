@@ -1,6 +1,6 @@
 # Registry: spike results and decisions
 
-Results of the registry spike (REG-01). The spike is a small stand-alone stack in `scripts/registry_spike/`: `registry:3.1.5` behind nginx, with a throw-away token endpoint and event listener. It is not part of the product stack.
+Results of the registry spike (REG-01). The spike is a small stand-alone stack in `scripts/registry_spike/`: `registry:3.1.5` behind nginx, with a throw-away token endpoint and event listener. It is not part of the product stack, which has its own `registry/` folder and `registry` service.
 
 ```
 docker compose -f scripts/registry_spike/docker-compose.yml up -d --wait
@@ -16,7 +16,8 @@ docker compose -f scripts/registry_spike/docker-compose.yml down -v
 |---|---|
 | Registry image | `registry:3.1.5`, pinned. Unlike 2.8.3 it deletes a single tag with one call. The `kid` of a token is the RFC 7638 thumbprint of the key, not the libtrust format of version 2 |
 | Realm | `http://localhost:8080/registry/token/`. It works on every engine tested below, the `host.docker.internal` fallback was not needed |
-| Config values | `registry/config.yml` is a template with `${NAME}` placeholders, a small entrypoint fills it from the environment with `sed` and starts the registry. `generate_registry_keys` only writes keys. Values must not contain `\|`, `&` or `\` |
+| Config values | `registry/config.yml` is a template with `${NAME}` placeholders, `registry/entrypoint.sh` fills it from the environment with `sed`, writes it to `/etc/distribution/config.yml` in the container and starts the registry. Values must not contain `\|`, `&`, `\` or quotes. Only `REGISTRY_HTTP_SECRET` is read by the registry itself |
+| Keys | The app entrypoint runs `generate_registry_keys`, which writes `auth.key` and `auth.crt` to the `registry_keys` volume when one of them is missing. The registry gets only the certificate from the volume, read-only as `/keys/auth.crt` |
 | Healthcheck | `wget -q -O /dev/null http://127.0.0.1:5001/debug/health`, with `http.debug.addr: :5001`. The port is not published. `/v2/` is not usable, it answers 401 |
 | Start order | The registry waits for `app: service_healthy`, because it reads the certificate only at start |
 | Events | `ignore.actions: [pull]` and `ignore.mediatypes: [application/octet-stream]`. Checked: a pull then sends nothing, a delete still arrives |
@@ -59,7 +60,7 @@ What the CLI prints:
 
 ## What the token endpoint receives
 
-For REG-03.
+Recorded in the spike, `TokenView` handles all of it.
 
 - `docker login` is always `GET` with Basic credentials and no `scope`, on every engine.
 - With the containerd store on, a push or pull of a logged-in user is a `POST` with `grant_type=password` and `username`, `password`, `service`, `scope` in the form body. Several scopes are separated by spaces in one field.
@@ -88,8 +89,9 @@ Real events are in `app/apps/registry/tests/fixtures/`, for REG-04.
 
 | Symptom | Cause and fix |
 |---|---|
-| `token signed by untrusted key` in the registry log, every request answers 401 | The key changed while the registry was running. Restart the registry. Keys must survive a restart of `app` |
+| `token signed by untrusted key` in the registry log, every request answers 401 | The key changed while the registry was running. Restart the registry (`docker compose restart registry`). The keys are in a volume, so they survive a restart of `app` |
 | A push without WRITE reports success | The tag already has the same digest and the user may pull. The CLI finds it and uploads nothing, so nothing was written. Test denied pushes with a tag that does not exist |
 | `Multi-platform build is not supported for the docker driver` | The containerd store is off. `docker buildx create --name multi --driver docker-container --driver-opt network=host`, then build with `--builder multi` |
 | Login still works after deleting `config.json` | With an empty config the CLI stores passwords in the macOS Keychain or another OS store. Use `docker logout localhost:8080` |
+| The registry answers without authentication | Version 3 reads `/etc/distribution/config.yml`. A config at `/etc/docker/registry/config.yml`, the path of version 2, is ignored |
 | `Ignoring unrecognized environment variable REGISTRY_...` at start | The registry reads every `REGISTRY_*` variable as configuration. Harmless |

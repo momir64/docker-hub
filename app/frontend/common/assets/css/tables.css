@@ -9,6 +9,11 @@
   color: var(--uks-muted);
 }
 
+/* The line under the last row would cross the rounded corners of the card. */
+.card .table > tbody > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
 /* A long tag name wraps onto more lines, so it does not make the table too wide. */
 .tag-name {
   display: inline-block;

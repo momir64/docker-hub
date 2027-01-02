@@ -22,7 +22,11 @@ SAMPLE_NAME = "alice/web"
 EXAMPLES = {
     "badge": [f'kind="{kind}"' for kind in ("official", "verified", "sponsored", "private", "public")],
     "badge_switches": [""],
-    "card": ['title="Pull" template="common/components/copy_command/copy_command.html" command="docker pull nginx"'],
+        "card": [
+        'title="Pull" template="common/components/copy_command/copy_command.html" command="docker pull nginx"',
+        'title="Tags" template="common/components/empty_state/empty_state.html" text="No tags yet"',
+        'title="List" template="common/components/table_toolbar/table_toolbar.html" filter_form=filter_form',
+    ],
     "confirm_delete": [
         'text="Delete the tag latest?" cancel_url="/ui/"',
         "confirm_name=repo.registry_path error=confirm_error",
