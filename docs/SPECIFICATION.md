@@ -441,7 +441,7 @@ Not supported, and listed as such in `docs/REGISTRY.md`: `docker search` against
 ### 7.1 Log format and shipping
 - One JSON object per line in `app.json.log`: `timestamp` (UTC ISO 8601), `level` (`DEBUG|INFO|WARNING|ERROR|CRITICAL`), `logger`, `message`, plus flat `extra` fields (`method`, `path`, `status`, `duration_ms`, `user`, `client_ip`, `repo`, ...). Console gets the plain text format. Several gunicorn workers append to the same file, so one log call writes exactly one line (tracebacks go into an `exc` field).
 - `ship_logs [--once] [--interval N]` reads from the stored offset (`ShippingCheckpoint`), sends bulk requests of 500, stores the new offset only after Elasticsearch accepted the batch, skips a line that is still being written, uses a deterministic document id (`sha1(path + offset)`) so retries never duplicate, restarts at offset 0 when the file became smaller than the offset or its inode changed (nothing rotates the file in this project, this only guards against a manual truncate or delete), and retries when Elasticsearch is down.
-- Index `app-logs`: `timestamp` date, `level` keyword, `logger` keyword, `message` text, other fields keyword (dynamic template). Created by `init_elasticsearch` or on first ship.
+- Index `app-logs`: `timestamp` date, `level` keyword, `logger` keyword, `message` and `exc` text, other fields keyword (dynamic template). Created by `init_elasticsearch` or on first ship.
 - The Elasticsearch client is obtained through `apps.analytics.elastic.get_client()`. Tests inject a fake.
 - Why a separate container: gunicorn runs several workers, so a shipper inside the app would run several times and duplicate lines. One sidecar per log file, restartable on its own, with the same image (no extra build) and about 50 MB RAM. Filebeat is the fallback if the shipper turns out troublesome. We keep our own code because it is unit-testable and needs no extra image or index template setup.
 
@@ -480,7 +480,7 @@ Example: `(level:warning OR level:error) AND "error occured"` becomes
 - `logger = logging.getLogger(__name__)`, `%s` arguments (no f-strings), user input with `%r`, never log passwords or tokens, `logger.exception` in `except` blocks.
 - Structured data through `extra={...}` using flat, specific names (`repo`, `org`, `target_user`). Do not use reserved LogRecord names.
 - Levels: INFO normal events, WARNING handled problems (failed login, denied access, 4xx), ERROR failed operations (5xx, sync failure, registry down).
-- `RequestLoggingMiddleware` logs every request except static and `/health/`.
+- `RequestLoggingMiddleware` logs every request. Static, media and `/health/` requests are logged only when they fail with a 5xx.
 
 ### 8.2 Events every feature must log
 
