@@ -390,7 +390,7 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 - Name resolution: `<name>` (one component) is an official repository, `<owner>/<name>` (two components) is a user or organization repository. Any other shape is denied.
 - A request may carry several `scope` parameters (a push also asks `pull` on other repositories for blob mounts), each is evaluated separately. A request without scope (`docker login`) returns a token with empty access for valid credentials and 401 for wrong ones. Without credentials and without scope the answer is an anonymous token.
 - Anonymous requests get pull-only tokens for public repositories. Any other unknown repository, or no rights: token with empty actions (registry then answers 401/403 itself).
-- Wrong credentials or `must_change_password` returns 401 and logs `Login failed` / `Registry access denied` as WARNING.
+- Wrong credentials or `must_change_password` returns 401 and logs `Registry token denied` with `user` and `reason` as WARNING. Every repository with granted actions logs `Registry token issued` (INFO), every one with refused actions `Registry access denied` (WARNING), both with `user`, `repo` and `actions`. A token without scopes logs one `Registry token issued`.
 - Response JSON: `{"token": ..., "access_token": ..., "expires_in": 300, "issued_at": ...}`. POST with `grant_type=password` must work, Docker Desktop with the containerd image store uses it.
 - The CLI also sends `account`, `client_id`, `offline_token` and `access_type`, the endpoint accepts and ignores them. Every failure answers 401 with `{"details": "<reason>"}` (the body Docker Hub uses), the CLI prints the reason after `unauthorized:`, the spike confirms the exact output.
 
