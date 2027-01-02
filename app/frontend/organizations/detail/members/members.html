@@ -1,8 +1,11 @@
 {% extends "organizations/detail/detail.html" %}
-{% block title %}Members{% endblock %}
+{% block title %}Members of {{ organization.name }}{% endblock %}
 {% block organization_tab %}
 <section class="page page-organizations-members">
-  <h1>Members</h1>
-  <p class="placeholder">Hello world: the members page (<code>organizations:members</code>), template <code>organizations/detail/members/members.html</code>.</p>
+  {% if is_owner %}
+  {% url 'organizations:members' namespace=organization.namespace as members_url %}
+  {% include "common/components/card/card.html" with title="Add a member" template="organizations/detail/members/add_member/add_member.html" clear_url=members_url %}
+  {% endif %}
+  {% include "organizations/detail/members/members_list/members_list.html" %}
 </section>
 {% endblock %}
