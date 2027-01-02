@@ -29,6 +29,20 @@ docker compose up --build
 
 This runs the application with PostgreSQL, Redis, nginx and the image registry, migrates the database and creates the registry signing keys and the super admin. The application is available at http://localhost:8080. Only this computer can reach it, to open it to the network set `HTTP_BIND=0.0.0.0` in `.env`. On Linux, if `id -u` is not 1000, run `sudo chown 1000 secrets` first, so the container can write there.
 
+Compose does not notice a change of `nginx/nginx.conf`. After pulling one into a running stack, run `docker compose restart nginx`.
+
+Push and pull images with the account of the application:
+
+```
+docker login localhost:8080
+docker pull busybox
+docker tag busybox localhost:8080/<username>/busybox
+docker push localhost:8080/<username>/busybox
+docker pull localhost:8080/<username>/busybox
+```
+
+An account that must change its password, such as a new admin, has to do that on the website before `docker login` works.
+
 To run the released image instead of building it, pull it first:
 
 ```

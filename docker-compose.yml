@@ -67,7 +67,13 @@ services:
       REGISTRY_HTTP_SECRET: ${REGISTRY_HTTP_SECRET:?set it in .env, see .env.example}
     volumes:
       - ./registry:/template:ro
-      - registry_keys:/keys:ro
+      # Only the certificate, the private key stays with the app
+      - type: volume
+        source: registry_keys
+        target: /keys/auth.crt
+        read_only: true
+        volume:
+          subpath: auth.crt
       - registry_data:/var/lib/registry
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5001/debug/health"]

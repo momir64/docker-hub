@@ -17,7 +17,7 @@ docker compose -f scripts/registry_spike/docker-compose.yml down -v
 | Registry image | `registry:3.1.5`, pinned. Unlike 2.8.3 it deletes a single tag with one call. The `kid` of a token is the RFC 7638 thumbprint of the key, not the libtrust format of version 2 |
 | Realm | `http://localhost:8080/registry/token/`. It works on every engine tested below, the `host.docker.internal` fallback was not needed |
 | Config values | `registry/config.yml` is a template with `${NAME}` placeholders, `registry/entrypoint.sh` fills it from the environment with `sed`, writes it to `/etc/distribution/config.yml` in the container and starts the registry. Values must not contain `\|`, `&`, `\` or quotes. Only `REGISTRY_HTTP_SECRET` is read by the registry itself |
-| Keys | The app entrypoint runs `generate_registry_keys`, which writes `auth.key` and `auth.crt` to the `registry_keys` volume when one of them is missing. The registry mounts the volume read-only and reads `/keys/auth.crt` |
+| Keys | The app entrypoint runs `generate_registry_keys`, which writes `auth.key` and `auth.crt` to the `registry_keys` volume when one of them is missing. The registry gets only the certificate from the volume, read-only as `/keys/auth.crt` |
 | Healthcheck | `wget -q -O /dev/null http://127.0.0.1:5001/debug/health`, with `http.debug.addr: :5001`. The port is not published. `/v2/` is not usable, it answers 401 |
 | Start order | The registry waits for `app: service_healthy`, because it reads the certificate only at start |
 | Events | `ignore.actions: [pull]` and `ignore.mediatypes: [application/octet-stream]`. Checked: a pull then sends nothing, a delete still arrives |
@@ -60,7 +60,7 @@ What the CLI prints:
 
 ## What the token endpoint receives
 
-For REG-03.
+Recorded in the spike, `TokenView` handles all of it.
 
 - `docker login` is always `GET` with Basic credentials and no `scope`, on every engine.
 - With the containerd store on, a push or pull of a logged-in user is a `POST` with `grant_type=password` and `username`, `password`, `service`, `scope` in the form body. Several scopes are separated by spaces in one field.
