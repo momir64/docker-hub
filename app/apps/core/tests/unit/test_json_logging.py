@@ -163,6 +163,12 @@ class LoggingSettingsTests(SimpleTestCase):
         self.configure(lambda: logging.config.dictConfig(logging_settings(self.log_dir)))
         self.assertEqual(logging.getLogger("django").handlers, [])
 
+    def test_the_lines_of_runserver_stay_on_the_console(self):
+        console = self.configure(lambda: logging.config.dictConfig(logging_settings(self.log_dir)))
+        logging.getLogger("django.server").info('"GET /?token=secret HTTP/1.1" 200')
+        self.assertIn("token=secret", console.getvalue())
+        self.assertFalse((self.log_dir / LOG_FILE_NAME).exists())
+
     def test_the_file_is_opened_only_for_the_first_line(self):
         self.configure(lambda: logging.config.dictConfig(logging_settings(self.log_dir)))
         self.assertFalse((self.log_dir / LOG_FILE_NAME).exists())

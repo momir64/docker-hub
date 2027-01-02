@@ -2,6 +2,7 @@ import logging
 from unittest import mock
 
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import InterfaceError, OperationalError
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase, override_settings
@@ -88,6 +89,28 @@ class RequestLineTests(TestCase):
         with self.assertNumQueries(1):
             response = self.client.get("/health/")
         self.assertNotIn("Cookie", response.get("Vary", ""))
+
+    def test_an_unknown_host_is_a_warning_that_names_it(self):
+        with override_settings(ALLOWED_HOSTS=["testserver"]):
+            with self.assertLogs("django.security.DisallowedHost") as rejected, self.assertLogs(LOGGER) as logs:
+                self.assertEqual(self.client.get("/", headers={"host": "evil.example"}).status_code, 400)
+        (record,) = rejected.records
+        self.assertEqual((record.levelname, record.exc_info), ("WARNING", None))
+        self.assertIn("evil.example", record.getMessage())
+        self.assertEqual(logs.records[0].levelname, "WARNING")
+
+    def test_a_request_over_an_upload_limit_is_a_warning(self):
+        cases = (
+            ("RequestDataTooBig", {"DATA_UPLOAD_MAX_MEMORY_SIZE": 1}, {"identifier": "alice"}),
+            ("TooManyFieldsSent", {"DATA_UPLOAD_MAX_NUMBER_FIELDS": 1}, {"identifier": "alice", "password": "x"}),
+            ("TooManyFilesSent", {"DATA_UPLOAD_MAX_NUMBER_FILES": 0}, {"logo": ContentFile(b"x", "logo.png")}),
+        )
+        for name, limit, data in cases:
+            with self.subTest(name=name), override_settings(**limit):
+                with self.assertLogs(f"django.security.{name}") as rejected, self.assertLogs(LOGGER):
+                    self.assertEqual(self.client.post("/accounts/login/", data).status_code, 400)
+                (record,) = rejected.records
+                self.assertEqual((record.levelname, record.exc_info), ("WARNING", None))
 
     def test_database_that_cannot_tell_the_user(self):
         for error in (OperationalError, InterfaceError):

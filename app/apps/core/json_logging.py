@@ -29,6 +29,7 @@ from pathlib import Path
 
 LOG_FILE_NAME = "app.json.log"
 REQUEST_LOGGER = "apps.core.middleware"
+REJECTED_REQUESTS = ("DisallowedHost", "RequestDataTooBig", "TooManyFieldsSent", "TooManyFilesSent")
 
 current_user = ContextVar("current_user", default=None)
 
@@ -74,6 +75,13 @@ class TracebackFilter(logging.Filter):
         return bool(record.exc_info)
 
 
+class WarningWithoutTracebackFilter(logging.Filter):
+    def filter(self, record):
+        record.levelno, record.levelname = logging.WARNING, "WARNING"
+        record.exc_info = None
+        return True
+
+
 def logging_settings(log_dir=None):
     handlers = {"console": {"class": "logging.StreamHandler", "formatter": "plain", "filters": ["request_user"]}}
     if log_dir is not None:
@@ -89,7 +97,11 @@ def logging_settings(log_dir=None):
     return {
         "version": 1,
         "disable_existing_loggers": False,
-        "filters": {"request_user": {"()": RequestUserFilter}, "traceback": {"()": TracebackFilter}},
+        "filters": {
+            "request_user": {"()": RequestUserFilter},
+            "traceback": {"()": TracebackFilter},
+            "warning_without_traceback": {"()": WarningWithoutTracebackFilter},
+        },
         "formatters": {
             "plain": {"()": PlainFormatter, "format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
             "json": {"()": JsonFormatter},
@@ -100,6 +112,8 @@ def logging_settings(log_dir=None):
             "apps": {"level": "INFO"},
             "django": {"handlers": [], "level": "INFO"},
             "django.request": {"level": "ERROR", "filters": ["traceback"]},
+            "django.server": {"handlers": ["console"], "propagate": False},
+            **{f"django.security.{name}": {"filters": ["warning_without_traceback"]} for name in REJECTED_REQUESTS},
         },
     }
 
