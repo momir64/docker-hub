@@ -48,7 +48,20 @@ class RepositoryHomeView(RegularUserPageMixin, ListView):
         }
 
 
-class RepositoryCreateView(RegularUserRequiredMixin, FormView):
+class RepositoryCreateMixin:
+    """Creates the repository of a valid form. One without the field `owner` is official."""
+
+    def form_valid(self, form):
+        try:
+            repo = create_repository(creator=self.request.user, **({"owner": None} | form.cleaned_data))
+        except ValidationError as error:
+            form.add_error(None, error)
+            return self.form_invalid(form)
+        messages.success(self.request, f"Repository {repo} has been created.")
+        return redirect(repo)
+
+
+class RepositoryCreateView(RegularUserRequiredMixin, RepositoryCreateMixin, FormView):
     template_name = "repositories/mine/create/create.html"
     form_class = RepositoryCreateForm
 
@@ -57,15 +70,6 @@ class RepositoryCreateView(RegularUserRequiredMixin, FormView):
 
     def get_form_kwargs(self):
         return super().get_form_kwargs() | {"user": self.request.user}
-
-    def form_valid(self, form):
-        try:
-            repo = create_repository(creator=self.request.user, **form.cleaned_data)
-        except ValidationError as error:
-            form.add_error(None, error)
-            return self.form_invalid(form)
-        messages.success(self.request, f"Repository {repo} has been created.")
-        return redirect(repo)
 
 
 class RepositoryAccessMixin:
@@ -106,7 +110,7 @@ class RepositoryPageMixin(RepositoryAccessMixin):
             for name, label, level in TABS
             if self.access >= level
         ]
-        return super().get_context_data(**kwargs) | {"tabs": tabs}
+        return super().get_context_data(**kwargs) | {"tabs": tabs, "can_push": self.access >= AccessLevel.WRITE}
 
 
 class RepositoryDetailView(RepositoryPageMixin, TemplateView):
@@ -116,7 +120,7 @@ class RepositoryDetailView(RepositoryPageMixin, TemplateView):
     def get_context_data(self, **kwargs):
         latest_tags = list(self.repo.tags.sorted_by("newest")[:LATEST_TAGS])
         return super().get_context_data(**kwargs) | {
-            "commands": docker_commands(self.repo, self._pull_tag(latest_tags)),
+            "commands": docker_commands(self.repo, self.access, self._pull_tag(latest_tags)),
             "star_count": self.repo.stars.count(),
             "latest_tags": latest_tags,
             "tag_count": self.repo.tags.count(),

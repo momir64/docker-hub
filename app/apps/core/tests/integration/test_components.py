@@ -111,6 +111,16 @@ class PageTitleAndCardTests(SimpleTestCase):
         self.assertIn("Tags</h2>", html)
         self.assertIn("badge-visibility", html)
 
+    def test_card_keeps_its_title_from_the_template_inside(self):
+        html = component("card", title="Tags", template="common/components/empty_state/empty_state.html", text="None")
+        self.assertEqual(html.count("Tags"), 1)
+        self.assertIn("None", html)
+
+    def test_card_shows_a_table_toolbar(self):
+        html = component("card", title="Tags", template="common/components/table_toolbar/table_toolbar.html")
+        self.assertEqual(html.count("Tags"), 1)
+        self.assertIn("list-content", html)
+
 
 class OrgAvatarTests(SimpleTestCase):
     def avatar(self, **values):
@@ -256,6 +266,10 @@ class CopyCommandTests(SimpleTestCase):
         self.assertIn('value="docker pull &quot;x&quot;"', html)
         self.assertIn('aria-label="Copy" hidden', html)
         self.assertIn("copy_command.js", html)
+
+    def test_button_is_the_last_in_the_group_so_its_corners_stay_round(self):
+        html = component("copy_command", command="docker pull nginx")
+        self.assertRegex(html, r'</button>\s*</div>\s*<span class="visually-hidden" role="status">')
 
 
 class ConfirmDeleteTests(SimpleTestCase):

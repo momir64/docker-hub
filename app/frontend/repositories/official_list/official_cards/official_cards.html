@@ -1,0 +1,11 @@
+{% for repo in page_obj %}
+{% include "common/components/repo_card/repo_card.html" %}
+{% empty %}
+{% if is_filtered %}
+{% include "common/components/empty_state/empty_state.html" with icon="search_off" title="No official repositories match the filter." %}
+{% else %}
+{% url 'repositories:official_create' as create_url %}
+{% include "common/components/empty_state/empty_state.html" with icon="verified" title="There are no official repositories yet." text="Create the first one and push an image to it." action_url=create_url action_label="Create official repository" %}
+{% endif %}
+{% endfor %}
+{% include "common/components/pagination/pagination.html" %}

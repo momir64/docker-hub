@@ -92,6 +92,7 @@ log-shipper  -> reads app_logs/app.json.log -> elasticsearch
 | `REGISTRY_TOKEN_SERVICE`, `REGISTRY_TOKEN_ISSUER` | `dockerhub-registry`, `dockerhub-issuer` | Must match registry config |
 | `REGISTRY_KEY_DIR` | `/app/registry_keys` | Signing key and certificate |
 | `REGISTRY_EVENTS_TOKEN` | required in compose | Shared secret for notifications |
+| `REGISTRY_HTTP_SECRET` | required in compose | Signs the state of uploads, read only by the registry. Without it the registry makes a new one on every start |
 | `APP_NAME` | `dockerhub` | Image name |
 | `APP_IMAGE` | unset | Full image reference for Compose, replaces the one built from `APP_NAME` |
 
@@ -180,7 +181,7 @@ get_or_set_versioned(namespace, key, ttl, builder); bump_version(namespace)
 | repositories | `/_/<name>/` and the same suffixes | `official_detail`, `official_tags`, `official_tag_delete`, `official_settings`, `official_delete`, `official_star` | official repos |
 | organizations | `/orgs/`, `/orgs/new/` | `list`, `create` | regular users |
 | organizations | `/orgs/admin/`, `/orgs/<namespace>/badges/` (POST) | `admin_list`, `badges` | admins |
-| organizations | `/orgs/<namespace>/` (Repositories section), `members/`, `members/add/` (POST), `members/<username>/remove/` (POST), `teams/`, `teams/new/`, `teams/<id>/` (members and repository permissions), `teams/<id>/members/add/` (POST), `teams/<id>/members/<username>/remove/` (POST), `teams/<id>/edit/`, `teams/<id>/delete/`, `teams/<id>/permissions/` (POST), `settings/`, `deactivate/` | `detail`, `members`, `member_add`, `member_remove`, `teams`, `team_create`, `team_detail`, `team_member_add`, `team_member_remove`, `team_edit`, `team_delete`, `team_permission_set`, `settings`, `deactivate` | `detail` for all, the rest for members (everybody else gets 403), owner for changes |
+| organizations | `/orgs/<namespace>/` (Repositories section), `members/`, `members/add/` (POST), `members/<username>/remove/`, `teams/`, `teams/new/`, `teams/<id>/` (members and repository permissions), `teams/<id>/members/add/` (POST), `teams/<id>/members/<username>/remove/` (POST), `teams/<id>/edit/`, `teams/<id>/delete/`, `teams/<id>/permissions/` (POST), `settings/`, `deactivate/` | `detail`, `members`, `member_add`, `member_remove`, `teams`, `team_create`, `team_detail`, `team_member_add`, `team_member_remove`, `team_edit`, `team_delete`, `team_permission_set`, `settings`, `deactivate` | `detail` for all, the rest for members (everybody else gets 403), owner for changes |
 | registry | `/registry/token/`, `/registry/events/` | `token`, `events` | Docker CLI, registry |
 | analytics | `/analytics/` | `search` | admins |
 | nginx | `/v2/`, `/static/`, `/media/` | - | Docker CLI, browsers |
@@ -193,7 +194,7 @@ The root has one folder for every container whose files we write, named like its
 |---|---|
 | Django service `app` (also runs `log-shipper`) | `app/`: `config/` (settings, root routes), `apps/` (the seven apps of 3.4), `frontend/`, `Dockerfile`, `entrypoint.sh`, requirements, tool configuration |
 | Reverse proxy `nginx` | `nginx/` (`nginx.conf`) |
-| Registry `registry` | `registry/` (`config.yml`) |
+| Registry `registry` | `registry/` (`config.yml`, `entrypoint.sh`) |
 | Stack | `docker-compose.yml`, `.env.example`, `secrets/` |
 | Pipelines | `.github/` (workflows, issue and pull request templates) |
 | Scripts | `scripts/` (`registry_spike/`: its script and compose file, it drives a throw-away registry from outside) |
@@ -389,15 +390,15 @@ Implemented with ORM `Case/When` annotations so it runs on SQLite and PostgreSQL
 - Name resolution: `<name>` (one component) is an official repository, `<owner>/<name>` (two components) is a user or organization repository. Any other shape is denied.
 - A request may carry several `scope` parameters (a push also asks `pull` on other repositories for blob mounts), each is evaluated separately. A request without scope (`docker login`) returns a token with empty access for valid credentials and 401 for wrong ones. Without credentials and without scope the answer is an anonymous token.
 - Anonymous requests get pull-only tokens for public repositories. Any other unknown repository, or no rights: token with empty actions (registry then answers 401/403 itself).
-- Wrong credentials or `must_change_password` returns 401 and logs `Login failed` / `Registry access denied` as WARNING.
+- Wrong credentials or `must_change_password` returns 401 and logs `Registry token denied` with `user` and `reason` as WARNING. Every repository with granted actions logs `Registry token issued` (INFO), every one with refused actions `Registry access denied` (WARNING), both with `user`, `repo` and `actions`. Values from the client are cut to 254 characters in the log. A token without scopes logs one `Registry token issued`.
 - Response JSON: `{"token": ..., "access_token": ..., "expires_in": 300, "issued_at": ...}`. POST with `grant_type=password` must work, Docker Desktop with the containerd image store uses it.
-- The CLI also sends `account`, `client_id`, `offline_token` and `access_type`, the endpoint accepts and ignores them. Every failure answers 401 with `{"details": "<reason>"}` (the body Docker Hub uses), the CLI prints the reason after `unauthorized:`, the spike confirms the exact output.
+- The CLI also sends `account`, `client_id`, `offline_token` and `access_type`, the endpoint accepts and ignores them. Every failure answers 401 with `{"details": "<reason>"}` (the body Docker Hub uses), the CLI prints the reason after `unauthorized:`, the spike confirms the exact output. The only exception is a POST with another or no `grant_type`, it answers 400 with `"error": "unsupported_grant_type"` next to `details`.
 
 ### 6.3 Sync and deletion
 - Tag sync (`sync_repository`) lists tags, reads each tag's digest, media type and size (config + layers, summed over the platforms of a multi-arch index, attestation manifests skipped), upserts rows and deletes rows that no longer exist. Idempotent, so every push or delete event simply resyncs the whole repository. A sync runs in one transaction per repository and upserts, the unique constraint stops duplicate rows.
 - `pushed_at` = event time or time of the first sync that saw the digest. A sync that changes any tag also updates `Repository.updated_at` (used by Explore and the repository lists).
 - Deleting a tag (`DELETE /v2/<name>/manifests/<tag>`) leaves other tags of the image alone. When no other tag points to the image, directly or as a platform of a multi-arch index, its manifest is deleted by digest too. If only this second step fails, the tag is still deleted and a warning is logged. Blobs stay until garbage collection:
-  `docker compose exec registry registry garbage-collect --delete-untagged <config file>` (run when nobody pushes). Without `--delete-untagged` untagged images stay, such as the old image of a tag that was pushed again. The platforms of a tagged multi-arch image are kept.
+  `docker compose exec registry registry garbage-collect --delete-untagged /etc/distribution/config.yml` (run when nobody pushes). Without `--delete-untagged` untagged images stay, such as the old image of a tag that was pushed again. The platforms of a tagged multi-arch image are kept.
 - Deleting a repository lists its tags from the registry (not from the database), deletes every distinct manifest digest, and only then deletes the rows. Layer links of a deleted repository and the platform images of its multi-arch tags stay in registry storage until garbage collection, which is acceptable here.
 - Registry config: `storage.delete.enabled: true`, `auth.token.{realm,service,issuer,rootcertbundle}`, `notifications.endpoints` (URL `http://app:8000/registry/events/`, header `Authorization: Bearer <REGISTRY_EVENTS_TOKEN>`, `ignore` for `pull` actions and the `application/octet-stream` blob media type). Only manifest push and delete events should arrive, the handler skips anything else.
 

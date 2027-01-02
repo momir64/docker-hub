@@ -10,6 +10,7 @@ from django.test import TestCase, override_settings
 from apps.accounts.management.commands import setup_super_admin
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
+from apps.organizations.tests.factories import OrganizationFactory
 
 
 class SetupSuperAdminTests(TestCase):
@@ -58,14 +59,46 @@ class SetupSuperAdminTests(TestCase):
         self.assertNotIn(self.path.read_text(encoding="utf-8"), output + "".join(logs.output))
 
     def test_taken_username_or_email_is_an_error(self):
-        for field, value in (("username", "superadmin"), ("email", "superadmin@example.com")):
+        cases = (
+            ("username", "superadmin", "This username is already taken."),
+            ("email", "superadmin@example.com", "An account with this email already exists."),
+        )
+        for field, value, message in cases:
             with self.subTest(field=field):
                 user = UserFactory(**{field: value})
-                with self.assertRaisesMessage(CommandError, "already taken") as caught:
+                with self.assertRaisesMessage(CommandError, message) as caught:
                     self.run_command()
                 self.assertEqual(caught.exception.returncode, 1)
                 self.assertFalse(self.path.exists())
                 user.delete()
+
+    def test_username_of_an_organization_is_an_error(self):
+        OrganizationFactory(namespace="superadmin")
+        with self.assertRaisesMessage(CommandError, "This username is already taken."):
+            self.run_command()
+        self.assertFalse(User.objects.filter(role=Role.SUPER_ADMIN).exists())
+
+    def test_invalid_username_or_email_is_an_error(self):
+        cases = (
+            ("SUPER_ADMIN_USERNAME", "Bad Name!"),
+            ("SUPER_ADMIN_USERNAME", "a" * 31),
+            ("SUPER_ADMIN_USERNAME", ""),
+            ("SUPER_ADMIN_EMAIL", "not-an-email"),
+            ("SUPER_ADMIN_EMAIL", "a@" + "b" * 60 + ("." + "c" * 60) * 4 + ".com"),
+            ("SUPER_ADMIN_EMAIL", ""),
+        )
+        for setting, value in cases:
+            with self.subTest(setting=setting, value=value), override_settings(**{setting: value}):
+                with self.assertRaisesMessage(CommandError, setting) as caught:
+                    self.run_command()
+                self.assertEqual(caught.exception.returncode, 1)
+                self.assertFalse(User.objects.exists())
+                self.assertFalse(self.path.exists())
+
+    def test_invalid_settings_do_not_matter_once_the_account_exists(self):
+        self.run_command()
+        with override_settings(SUPER_ADMIN_USERNAME="Bad Name!", SUPER_ADMIN_EMAIL="not-an-email"):
+            self.assertIn("already exists", self.run_command())
 
     def test_failed_write_leaves_no_account_and_no_temporary_file(self):
         with mock.patch.object(setup_super_admin.os, "replace", side_effect=PermissionError(13, "Permission denied")):

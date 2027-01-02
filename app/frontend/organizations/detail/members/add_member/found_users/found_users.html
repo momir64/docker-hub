@@ -1,0 +1,11 @@
+{% for candidate in found_users %}
+<form class="d-flex align-items-center justify-content-between gap-3 py-2{% if not forloop.last %} border-bottom{% endif %}" method="post" action="{% url 'organizations:member_add' namespace=organization.namespace %}">
+  {% csrf_token %}
+  <input type="hidden" name="username" value="{{ candidate.username }}">
+  <span class="text-break">{{ candidate.username }}</span>
+  <button class="btn btn-outline-secondary btn-sm" type="submit" aria-label="Add {{ candidate.username }}">Add</button>
+</form>
+{% empty %}
+{% if is_filtered %}<p class="text-body-secondary mb-0">No users match the search. Members and administrators are not listed.</p>{% endif %}
+{% endfor %}
+{% if has_more_users %}<p class="text-body-secondary mt-2 mb-0">Only the first {{ found_users|length }} users are shown. Type more of the username to narrow the search.</p>{% endif %}

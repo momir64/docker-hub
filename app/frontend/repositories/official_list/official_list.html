@@ -1,8 +1,10 @@
 {% extends "common/layout/base.html" %}
+{% load ui %}
 {% block title %}Official repositories{% endblock %}
 {% block content %}
 <section class="page page-repositories-official-list">
-  <h1>Official repositories</h1>
-  <p class="placeholder">Hello world: the official repositories page (<code>repositories:official_list</code>), template <code>repositories/official_list/official_list.html</code>.</p>
+  {% url 'repositories:official_list' as official_url %}
+  {% include "common/components/table_toolbar/table_toolbar.html" with template="repositories/official_list/official_cards/official_cards.html" clear_url=official_url %}
+  <a class="btn btn-primary btn-fab" href="{% url 'repositories:official_create' %}">{% icon "add" %} New official repository</a>
 </section>
 {% endblock %}

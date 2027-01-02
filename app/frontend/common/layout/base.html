@@ -26,8 +26,10 @@
       <div class="message-corner">
         {% include "common/components/messages/messages.html" %}
       </div>
-      {% block page_title %}{% endblock %}
-      {% block content %}{% endblock %}
+      <div class="app-column">
+        {% block page_title %}{% endblock %}
+        {% block content %}{% endblock %}
+      </div>
     </main>
   </div>
   <script defer src="{% static 'common/assets/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
