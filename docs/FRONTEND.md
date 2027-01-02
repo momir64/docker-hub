@@ -72,7 +72,7 @@ app/frontend/
 
 ## 3. The app shell
 
-`common/layout/base.html` renders `<div class="app-shell">` with the component `sidebar` on the left (fixed width, full height) and `<main class="app-content">` on the right (scrolls on its own). The sidebar is visible for everybody, anonymous visitors included (they need Explore, Login and Register). Items a role cannot use are not rendered, never greyed out.
+`common/layout/base.html` renders `<div class="app-shell">` with the component `sidebar` on the left (fixed width, full height) and `<main class="app-content">` on the right (scrolls on its own). The blocks `page_title` and `content` are inside `<div class="app-column">`, a centred column of at most 75rem, so a page does not limit its own width unless it has to be narrower. The sidebar is visible for everybody, anonymous visitors included (they need Explore, Login and Register). Items a role cannot use are not rendered, never greyed out.
 
 | Sidebar item | Shown to | URL name |
 |---|---|---|
