@@ -5,10 +5,12 @@ import tempfile
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.accounts.models import Role, User
+from apps.accounts.services import validate_new_email, validate_new_username
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +28,21 @@ def write_password_file(path, password):
         raise
 
 
+def validate_username(username):
+    try:
+        validate_new_username(username, allow_reserved=True)
+    except ValidationError as error:
+        raise CommandError(f"SUPER_ADMIN_USERNAME '{username}' cannot be used: {' '.join(error.messages)}") from error
+
+
+def validate_email(email):
+    try:
+        User._meta.get_field("email").clean(email, None)
+        validate_new_email(email)
+    except ValidationError as error:
+        raise CommandError(f"SUPER_ADMIN_EMAIL '{email}' cannot be used: {' '.join(error.messages)}") from error
+
+
 class Command(BaseCommand):
     help = "Create the only super admin and write its generated password to SUPER_ADMIN_PASSWORD_FILE."
 
@@ -36,10 +53,8 @@ class Command(BaseCommand):
 
         username = settings.SUPER_ADMIN_USERNAME.lower()
         email = settings.SUPER_ADMIN_EMAIL.lower()
-        if User.objects.filter(username=username).exists():
-            raise CommandError(f"Username '{username}' is already taken by another account, set SUPER_ADMIN_USERNAME.")
-        if User.objects.filter(email=email).exists():
-            raise CommandError(f"Email '{email}' is already taken by another account, set SUPER_ADMIN_EMAIL.")
+        validate_username(username)
+        validate_email(email)
 
         path = Path(settings.SUPER_ADMIN_PASSWORD_FILE)
         password = secrets.token_urlsafe(24)

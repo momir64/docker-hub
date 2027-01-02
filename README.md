@@ -48,7 +48,7 @@ With `docker compose up` the only super admin is created on start. For a local r
 python manage.py setup_super_admin
 ```
 
-The command generates a password and writes it to a file. It never prints or logs the password, and running it again changes nothing. With Docker the account stays in the database volume, so a new clone on the same machine writes no new password file. `docker compose down -v` deletes the data, and the next start creates the account again. The username, email and file are set with `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD_FILE`.
+The command generates a password and writes it to a file. It never prints or logs the password, and running it again changes nothing. With Docker the account stays in the database volume, so a new clone on the same machine writes no new password file. `docker compose down -v` deletes the data, and the next start creates the account again. The username, email and file are set with `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD_FILE`. The username must have 4 to 30 letters and digits and the email must be valid, otherwise the command fails and the container does not start.
 
 - Local run: `app/secrets/superadmin_password.txt`
 - Docker: `/app/secrets/superadmin_password.txt` in the container, `./secrets/superadmin_password.txt` on the host when that folder is mounted
