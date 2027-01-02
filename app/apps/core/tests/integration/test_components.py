@@ -237,6 +237,10 @@ class CopyCommandTests(SimpleTestCase):
         self.assertIn('aria-label="Copy" hidden', html)
         self.assertIn("copy_command.js", html)
 
+    def test_button_is_the_last_in_the_group_so_its_corners_stay_round(self):
+        html = component("copy_command", command="docker pull nginx")
+        self.assertRegex(html, r'</button>\s*</div>\s*<span class="visually-hidden" role="status">')
+
 
 class ConfirmDeleteTests(SimpleTestCase):
     def test_plain_confirmation(self):
