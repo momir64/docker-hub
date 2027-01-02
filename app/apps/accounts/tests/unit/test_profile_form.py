@@ -44,6 +44,11 @@ class ProfileFormTests(TestCase):
         self.assertTrue(self.submit(bio="x" * 200).is_valid())
         self.assert_refused(self.submit(bio="x" * 201), "bio", "max_length")
 
+    def test_line_break_in_the_bio_counts_as_one_character(self):
+        form = self.submit(bio="a" * 100 + "\r\n" + "b" * 99)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["bio"], "a" * 100 + "\n" + "b" * 99)
+
     def test_names_have_at_most_150_characters(self):
         for field in ("first_name", "last_name"):
             with self.subTest(field=field):

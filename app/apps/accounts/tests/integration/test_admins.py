@@ -60,7 +60,8 @@ class AdminListTests(TestCase):
         )
         for row in rows:
             with self.subTest(username=row[0]):
-                cells = "".join(f"<td>{cell}</td>" for cell in row)
+                cells = "".join(f"<td>{cell}</td>" for cell in row[:2])
+                cells += "".join(f'<td class="text-nowrap">{cell}</td>' for cell in row[2:])
                 self.assertContains(response, f"<tr>{cells}</tr>", html=True)
 
     def test_list_is_paginated(self):
