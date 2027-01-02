@@ -159,7 +159,7 @@ class RegistryClient(ABC): list_tags(path) -> list[str], get_tag_info(path, tag)
 # every method except ping raises RegistryUnavailable when the registry cannot be reached
 get_registry_client() -> RegistryClient      # MockRegistryClient (registry/mock_client.py) when UKS_TEST_DB=ON
 # app/apps/registry/sync.py
-sync_repository(repo) -> SyncResult
+sync_repository(repo, *, event_time=None) -> SyncResult(added, updated, removed)
 
 # app/apps/core/cache.py
 get_or_set_versioned(namespace, key, ttl, builder); bump_version(namespace)

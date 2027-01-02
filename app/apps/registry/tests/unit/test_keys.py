@@ -99,6 +99,16 @@ class CreateMissingKeysTests(SimpleTestCase):
         self.assertTrue(self.create())
         self.assert_pair_matches()
 
+    def test_loaded_key_follows_the_file(self):
+        self.create()
+        first = keys.load_private_key(self.directory)
+        self.assertIs(keys.load_private_key(self.directory), first)
+        self.key_path.unlink()
+        self.create()
+        second = keys.load_private_key(self.directory)
+        self.assertNotEqual(second.private_numbers(), first.private_numbers())
+        self.assertEqual(second.private_numbers(), self.load()[0].private_numbers())
+
     def test_failed_write_leaves_no_temporary_file(self):
         with mock.patch.object(keys.os, "replace", side_effect=PermissionError(13, "Permission denied")):
             with self.assertRaises(PermissionError):

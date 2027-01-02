@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 from cryptography import x509
@@ -88,4 +89,10 @@ def load_private_key(directory):
         content = path.read_bytes()
     except FileNotFoundError as error:
         raise ImproperlyConfigured(f"{path} is missing, run: python manage.py generate_registry_keys") from error
+    return _parse_private_key(content)
+
+
+@lru_cache(maxsize=1)
+def _parse_private_key(content):
+    # Parsing takes longer than everything else in a registry call, and a sync makes a call for every tag.
     return serialization.load_pem_private_key(content, password=None)

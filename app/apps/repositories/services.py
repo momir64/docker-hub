@@ -60,7 +60,10 @@ def delete_repository(repo):
     except RegistryError:
         logger.exception("Repository deletion failed", extra={"repo": path})
         raise
-    repo.delete()
+    with transaction.atomic():
+        # Wait for a running tag sync, which could otherwise add a tag while the rows are being deleted.
+        Repository.objects.select_for_update().filter(pk=repo.pk).first()
+        repo.delete()
     logger.info("Repository deleted", extra={"repo": path, "manifests": manifests})
 
 
